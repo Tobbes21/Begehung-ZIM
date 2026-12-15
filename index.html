@@ -1,0 +1,2425 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1c19">
+<title>ZIM Begehung</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<style>
+:root{color-scheme:light;--ink:#1b1c19;--paper:#f7f7f2;--white:#fff;--line:#dbdcd4;--muted:#585b51;--yellow:#ffd400;--red:#e5262a;--top:64px;--radius:12px;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;background:var(--white);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;line-height:1.2}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.52;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #8a6900;outline-offset:3px}
+svg{width:20px;height:20px;flex:none;vertical-align:middle}
+button.icon{padding:8px;min-width:44px}
+button.primary{background:var(--yellow);border-color:#e3ba00;color:var(--ink);font-weight:780}
+button.strong{min-height:56px;padding-inline:20px}
+button.danger{color:#a51619;border-color:#bc6869}
+button.active,button[aria-pressed=true]{background:#fff1a7;border-color:#a27f00}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2rem,4vw,3.55rem);line-height:1.02;letter-spacing:-.06em}
+h2{font-size:1.4rem;line-height:1.18;letter-spacing:-.025em}
+h3{font-size:1.05rem}
+small,.muted{color:var(--muted)}
+[hidden]{display:none!important}
+.app-header{height:var(--top);position:sticky;top:0;z-index:8;background:var(--ink);color:var(--white)}
+.header-inner{height:100%;margin:auto;max-width:1512px;padding:0 clamp(12px,4vw,44px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{color:white;background:transparent;border:0;padding:0;gap:10px;font-weight:760;letter-spacing:-.025em;text-align:left}
+.brand-mark{height:34px;width:34px;background:var(--yellow);color:var(--ink);border-radius:6px;display:grid;place-items:center}
+.header-status{display:flex;gap:8px;align-items:center;font-size:.81rem;white-space:nowrap;color:#f0f0eb}
+.header-status i{width:8px;height:8px;border-radius:50%;background:#a5a69c}
+.header-status.ready i{background:var(--yellow)}
+.home{max-width:1340px;margin:auto;padding:clamp(28px,6vw,78px) clamp(16px,5vw,62px)}
+.home-heading{display:flex;justify-content:space-between;align-items:flex-end;column-gap:24px;row-gap:16px;flex-wrap:wrap;padding-bottom:26px;border-bottom:1px solid var(--line)}
+.home-heading p{margin-top:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:18px;margin-top:22px}
+.card{display:block;width:100%;overflow:hidden;padding:0;background:var(--white);text-align:left;border-radius:var(--radius);font-weight:400}
+.cover{height:156px;display:grid;place-items:center;background:#e8e9df;color:#595c50;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover}
+.cover>svg{width:42px;height:42px}
+.card-body{padding:18px;display:grid;gap:8px}
+.card-body h2{overflow-wrap:anywhere}
+.card-footer{border-top:1px solid var(--line);margin-top:4px;padding-top:12px;font-size:.86rem}
+.empty-home{border:1px dashed #b8bbae;border-radius:var(--radius);min-height:270px;display:grid;place-items:center;text-align:center;background:#efefe8;margin-top:22px;padding:24px}
+.empty-home .large-icon{margin:0 auto 13px}
+.empty-home p{margin-top:8px;max-width:34ch}
+.large-icon{display:grid;width:54px;height:54px;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.large-icon svg{width:26px;height:26px}
+.field-status{font-size:.82rem;display:inline-flex;align-items:center;gap:6px;font-weight:650}
+.dot{width:9px;height:9px;background:var(--yellow);border:1px solid #a87d00;border-radius:50%;display:inline-block;flex:none}
+.project{--project-top:0px;max-width:1512px;margin:auto}
+.project-heading{padding:17px clamp(10px,3vw,34px);display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.project-heading h1{font-size:clamp(1.42rem,3vw,2.1rem);letter-spacing:-.045em;overflow-wrap:anywhere}
+.project-heading small{display:block;margin-top:3px}
+.project-bar{position:sticky;top:var(--top);z-index:6;background:var(--paper);border-bottom:1px solid var(--line);padding:8px clamp(10px,3vw,34px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.plan-thumb{width:61px;height:46px;padding:0;background:#e8e9df;overflow:hidden}
+.plan-thumb img{width:100%;height:100%;object-fit:cover}
+.positions{display:flex;align-items:center;gap:6px;overflow-x:auto;min-width:0;padding:2px 3px 4px;scrollbar-width:thin}
+.positions button{white-space:nowrap;flex:none}
+.view{padding:14px clamp(10px,3vw,34px) 25px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(104px,1fr));gap:6px;overflow-x:auto;margin-bottom:12px;padding:2px}
+.steps button{justify-content:flex-start;background:#efefe9;font-size:.88rem;white-space:normal;text-align:left}
+.steps button[aria-current=step]{background:var(--ink);color:white;border-color:var(--ink)}
+.step-icon{background:var(--white);color:var(--ink);border-radius:5px;width:24px;height:24px;display:grid;place-items:center;font-weight:760;flex:none}
+.steps button[aria-current=step] .step-icon{background:var(--yellow)}
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:12px;align-items:start}
+.stage-card{min-width:0;border-radius:var(--radius);overflow:hidden;background:#272923;color:white;border:1px solid #272923}
+.stage-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid #484a40;min-height:52px;font-weight:680}
+.stage-title button{background:#363830;border-color:#55574d;color:white}
+.stage-blank{display:grid;place-items:center;text-align:center;min-height:clamp(260px,48vh,530px);padding:24px}
+.stage-blank .large-icon{background:#35382f;border-color:#515448;margin:0 auto 14px}
+.stage-blank p{color:#e1e2d9;margin-top:7px;max-width:42ch}
+.surface{display:block;width:100%;height:clamp(300px,57vh,640px);touch-action:none;cursor:crosshair;background:#242620}
+.surface.read-only{cursor:grab}
+.panel{min-width:0;background:white;border:1px solid var(--line);border-radius:var(--radius)}
+.panel-body{padding:16px;display:grid;gap:15px}
+.panel-body form{display:grid;gap:15px}
+.step-nav{position:sticky;bottom:0;z-index:4;padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#fafaf5;display:flex;gap:8px;border-radius:0 0 var(--radius) var(--radius)}
+.step-nav button:last-child{flex:1}
+.panel-intro{display:grid;gap:5px}
+.select-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.select-grid button{min-height:49px;overflow-wrap:anywhere;font-size:.91rem;padding:8px}
+fieldset{padding:0;margin:0;border:0;min-width:0}
+legend,.field>span{display:block;font-weight:700;margin-bottom:6px}
+.field>span svg{width:14px}
+.field{display:block;min-width:0}
+.field input,.field select,.field textarea{min-height:46px;width:100%;background:#fff;border:1px solid #a8aa9e;border-radius:7px;padding:7px 10px}
+.field textarea{resize:vertical;min-height:70px}
+.number-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.number-grid input{text-align:center;padding-left:4px;padding-right:4px}
+.number-grid small{display:block;margin-top:4px;line-height:1.15}
+.choices{display:flex;flex-wrap:wrap;gap:6px}
+.choices button{font-size:.88rem;flex:0 1 auto}
+.details{border-top:1px solid var(--line);padding:5px 0}
+summary{font-weight:700;cursor:pointer;padding:12px 0;min-height:44px}
+.more-fields{display:grid;gap:12px}
+.note{border-left:3px solid var(--yellow);padding:8px 11px;background:#fff9dd;border-radius:4px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(125px,100%),1fr));gap:8px}
+.photo-tile{padding:0;display:block;text-align:left;overflow:hidden}
+.photo-tile img,.photo-tile .photo-placeholder{width:100%;height:90px;display:block;object-fit:cover;background:#e8e9df}
+.photo-tile span{display:block;padding:8px;font-size:.8rem;overflow-wrap:anywhere}
+.section-box{border:1px solid var(--line);border-radius:var(--radius);background:white;padding:16px;display:grid;gap:12px}
+.editor{display:grid;gap:10px;padding:12px clamp(8px,2vw,24px)}
+.editor-layout{display:grid;grid-template-columns:112px minmax(0,1fr) minmax(200px,255px);gap:8px;align-items:start}
+.editor-layout .stage-card{min-width:0}
+.tools{display:grid;gap:5px}
+.tools button{justify-content:flex-start;font-size:.84rem;padding:7px}
+.tools svg{width:17px}
+.colors{display:flex;flex-wrap:wrap;gap:5px}
+.colors button{width:44px;padding:0}
+.paint-color{height:20px;width:20px;border-radius:50%;border:1px solid #6f6f65}
+.symbols{display:flex;gap:6px;overflow:auto;padding:3px 3px 8px;scrollbar-width:thin}
+.symbols button{min-width:84px;flex:none;display:grid;gap:3px;padding:4px;font-size:.72rem;touch-action:pan-x}
+.symbols canvas{width:76px;height:54px;pointer-events:none}
+.photo-meta{font-size:.83rem;color:#eeeee3;padding:6px 10px;border-top:1px solid #484a40;overflow-wrap:anywhere}
+.dialog{color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);padding:0;width:min(95vw,560px);max-height:92dvh;background:var(--white)}
+.dialog::backdrop{background:#171811af}
+.dialog.wide{width:min(97vw,1150px)}
+.dialog-content{display:grid;gap:14px;padding:16px}
+.dialog-head{display:flex;gap:10px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.project-form{display:grid;gap:11px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:10;background:var(--ink);color:white;padding:10px 18px;border:1px solid #72736a;border-radius:8px;max-width:min(95vw,580px);box-shadow:0 3px 14px #0002}
+.table-page{padding:12px clamp(8px,2vw,25px);display:grid;gap:12px}
+tr[data-act]{cursor:pointer}
+tr[data-act]:hover td:not(.blank){background:#fffaf0}
+tr[data-act]:focus-visible{outline:2px solid #8a6900;outline-offset:-2px}
+.table-scroll{border:1px solid var(--line);background:#fff;overflow:auto;max-height:calc(100dvh - 156px)}
+table{border-collapse:separate;border-spacing:0;font-size:.85rem}
+th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:6px 9px;min-width:100px;text-align:left;vertical-align:top}
+th{position:sticky;top:0;z-index:1;background:#efefe9;min-width:135px}
+td.blank,th.blank{background:#e8e9e3;color:#4f5248}
+tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
+td:first-child,th:first-child{min-width:70px}
+table button{font-size:.89rem}
+.error-banner{margin:10px;padding:10px;border:1px solid #b75d60;background:#fff0ee;border-radius:8px}
+@media(min-width:861px){.workbench .panel-body{max-height:calc(100dvh - 246px);overflow:auto;min-height:280px}.workbench .surface{height:min(64vh,720px)}}
+@media(max-width:860px){.workbench{grid-template-columns:1fr}.workbench:has(.step-nav){padding-bottom:75px}.workbench .step-nav{position:fixed;left:0;right:0;bottom:0;border-radius:0;padding-inline:clamp(10px,3vw,34px);box-shadow:0 -4px 16px #2222}.stage-blank{min-height:180px}.stage-card.preview .surface{height:clamp(170px,29vh,300px)}.editor-layout{grid-template-columns:98px minmax(0,1fr)}.editor-actions{grid-column:1/-1}.surface{height:clamp(290px,51dvh,590px)}}
+@media(max-width:520px){:root{--top:56px}.header-status{font-size:.71rem}.project-bar{grid-template-columns:auto minmax(0,1fr)}.project-bar .bar-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.project-heading .actions{width:100%;flex-wrap:nowrap;overflow-x:auto}.project-heading .actions button{white-space:nowrap}.steps{grid-template-columns:repeat(5,minmax(104px,1fr))}.editor-layout{grid-template-columns:1fr}.tools{display:flex;overflow:auto;padding:3px}.tools button{flex:none}.editor-actions{grid-column:auto}.project-heading{padding-block:10px}}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <button class="brand" data-act="home" aria-label="ZIM Begehung, zur Projektübersicht">
+      <span class="brand-mark" id="brand-icon" aria-hidden="true"></span>ZIM Begehung
+    </button>
+    <div id="offline" class="header-status" role="status"><i></i><span>Offline-Cache wird geladen</span></div>
+  </div>
+</header>
+<div id="error" class="error-banner" role="alert" hidden></div>
+<main id="app"></main>
+<dialog id="dialog" class="dialog" aria-labelledby="dialog-title"></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
+<input id="gallery-input" type="file" accept="image/*" hidden>
+<input id="backup-input" type="file" accept=".zip,application/zip" hidden>
+<script>
+'use strict';
+/* Reference data and the exact equipment-list column mapping. */
+const AREAS = {
+  Bstg: ['Bahnsteig', 'Bahnsteige', 'Bahnsteig'],
+  PU: ['Personenunterführung', 'Personenunterführung', 'Personenunterführung'],
+  'PÜ': ['Personenüberführung', 'Personenüberführung', 'Personenüberführung'],
+  EH: ['Empfangshalle', 'Empfangshalle', 'Empfangshalle'],
+  VP: ['Vorplatz / Zuwegung', 'Vorplatz / Zuwegung', 'Vorplatz'],
+  Tunnel: ['Tunnel / Brücke', 'Tunnel / Brücke', 'Tunnel'],
+  UG: ['Untergeschoss', 'Untergeschoss', 'Untergeschoss'],
+  EG: ['Erdgeschoss', 'Erdgeschoss', 'Erdgeschoss'],
+  OG: ['Obergeschoss', 'Obergeschoss', 'Obergeschoss']
+};
+const EQUIPMENT = ['Restzeitanzeiger','Abfahrtstafel','Ankunftstafel','Digital Fahrplan Abfahrt','Infokiosk',
+  'Gleisvoranzeiger','Laufweganzeiger','Zuganzeiger / Zugzielanzeiger','Digitaler Wagenreihungsplan',
+  'Anschlusstafel','Multimodalanzeiger'];
+const MODELS = ['ZIM 32 ES','ZIM 32 DS','ZIM 43 ES','ZIM 43 DS','ZIM 2x32 ES','ZIM 2x32 DS','ZIM 2x43 ES','ZIM 2x43 DS',
+  'ZIMultrawide ES','ZIMultrawide DS','ZIMultrawide ES (ZIM3-LED)','ZIMultrawide DS (ZIM3-LED)',
+  'ZIMwide ES','ZIMwide DS','ZIMwide ES (ZIM3-LED)','ZIMwide DS (ZIM3-LED)','ZIM 150','ZIM 200',
+  'ZIM vitrine32 ES','ZIM vitrine32 DS','ZIM vitrine43 ES','ZIM vitrine43 DS','ZIM vitrine65 ES','ZIM vitrine65 DS',
+  'ZIM vitrine65H ES','ZIM vitrine65H DS','ZIM 75'];
+const MOUNTS = ['Mast','Dachabhängung','Deckenabhängung','Wand','Vitrine','Dach-Ausleger','Sonderkonstruktion'];
+const STATUS = ['ja','ja, aber Rückbau','ja, aber versetzen','nein','nein, aber zu planen','nicht relevant','-'];
+const EXISTING = ['kein Bestand','FIA Typ 1 ES','FIA Typ 1 DS','FIA Typ 2 ES','FIA Typ 2 DS','FIA Typ 3 ES',
+  'FIA Typ 3 DS','FIA TYP 4 ES','FIA TYP 4 DS','FIA TYP 5 ES','FIA TYP 5 DS','Infotafel Typ 6',
+  'Infotafel Typ 7','Infotafel Typ 7 - Sonderanfertigung','TFT 42" ES','TFT 42" DS','Infostele','LCD-Tafel D259/1',
+  'LCD-Tafel D499','AGA3 Typ D315',...MODELS.slice(0,8),'ZIM 46 DS','Anzeigertyp unbekannt'];
+const MAST = ['Neuer Mast','Bestands-Mast','-'];
+const STEPS = ['Planungsbereich','Lageplan','Foto von vorne','Maße und Infos','Weitere Fotos'];
+const INFO_FIELDS = ['equipment','model','mount','height','zhs','clock'];
+const MEASURES = ['a','b','c'];
+const LABELS = {area:'Planungsbereich', areaNo:'Bahnsteig-Nummer', pin:'Nummer auf dem Lageplan', photo:'Mindestens ein Foto',
+  track:'Gleis', equipment:'Equipment', model:'Anzeiger neu', mount:'Befestigungstyp', a:'[a] Abstand Bahnsteigkante – Blindenstreifen',
+  b:'[b] Breite Blindenstreifen', c:'[c] Abstand Blindenstreifen – Mast', height:'Durchgangshöhe', zhs:'ZHS vorhanden / zu planen',
+  clock:'Uhr vorhanden'};
+const SOLID_COLORS = [['Rot','#e5262a'],['Gelb','#ffd400'],['Blau','#326cff'],['Weiß','#ffffff'],['Schwarz','#161716']];
+const COLUMNS = [
+  ['Lfd. Nummer'], ['Equipment','equipment'], ['Name','name'], ['Standort','location'], ['EQ.Nr.'],
+  ['Planungsbereich','planArea'], ['Bahnsteig','platform','digits'], ['Gleis','planTrack','digits'], ['Bereich','subarea'],
+  ['Nummer FIA - Alt','fiaNo'], ['Nummer ZIM - Neu'], ['Anzeigertyp Bestand','existing'], ['Anzeiger neu','model'],
+  ['Kabel ITK'], ['SB (Bestand oder neu)','splice'], ['ZHS vorhanden / zu planen','zhs'], ['Kamera vorhanden','camera'],
+  ['AP vorhanden','accessPoint'], ['Uhr vorhanden','clock'], ['Signal vorhanden','signal'], ['Schild vorhanden','sign'],
+  ['Durchgangshöhe [m]','height','meters'], ['Befestigungstyp','mount'], ['[a] Abstand Bahnsteig Blindenstreifen','a','number'],
+  ['[b] Breite Blindenstreifen','b','number'], ['[c] Abstand Blindenstreifen - Mast','c','number'],
+  ['Abstand Mast - Bahnsteigkante'], ['Bemerkung Mast','mast'], ['Gewicht'], ['Statik vorhanden'],
+  ['Sichtprüfung Verkabelung'], ['Unterverteilung'], ['Statik Variante'], ['Statik vorhanden'], ['Bemerkung','comment']
+];
+const ICONS = {
+  monitor:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M8 21h8M6 8h2m2 0h8M6 12h2m2 0h8"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', back:'<path d="m12 5-7 7 7 7m-7-7h14"/>',
+  next:'<path d="m12 5 7 7-7 7m7-7H5"/>', download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+  upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/>',
+  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
+  camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',
+  grid:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>',
+  pencil:'<path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  check:'<path d="m4 12 5 5L20 6"/>', pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/>',
+  select:'<path d="M5 3l14 10-7 1-3 7z"/>', arrow:'<path d="M4 20 20 4m-8 0h8v8"/>',
+  distance:'<path d="m4 4 5 5m6 6 5 5M6 18 18 6M4 15l5 5m6-16 5 5"/>',
+  text:'<path d="M4 6h16M12 6v14m-4 0h8"/>', undo:'<path d="M4 10h10a5 5 0 0 1 0 10M9 5l-5 5 5 5"/>',
+  fit:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><rect x="8" y="8" width="8" height="8" rx="1"/>'
+};
+const $ = selector => document.querySelector(selector);
+const app = $('#app');
+const dialog = $('#dialog');
+const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+const e = escapeHtml;
+const button = (label, action, options = {}) => `<button type="button" class="${options.className || ''}" data-act="${action}"${options.value != null ? ` data-value="${e(options.value)}"` : ''}${options.attributes ? ' ' + options.attributes : ''}>${options.icon ? icon(options.icon) : ''}${e(label)}</button>`;
+const iconButton = (label, action, glyph, value) => button('',action,{icon:glyph,value,className:'icon',attributes:`aria-label="${e(label)}" title="${e(label)}"`});
+const has = value => String(value ?? '').trim() !== '';
+const measure = value => /^\d+(?:[,.]\d+)?$/.test(String(value ?? '').trim())
+  && Number.isFinite(Number(String(value).replace(',','.')));
+const asNumber = value => Number(String(value).trim().replace(',','.'));
+const deNumber = value => new Intl.NumberFormat('de-DE',{useGrouping:false,maximumFractionDigits:12}).format(value);
+const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
+const uid = () => crypto.randomUUID();
+const hasArea = key => Object.hasOwn(AREAS,key);
+const fullArea = (key,num) => hasArea(key) ? AREAS[key][2] + (has(num) ? ' ' + String(num).trim() : '') : 'Ohne Planungsbereich';
+const areaCode = (key,num,separator = ' ') => hasArea(key) ? key + (has(num) ? separator + String(num).trim() : '') : 'Ohne_Bereich';
+const allPhotos = project => [...project.positions.flatMap(position => position.photos), ...project.areaPhotos];
+const posSorted = project => [...project.positions].sort((a,b) => a.no - b.no);
+const newProject = () => ({id:uid(), revision:0, stationNo:'', station:'', visit:'', author:'', plan:null,
+  lastArea:null, nextNo:1, recycled:[], positions:[], areaPhotos:[]});
+const newPosition = project => ({no:project.recycled.shift() ?? project.nextNo++,
+  area:project.lastArea?.area || '', areaNo:project.lastArea?.areaNo || '', areaExplicit:false, pin:null, fields:{}, photos:[]});
+const emptyPosition = position => !position.pin && !position.photos.length && !Object.values(position.fields).some(has);
+function missing(project,position) {
+  const values = position.fields;
+  const result = [];
+  if (!hasArea(position.area)) result.push(['area',0]);
+  if (position.area === 'Bstg' && !has(position.areaNo)) result.push(['areaNo',0]);
+  if (project.plan && !position.pin) result.push(['pin',1]);
+  if (!position.photos.length) result.push(['photo',2]);
+  if (position.area === 'Bstg' && !has(values.track)) result.push(['track',3]);
+  for (const key of INFO_FIELDS) {
+    if (key === 'height' ? !measure(values[key]) : !has(values[key])) result.push([key,3]);
+  }
+  if (position.area === 'Bstg') for (const key of MEASURES) if (!measure(values[key])) result.push([key,3]);
+  return result;
+}
+function rowValues(position) {
+  const values = {...position.fields,
+    planArea:hasArea(position.area) ? AREAS[position.area][1] : '',
+    platform:position.area === 'Bstg' ? position.areaNo.trim() : '–',
+    planTrack:position.area === 'Bstg' ? (position.fields.track || '').trim() : '–'};
+  return COLUMNS.map(([,key,kind]) => {
+    const value = values[key];
+    if (!key || !has(value)) return '';
+    if (kind === 'digits' && /^\d+$/.test(value) && Number.isSafeInteger(Number(value))) return Number(value);
+    if ((kind === 'number' || kind === 'meters') && measure(value)) return asNumber(value) / (kind === 'meters' ? 100 : 1);
+    return kind === 'number' || kind === 'meters' ? '' : value;
+  });
+}
+
+/* Atomic transactions keep new originals and their references together. A revision
+   prevents another open tab from silently overwriting a newer project. */
+let database;
+let writeQueue = Promise.resolve();
+const revisions = new Map();
+const conflicted = new Set();
+function openDatabase() {
+  return new Promise((resolve,reject) => {
+    const request = indexedDB.open('zim-begehung',1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('projects',{keyPath:'id'});
+      request.result.createObjectStore('assets',{keyPath:'id'});
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+function readStore(name,key) {
+  return new Promise((resolve,reject) => {
+    const store = database.transaction(name).objectStore(name);
+    const request = key == null ? store.getAll() : store.get(key);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+function saveProject(project, additions = [], removed = [], removeProject = false) {
+  const snapshot = structuredClone(project);
+  const execute = () => new Promise((resolve,reject) => {
+    if (conflicted.has(snapshot.id)) {
+      reject(new Error('Dieses Projekt wurde in einem anderen Tab geändert. Lade die App neu.'));
+      return;
+    }
+    const tx = database.transaction(['projects','assets'],'readwrite');
+    const projects = tx.objectStore('projects');
+    const assets = tx.objectStore('assets');
+    let conflict = false;
+    tx.onabort = () => reject(conflict
+      ? new Error('Dieses Projekt wurde in einem anderen Tab geändert. Lade die App neu.')
+      : tx.error || new Error('Die Änderung konnte nicht gespeichert werden.'));
+    tx.oncomplete = () => {
+      revisions.set(snapshot.id,snapshot.revision);
+      resolve();
+    };
+    const lookup = projects.get(snapshot.id);
+    lookup.onsuccess = () => {
+      const current = lookup.result;
+      const expected = revisions.get(snapshot.id) ?? snapshot.revision;
+      if ((current?.revision ?? 0) !== expected || (expected && !current)) {
+        conflicted.add(snapshot.id);
+        conflict = true;
+        tx.abort();
+        return;
+      }
+      snapshot.revision = expected + 1;
+      if (removeProject) projects.delete(snapshot.id);
+      else projects.put(snapshot);
+      for (const asset of additions) assets.put(asset);
+      for (const id of removed) assets.delete(id);
+    };
+  });
+  const result = writeQueue.then(execute);
+  writeQueue = result.catch(() => {});
+  return result;
+}
+function report(error) {
+  console.error(error);
+  const message = error?.name === 'QuotaExceededError' ? 'Der lokale Speicher ist voll.' : (error?.message || String(error));
+  $('#error').textContent = message;
+  $('#error').hidden = false;
+}
+function persist(project) {
+  saveProject(project).catch(report);
+}
+let toastTimer;
+function notify(message) {
+  const node = $('#toast');
+  clearTimeout(toastTimer);
+  node.textContent = message;
+  node.hidden = false;
+  toastTimer = setTimeout(() => {node.hidden = true;}, 3600);
+}
+function download(blob,name) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  const url = link.href;
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+function canvasBlob(canvas,type = 'image/jpeg',quality = .94) {
+  return new Promise((resolve,reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Das Bild konnte nicht gerendert werden.')),type,quality);
+  });
+}
+function loadImage(blob) {
+  const url = URL.createObjectURL(blob);
+  return new Promise((resolve,reject) => {
+    const image = new Image();
+    image.onload = () => {URL.revokeObjectURL(url);resolve(image);};
+    image.onerror = () => {URL.revokeObjectURL(url);reject(new Error('Das Bildformat kann in diesem Browser nicht geöffnet werden.'));};
+    image.src = url;
+  });
+}
+function makeCanvas(width,height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
+/* Read EXIF from the original bytes. Orientation is applied by the browser's image decoder. */
+function readExifTiff(view,offset,length) {
+  if (length < 8) return {};
+  const head = view.getUint16(offset);
+  if (head !== 0x4949 && head !== 0x4d4d) return {};
+  const little = head === 0x4949;
+  const u16 = at => view.getUint16(offset+at,little);
+  const u32 = at => view.getUint32(offset+at,little);
+  const fits = (at,bytes) => at >= 0 && at + bytes <= length;
+  if (u16(2) !== 42) return {};
+  function directory(at) {
+    const result = new Map();
+    if (!fits(at,2)) return result;
+    const count = u16(at);
+    for (let i=0;i<count && fits(at+2+i*12,12);i++) {
+      const entry = at+2+i*12;
+      const tag = u16(entry), type = u16(entry+2), size = u32(entry+4);
+      const unit = {1:1,2:1,3:2,4:4,5:8}[type];
+      if (!unit || size > 4096) continue;
+      const bytes = size*unit, start = bytes <= 4 ? entry+8 : u32(entry+8);
+      if (!fits(start,bytes)) continue;
+      if (type === 2) {
+        const data = new Uint8Array(view.buffer,view.byteOffset+offset+start,bytes);
+        result.set(tag,new TextDecoder().decode(data).replace(/\0.*$/s,'').trim());
+      } else if (type === 4 && size === 1) result.set(tag,u32(start));
+      else if (type === 5 && size === 3) {
+        const part = index => u32(start+8*index)/u32(start+8*index+4);
+        result.set(tag,part(0)+part(1)/60+part(2)/3600);
+      }
+    }
+    return result;
+  }
+  const main = directory(u32(4));
+  const exif = directory(main.get(34665) ?? -1);
+  const gps = directory(main.get(34853) ?? -1);
+  const date = exif.get(36867) || exif.get(36868) || main.get(306) || '';
+  const tz = exif.get(36881) || '';
+  const latitude = gps.get(2), longitude = gps.get(4), ns = gps.get(1), ew = gps.get(3);
+  const coords = Number.isFinite(latitude) && latitude <= 90 && Number.isFinite(longitude) && longitude <= 180
+    && /^[NS]$/.test(ns) && /^[EW]$/.test(ew)
+    ? [latitude*(ns === 'S' ? -1 : 1),longitude*(ew === 'W' ? -1 : 1)] : null;
+  return {date:date ? date.replace(/^(\d{4}):(\d{2}):(\d{2})/,'$1-$2-$3') + tz : '',coords};
+}
+function asciiAt(view,offset,length) {
+  return String.fromCharCode(...new Uint8Array(view.buffer,view.byteOffset+offset,length));
+}
+async function inspectImage(file) {
+  const view = new DataView(await file.slice(0,2*1024*1024).arrayBuffer());
+  const length = view.byteLength;
+  const block = async (offset,size) => offset+size <= length
+    ? new DataView(view.buffer,offset,size)
+    : new DataView(await file.slice(offset,offset+size).arrayBuffer());
+  const exif = async (at,size,withPrefix = false) => {
+    const bytes = await block(at,Math.min(size,16*1024*1024));
+    const skip = withPrefix && bytes.byteLength>=6 && asciiAt(bytes,0,6)==='Exif\0\0' ? 6 : 0;
+    return readExifTiff(bytes,skip,bytes.byteLength-skip);
+  };
+  let ext = file.name?.match(/\.([a-z0-9]{1,6})$/i)?.[1].toLowerCase() || 'bin';
+  let data = {};
+  if (length >= 4 && view.getUint16(0) === 0xffd8) {
+    ext = 'jpg';
+    for (let at=2;at+4<=length && view.getUint8(at) === 255;) {
+      const marker = view.getUint8(at+1);
+      if (marker === 255) {at++;continue;}
+      if (marker === 218 || marker === 217) break;
+      if (marker === 1 || (marker >= 208 && marker <= 215)) {at+=2;continue;}
+      const size = view.getUint16(at+2);
+      if (size < 2 || at+2+size>length) break;
+      if (marker === 225 && size >= 8 && asciiAt(view,at+4,6) === 'Exif\0\0') {
+        data = readExifTiff(view,at+10,size-8);
+        break;
+      }
+      at += 2+size;
+    }
+  } else if (length >= 12 && view.getUint32(0) === 0x89504e47) {
+    ext = 'png';
+    for (let at=8;at+12<=file.size;) {
+      const header = await block(at,8);
+      const size = header.getUint32(0);
+      if (at+size+12>file.size || asciiAt(header,4,4) === 'IEND') break;
+      if (asciiAt(header,4,4) === 'eXIf') {
+        data = await exif(at+8,size);
+        break;
+      }
+      at += size+12;
+    }
+  } else if (length >= 12 && asciiAt(view,0,4) === 'RIFF' && asciiAt(view,8,4) === 'WEBP') {
+    ext = 'webp';
+    for (let at=12;at+8<=file.size;) {
+      const header = await block(at,8);
+      const size = header.getUint32(4,true);
+      if (at+size+8>file.size) break;
+      if (asciiAt(header,0,4) === 'EXIF') {
+        data = await exif(at+8,size,true);
+        break;
+      }
+      at += size+8+size%2;
+    }
+  } else if (length >= 6 && asciiAt(view,0,3) === 'GIF') ext = 'gif';
+  else if (length >= 2 && asciiAt(view,0,2) === 'BM') ext = 'bmp';
+  return {ext,date:data.date || '',coords:data.coords || null};
+}
+async function makeAsset(file,id = uid()) {
+  const [image,metadata] = await Promise.all([loadImage(file),inspectImage(file)]);
+  const width = image.naturalWidth, height = image.naturalHeight;
+  const scale = Math.min(1,1800/Math.max(width,height));
+  const canvas = makeCanvas(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  const preview = await canvasBlob(canvas,'image/jpeg',.84);
+  const imageRef = {id,filename:file.name || 'Bild',width,height,...metadata};
+  return {asset:{id,original:file,preview}, ref:imageRef};
+}
+/* Drawing uses a shared image coordinate system. The same renderer paints previews
+   and full-resolution exports, so annotations stay aligned at every zoom level. */
+const SYMBOLS = {
+  'ZIM32':[88,59,'list'], 'ZIM43':[114.5,71.5,'list'], 'ZIM75':[171.5,99.4,'list'],
+  'ZIM150':[354.9,155,'list'], 'ZIM200':[455,255,'list'], 'ZIM2x32':[165.5,58,'split'],
+  'ZIM2x43':[216,71.5,'split'], 'ZIMwide':[134,48,'wide'], 'ZIMultrawide':[188,48,'wide'],
+  'ZIMvitrine32':[92,190,'vitrine',58], 'ZIMvitrine43':[120.2,190,'vitrine',74],
+  'ZIMvitrine65':[165,190,'vitrine',100], 'ZIMvitrine65h':[92,190,'portrait',160],
+  'ZHS':[28,27,'zhs'], 'Lautsprecher':[40,45,'speaker'], 'Uhr':[50,50,'clock'],
+  'TK-Schrank':[63,104,'cabinet'], 'Mast':[14,140,'pole']
+};
+const modelSymbol = model => /^ZIM\s*vitrine65H/i.test(model || '') ? 'ZIMvitrine65h'
+  : model?.match(/^ZIM\s*(vitrine\d+|ultrawide|wide|2x\d+|\d+)/)?.[1]?.replace(/^/,'ZIM') || 'ZIM32';
+const symbolLabel = (key,model) => model && key === modelSymbol(model) ? model : key;
+function strokeColor(color) {return ['#161716','#326cff'].includes(color) ? '#fff' : '#171811';}
+function pathInk(ctx,color,width,trace) {
+  ctx.beginPath();
+  trace();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = strokeColor(color);
+  ctx.lineWidth = width+2.6;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+function textInk(ctx,text,x,y,color,size = 22,width) {
+  ctx.font = `700 ${size}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = strokeColor(color);
+  ctx.fillStyle = color;
+  ctx.lineWidth = 3.6;
+  ctx.lineJoin = 'round';
+  if (width) {
+    ctx.strokeText(text,x,y,width);
+    ctx.fillText(text,x,y,width);
+  } else {
+    ctx.strokeText(text,x,y);
+    ctx.fillText(text,x,y);
+  }
+}
+function drawSymbol(ctx,key,color,label,showLabel = true) {
+  const shape = SYMBOLS[key];
+  if (!shape) return;
+  const [width,height,layout,screenHeight] = shape;
+  const w = width, h = screenHeight || height, x = -w/2, y = -height/2;
+  const rect = (fill,left,top,wide,tall) => {ctx.fillStyle = fill;ctx.fillRect(left,top,wide,tall);};
+  if (['list','split','wide','vitrine','portrait'].includes(layout)) {
+    if (layout === 'vitrine') {
+      rect('#727776',x+w*.1,y+h,w*.105,height-h);
+      rect('#727776',x+w*.79,y+h,w*.105,height-h);
+      rect('#5f6463',x+w*.10,y+height-8,w*.795,8);
+    } else if (layout === 'portrait') rect('#757977',x+w*.12,y+h,w*.76,height-h);
+    else rect('#838887',-5,y+h,10,Math.min(49,w*.33));
+    rect('#1c2a52',x,y,w,h);
+    rect('#2436d8',x+w*.041,y+h*.085,w*.918,h*.83);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x,y,w,h);
+    const bar = (left,top,wide,tall) => rect('#fff',x+w*left,y+h*top,w*wide,h*tall);
+    if (layout === 'split') {
+      bar(.307,.085,.015,.83);
+      ctx.fillStyle = '#fff';
+      ctx.font = `700 ${h*.53}px system-ui,sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('4',x+w*.17,y+h*.52);
+      bar(.39,.25,.19,.085);
+      bar(.66,.25,.19,.085);
+      bar(.39,.47,.45,.12);
+      bar(.39,.70,.49,.068);
+    } else if (layout === 'wide') {
+      bar(.088,.25,.077,.29);
+      bar(.224,.27,.39,.14);
+      bar(.747,.20,.16,.09);
+      bar(.224,.63,.61,.09);
+    } else {
+      bar(.10,.18,.43,.075);
+      for (let i=0;i<5;i++) {
+        const top = .32+i*.105;
+        bar(.10,top,.14,.053);
+        bar(.31,top,.53-i%3*.065,.053);
+      }
+    }
+  } else {
+    ctx.fillStyle = '#626764';
+    ctx.strokeStyle = strokeColor(color);
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    if (layout === 'clock' || layout === 'zhs') ctx.ellipse(0,0,w/2,height/2,0,0,Math.PI*2);
+    else ctx.rect(x,y,w,height);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+    if (layout === 'clock') pathInk(ctx,color,2,() => {ctx.moveTo(0,-15);ctx.lineTo(0,0);ctx.lineTo(11,7);});
+    if (layout === 'speaker') for (let i=1;i<=5;i++) rect('#252723',x+6,y+i*7,w-12,3);
+    if (layout === 'cabinet') {
+      rect('#a6aaa6',x+5,y+5,w-10,height-10);
+      rect('#343733',x+w*.73,-4,4,13);
+    }
+    if (layout === 'zhs') rect('#d0d2cf',-7,-3,14,6);
+  }
+  if (showLabel) {
+    ctx.font = '700 19px system-ui, sans-serif';
+    const bw = ctx.measureText(label).width+14;
+    const top = y-31;
+    rect(color,-bw/2,top,bw,25);
+    ctx.strokeStyle = strokeColor(color);
+    ctx.lineWidth = 1.7;
+    ctx.strokeRect(-bw/2,top,bw,25);
+    ctx.fillStyle = strokeColor(color);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label,0,top+12.5);
+  }
+}
+function drawObject(ctx,object) {
+  const {type,x,y,points = [],color,text,symbol,scale = 1,rotation = 0} = object;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(rotation);
+  ctx.scale(scale,scale);
+  if (type === 'text') {
+    textInk(ctx,text,0,0,color,25,870);
+  } else if (type === 'symbol') {
+    ctx.scale(.68,.68);
+    drawSymbol(ctx,symbol,color,text);
+  } else if (type === 'free' && points.length) {
+    pathInk(ctx,color,3.8,() => {
+      ctx.moveTo(0,0);
+      if (points.length === 1) ctx.lineTo(.1,0);
+      for (const [px,py] of points) ctx.lineTo(px,py);
+    });
+  } else if ((type === 'arrow' || type === 'distance') && points.length === 2) {
+    const [[ax,ay],[bx,by]] = points;
+    const angle = Math.atan2(by-ay,bx-ax), cos = Math.cos(angle), sin = Math.sin(angle);
+    const cap = 9;
+    pathInk(ctx,color,3.2,() => {
+      ctx.moveTo(ax,ay);
+      ctx.lineTo(bx,by);
+      if (type === 'arrow') {
+        ctx.moveTo(bx-19*cos+8*sin,by-19*sin-8*cos);
+        ctx.lineTo(bx,by);
+        ctx.lineTo(bx-19*cos-8*sin,by-19*sin+8*cos);
+      } else {
+        for (const [px,py] of points) {
+          ctx.moveTo(px-cap*sin,py+cap*cos);
+          ctx.lineTo(px+cap*sin,py-cap*cos);
+        }
+      }
+    });
+    if (type === 'distance' && text) textInk(ctx,text,(ax+bx)/2,(ay+by)/2-19,color);
+  }
+  ctx.restore();
+}
+function drawPin(ctx,x,y,no,r,active=false) {
+  ctx.fillStyle = '#e5262a';
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fill();
+  ctx.lineWidth = active ? Math.max(2,r*.18) : Math.max(1,r*.10);
+  ctx.strokeStyle = active ? '#ffd400' : '#fff';
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = `800 ${r*(String(no).length > 2 ? .72 : 1.03)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(no),x,y+.2,r*1.65);
+}
+function photoInfo(project,position,photo) {
+  const gps = photo.coords?.map(value => value.toFixed(6)).join(', ');
+  return [`Bhf-Nr. ${project.stationNo}`,project.station,`Pos. ${position?.no ?? '–'}`,
+    fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo),
+    `Gleis ${position?.area === 'Bstg' && has(position.fields.track) ? position.fields.track : '–'}`,
+    position?.fields.model || 'Modell –',photo.date || 'Aufnahmedatum –',`GPS ${gps || '–'}`].join('  ·  ');
+}
+async function renderPhoto(project,position,photo,asset) {
+  const image = await loadImage(asset.original);
+  const canvas = makeCanvas(image.naturalWidth,image.naturalHeight);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,0,0);
+  ctx.save();
+  ctx.scale(canvas.width/1000,canvas.width/1000);
+  for (const object of photo.objects) drawObject(ctx,object);
+  ctx.restore();
+  const barHeight = Math.max(12,Math.round(canvas.height*.039));
+  ctx.fillStyle = '#1b1c19';
+  ctx.fillRect(0,canvas.height-barHeight,canvas.width,barHeight);
+  ctx.fillStyle = '#fff';
+  ctx.font = `600 ${barHeight*.58}px system-ui,sans-serif`;
+  ctx.textBaseline = 'middle';
+  const pad = Math.max(2,Math.round(canvas.width*.012));
+  ctx.fillText(photoInfo(project,position,photo),pad,canvas.height-barHeight/2,Math.max(1,canvas.width-2*pad));
+  return canvasBlob(canvas);
+}
+async function renderSketch(project) {
+  const asset = await readStore('assets',project.plan.id);
+  if (!asset) throw new Error('Das Original des Lageplans fehlt.');
+  const image = await loadImage(asset.original);
+  const canvas = makeCanvas(image.naturalWidth,image.naturalHeight);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,0,0);
+  const radius = Math.max(8,Math.min(canvas.width,canvas.height)*.023);
+  for (const position of posSorted(project)) {
+    if (position.pin) drawPin(ctx,position.pin.x*canvas.width,position.pin.y*canvas.height,position.no,radius);
+  }
+  return canvasBlob(canvas);
+}
+
+/* ZIP STORE and minimal Open XML. Blob parts keep ZIP assembly independent of
+   network libraries and avoid holding a second full copy of the archive in JS. */
+const encoder = new TextEncoder();
+const decoder = new TextDecoder('utf-8',{fatal:true});
+const CRC_TABLE = Uint32Array.from({length:256},(_,byte) => {
+  let value = byte;
+  for (let bit=0;bit<8;bit++) value = value&1 ? (value>>>1)^0xedb88320 : value>>>1;
+  return value;
+});
+async function crc32(blob) {
+  let crc = 0xffffffff;
+  const reader = blob.stream().getReader();
+  while (true) {
+    const {value,done} = await reader.read();
+    if (done) break;
+    for (const byte of value) crc = CRC_TABLE[(crc^byte)&255]^(crc>>>8);
+  }
+  return (crc^0xffffffff)>>>0;
+}
+const ZIP_LIMIT = 0xffffffff;
+class StoredZip {
+  constructor() {
+    this.parts = [];
+    this.entries = [];
+    this.size = 0;
+  }
+  async add(name,data) {
+    const path = encoder.encode(name);
+    const blob = data instanceof Blob ? data : new Blob([data]);
+    if (path.length > 65535 || this.size+blob.size+30+path.length >= ZIP_LIMIT || this.entries.length >= 65534)
+      throw new Error('Die ZIP-Datei überschreitet das Größenlimit von 4 GB oder enthält zu viele Dateien.');
+    const crc = await crc32(blob);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0,0x04034b50,true);
+    local.setUint16(4,20,true);
+    local.setUint16(6,0x800,true);
+    local.setUint16(12,33,true);
+    local.setUint32(14,crc,true);
+    local.setUint32(18,blob.size,true);
+    local.setUint32(22,blob.size,true);
+    local.setUint16(26,path.length,true);
+    this.entries.push({path,crc,size:blob.size,offset:this.size});
+    this.parts.push(local.buffer,path,blob);
+    this.size += 30+path.length+blob.size;
+  }
+  finish(type = 'application/zip') {
+    const directory = [];
+    let length = 0;
+    for (const {path,crc,size,offset} of this.entries) {
+      const central = new DataView(new ArrayBuffer(46));
+      central.setUint32(0,0x02014b50,true);
+      central.setUint16(4,20,true);
+      central.setUint16(6,20,true);
+      central.setUint16(8,0x800,true);
+      central.setUint16(14,33,true);
+      central.setUint32(16,crc,true);
+      central.setUint32(20,size,true);
+      central.setUint32(24,size,true);
+      central.setUint16(28,path.length,true);
+      central.setUint32(42,offset,true);
+      directory.push(central.buffer,path);
+      length += 46+path.length;
+    }
+    if (this.size+length+22 >= ZIP_LIMIT) throw new Error('Die ZIP-Datei überschreitet 4 GB.');
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0,0x06054b50,true);
+    end.setUint16(8,this.entries.length,true);
+    end.setUint16(10,this.entries.length,true);
+    end.setUint32(12,length,true);
+    end.setUint32(16,this.size,true);
+    return new Blob([...this.parts,...directory,end.buffer],{type});
+  }
+}
+async function readBackupZip(file) {
+  if (file.size < 22 || file.size >= ZIP_LIMIT) throw new Error('Ungültige ZIP-Sicherung.');
+  const end = new DataView(await file.slice(-22).arrayBuffer());
+  const offset = end.getUint32(16,true), length = end.getUint32(12,true), count = end.getUint16(10,true);
+  if (end.getUint32(0,true) !== 0x06054b50 || end.getUint32(4,true) || end.getUint16(8,true) !== count
+    || end.getUint16(20,true) || offset+length+22 !== file.size || length > 16*1024*1024)
+    throw new Error('Diese Datei ist keine unterstützte ZIP-Sicherung der Begehungs-App.');
+  const central = new DataView(await file.slice(offset,offset+length).arrayBuffer());
+  const files = new Map();
+  let at=0;
+  for (let i=0;i<count;i++) {
+    if (at+46>length || central.getUint32(at,true) !== 0x02014b50 || central.getUint16(at+10,true)
+      || central.getUint16(at+8,true) !== 0x800)
+      throw new Error('Das Verzeichnis der ZIP-Sicherung ist ungültig.');
+    const nameSize = central.getUint16(at+28,true), extra = central.getUint16(at+30,true), comment = central.getUint16(at+32,true);
+    const size = central.getUint32(at+24,true), crc = central.getUint32(at+16,true), localAt = central.getUint32(at+42,true);
+    if (size !== central.getUint32(at+20,true) || at+46+nameSize+extra+comment>length || localAt+30>offset)
+      throw new Error('Ein Eintrag in der ZIP-Sicherung ist ungültig.');
+    const name = decoder.decode(new Uint8Array(central.buffer,at+46,nameSize));
+    if (files.has(name)) throw new Error('Die ZIP-Sicherung enthält doppelte Einträge.');
+    const local = new DataView(await file.slice(localAt,localAt+30).arrayBuffer());
+    const start = localAt+30+local.getUint16(26,true)+local.getUint16(28,true);
+    if (local.getUint32(0,true) !== 0x04034b50 || local.getUint16(6,true) !== 0x800 || local.getUint16(8,true)
+      || local.getUint32(14,true) !== crc || local.getUint32(18,true) !== size || local.getUint32(22,true) !== size
+      || local.getUint16(26,true) !== nameSize || start+size>offset ||
+      decoder.decode(await file.slice(localAt+30,localAt+30+nameSize).arrayBuffer()) !== name)
+      throw new Error('Ein Datenblock in der ZIP-Sicherung ist ungültig.');
+    files.set(name,{blob:file.slice(start,start+size),crc});
+    at += 46+nameSize+extra+comment;
+  }
+  if (at !== length) throw new Error('Die ZIP-Sicherung ist unvollständig.');
+  return async name => {
+    const item = files.get(name);
+    if (!item || await crc32(item.blob) !== item.crc) throw new Error(`Die Sicherungsdatei „${name}“ fehlt oder ist beschädigt.`);
+    return item.blob;
+  };
+}
+const xml = value => String(value).replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu,'')
+  .replace(/[&<>"]/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[char]);
+const colName = index => index < 26 ? String.fromCharCode(65+index) : 'A'+String.fromCharCode(65+index-26);
+const SPREADSHEET = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const PACKAGE_REL = 'http://schemas.openxmlformats.org/package/2006/relationships';
+const XML_HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+async function makeWorkbook(project) {
+  const zip = new StoredZip();
+  await zip.add('[Content_Types].xml',XML_HEADER+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  </Types>`);
+  await zip.add('_rels/.rels',XML_HEADER+`<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  await zip.add('xl/workbook.xml',XML_HEADER+`<workbook xmlns="${SPREADSHEET}" xmlns:r="${REL}"><sheets><sheet name="Equipments" sheetId="1" r:id="rId1"/></sheets></workbook>`);
+  await zip.add('xl/_rels/workbook.xml.rels',XML_HEADER+`<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`);
+  const rows = [COLUMNS.map(([label]) => label),...posSorted(project).map(rowValues)];
+  const sheet = rows.map((row,index) => {
+    const no = index+1;
+    const cells = row.map((value,col) => {
+      const address = colName(col)+no;
+      if (value === '') return '';
+      return typeof value === 'number' ? `<c r="${address}"><v>${value}</v></c>`
+        : `<c r="${address}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`;
+    }).join('');
+    return `<row r="${no}">${cells}</row>`;
+  }).join('');
+  await zip.add('xl/worksheets/sheet1.xml',XML_HEADER+`<worksheet xmlns="${SPREADSHEET}">
+    <dimension ref="A1:AI${rows.length}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+    <cols><col min="1" max="35" width="24" customWidth="1"/></cols><sheetData>${sheet}</sheetData></worksheet>`);
+  return zip.finish('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+function cleanName(value) {
+  const name = String(value).normalize('NFC').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().replace(/[. ]+$/g,'');
+  const limited = Array.from(name).slice(0,90).join('');
+  if (!limited || /^\.+$/.test(limited)) return '_';
+  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(limited) ? '_'+limited : limited;
+}
+const projectName = project => cleanName(project.stationNo)+'_'+cleanName(project.station);
+const excelName = project => 'Equipmentliste_'+projectName(project)+'.xlsx';
+async function getAsset(id) {
+  const asset = await readStore('assets',id);
+  if (!asset) throw new Error('Ein Originalbild des Projekts fehlt im lokalen Speicher.');
+  return asset;
+}
+function photoBase(position,photo,index) {
+  if (position) return `${areaCode(position.area,position.areaNo,'_')}_Pos_${position.no} (${index+1})`;
+  return areaCode(photo.area,photo.areaNo,'_')+'_'+cleanName(photo.name);
+}
+async function makeDropboxZip(project) {
+  const zip = new StoredZip();
+  const root = projectName(project)+'/';
+  const occupied = new Set();
+  await zip.add(root+excelName(project),await makeWorkbook(project));
+  if (project.plan) await zip.add(root+'Lageplan_'+cleanName(project.station)+'_Skizze.jpg',await renderSketch(project));
+  const jobs = posSorted(project).flatMap(position => position.photos.map((photo,index) => ({position,photo,index})));
+  jobs.push(...project.areaPhotos.map(photo => ({position:null,photo,index:0})));
+  for (const {position,photo,index} of jobs) {
+    const asset = await getAsset(photo.id);
+    const folder = root+cleanName(fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo))+'/';
+    const base = folder+cleanName(photoBase(position,photo,index));
+    let path = base, version=2;
+    while (occupied.has((path+'.'+photo.ext).toLowerCase()) ||
+      (photo.objects.length && occupied.has((path+'_bearbeitet.jpg').toLowerCase()))) {
+      path = base+' ('+version+')';
+      version++;
+    }
+    occupied.add((path+'.'+photo.ext).toLowerCase());
+    await zip.add(path+'.'+photo.ext,asset.original);
+    if (photo.objects.length) {
+      occupied.add((path+'_bearbeitet.jpg').toLowerCase());
+      await zip.add(path+'_bearbeitet.jpg',await renderPhoto(project,position,photo,asset));
+    }
+  }
+  return zip.finish();
+}
+function backupPath(ref) {return 'originale/'+ref.id+'.'+ref.ext;}
+async function makeBackup(project) {
+  const zip = new StoredZip();
+  await zip.add('projekt.json',JSON.stringify({format:'zim-begehung',version:1,project}));
+  const refs = [...(project.plan ? [project.plan] : []),...allPhotos(project)];
+  for (const ref of refs) await zip.add(backupPath(ref),(await getAsset(ref.id)).original);
+  return zip.finish();
+}
+function validObject(object) {
+  if (!object || !['text','symbol','arrow','distance','free'].includes(object.type)) return false;
+  const {x,y,scale,rotation,color,text,points,symbol} = object;
+  if (![x,y,scale,rotation].every(Number.isFinite) || scale < .05 || scale > 12
+    || !SOLID_COLORS.some(([,value]) => value === color) || typeof text !== 'string' || text.length > 250) return false;
+  if (object.type === 'symbol') return Object.hasOwn(SYMBOLS,symbol);
+  if (object.type === 'text') return true;
+  return Array.isArray(points) && (object.type === 'free' ? points.length >= 1 : points.length === 2)
+    && points.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite));
+}
+async function restoreBackup(file) {
+  const get = await readBackupZip(file);
+  const json = await get('projekt.json');
+  if (json.size > 64*1024*1024) throw new Error('Die Projektdaten in der Sicherung sind zu groß.');
+  const data = JSON.parse(await json.text());
+  const original = data?.project;
+  if (data?.format !== 'zim-begehung' || data.version !== 1 || !original ||
+    !['stationNo','station','visit','author'].every(key => typeof original[key] === 'string' && has(original[key])) ||
+    !Array.isArray(original.positions) || !Array.isArray(original.areaPhotos) || !Array.isArray(original.recycled)
+    || !Number.isSafeInteger(original.nextNo) || original.nextNo<1) throw new Error('Die Projektdaten in der Sicherung sind ungültig.');
+  const usedIds = new Set(), usedNumbers = new Set(), additions = [];
+  const project = {...newProject(),stationNo:original.stationNo,station:original.station,visit:original.visit,
+    author:original.author,nextNo:original.nextNo};
+  async function restoreImage(source,isPhoto) {
+    if (!source || typeof source.id !== 'string' || !/^[a-f\d-]{36}$/i.test(source.id)
+      || usedIds.has(source.id) || typeof source.ext !== 'string' || !/^[a-z0-9]{1,6}$/.test(source.ext))
+      throw new Error('Eine Bildreferenz in der Sicherung ist ungültig.');
+    usedIds.add(source.id);
+    const name = typeof source.filename === 'string' ? source.filename : 'Bild.'+source.ext;
+    const file = new File([await get(backupPath(source))],name,{type:'image/'+(source.ext === 'jpg' ? 'jpeg' : source.ext)});
+    const {ref,asset} = await makeAsset(file);
+    additions.push(asset);
+    if (!isPhoto) return ref;
+    if (!Array.isArray(source.objects) || !source.objects.every(validObject))
+      throw new Error('Eine Markierung in der Sicherung ist ungültig.');
+    return {...ref,objects:source.objects,front:source.front === true};
+  }
+  if (original.plan) project.plan = await restoreImage(original.plan,false);
+  for (const source of original.positions) {
+    const {no,pin,area,areaNo,photos,fields} = source || {};
+    if (!Number.isSafeInteger(no) || no<1 || no>=project.nextNo || usedNumbers.has(no) ||
+      !Array.isArray(photos) || !fields || typeof fields !== 'object'
+      || (pin && ![pin.x,pin.y].every(value => Number.isFinite(value) && value>=0 && value<=1)))
+      throw new Error('Eine Position in der Sicherung ist ungültig.');
+    usedNumbers.add(no);
+    const pos = {no,pin:pin ? {x:pin.x,y:pin.y} : null,area:hasArea(area) ? area : '',
+      areaNo:typeof areaNo === 'string' ? areaNo : '',areaExplicit:source.areaExplicit === true,fields:{},photos:[]};
+    for (const key of new Set([...COLUMNS.map(([,key]) => key).filter(Boolean),'track'])) {
+      if (Object.hasOwn(fields,key) && typeof fields[key] === 'string') pos.fields[key] = fields[key];
+    }
+    for (const photo of photos) pos.photos.push(await restoreImage(photo,true));
+    project.positions.push(pos);
+  }
+  for (const source of original.areaPhotos) {
+    if (!hasArea(source?.area) || typeof source.name !== 'string' || typeof source.areaNo !== 'string')
+      throw new Error('Ein Bereichsfoto in der Sicherung ist ungültig.');
+    project.areaPhotos.push({...await restoreImage(source,true),area:source.area,areaNo:source.areaNo,name:source.name});
+  }
+  project.recycled = [...new Set(original.recycled.filter(no => Number.isSafeInteger(no) && no>0 && no<project.nextNo && !usedNumbers.has(no)))].sort((a,b) => a-b);
+  if (hasArea(original.lastArea?.area)) project.lastArea = {area:original.lastArea.area,
+    areaNo:typeof original.lastArea.areaNo === 'string' ? original.lastArea.areaNo : ''};
+  await saveProject(project,additions);
+  return project;
+}
+/* App navigation and forms. A position is a draft until it contains survey data;
+   leaving an empty draft releases just that draft's number. */
+const state = {page:'home',project:null,position:null,step:0,more:false,areaView:false,
+  saved:null,editor:null,tabletInstall:null};
+let projects = [];
+let cameraTarget = null;
+let formBusy = false;
+let gestureSurface = null;
+const toolsList = [['select','Auswahl','select'],['arrow','Pfeil','arrow'],['distance','Abstand','distance'],
+  ['text','Text','text'],['symbol','Symbol','monitor'],['free','Freihand','pencil']];
+function showDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
+}
+function localDateTime() {
+  const now = new Date();
+  return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function photosText(count) {return count+' '+(count===1 ? 'Foto' : 'Fotos');}
+function projectCard(project) {
+  const positions = project.positions.filter(pos => !emptyPosition(pos));
+  const incomplete = positions.some(pos => missing(project,pos).length);
+  return `<button type="button" class="card" data-act="open-project" data-value="${e(project.id)}">
+    <span class="cover">${project.plan ? `<img data-preview="${e(project.plan.id)}" alt="">` : icon('map')}</span>
+    <span class="card-body">
+      <small>Bhf-Nr. ${e(project.stationNo)} · ${e(showDate(project.visit))}</small>
+      <span class="row between"><strong style="font-size:1.35rem;overflow-wrap:anywhere">${e(project.station)}</strong>${icon('next')}</span>
+      <span class="card-footer row between">
+        <span>${positions.length} ${positions.length===1 ? 'Position' : 'Positionen'} · ${photosText(allPhotos(project).length)}</span>
+        ${incomplete ? '<span class="field-status"><i class="dot"></i> Unvollständig</span>' : ''}
+      </span>
+    </span>
+  </button>`;
+}
+function homeHtml() {
+  return `<section class="home"><div class="home-heading">
+    <div><h1>Begehungsprojekte</h1><p>Bahnhöfe, ZIM-Positionen und Equipmentlisten.</p></div>
+    <div class="row">
+      ${state.tabletInstall ? button('App installieren','install',{icon:'download'}) : ''}
+      ${button('Sicherung laden','load-backup',{icon:'upload'})}
+      ${button('Neues Projekt','new-project',{className:'primary strong',icon:'plus'})}
+    </div>
+  </div>
+  ${projects.length ? `<div class="grid">${projects.map(projectCard).join('')}</div>` :
+    `<div class="empty-home"><div><div class="large-icon">${icon('map')}</div><h2>Noch keine Begehung</h2>
+      <p class="muted">Lege einen Bahnhof an und hinterlege den Lageplan für die Begehung.</p></div></div>`}</section>`;
+}
+function markerDots(project) {
+  return posSorted(project).map(pos => {
+    const active = pos === state.position;
+    const pending = missing(project,pos).length > 0;
+    return `<button type="button" data-act="open-position" data-value="${pos.no}" aria-label="Position ${pos.no}${pending ? ', unvollständig' : ''}" aria-pressed="${active}">${pos.no}${pos.area ? ' · '+e(areaCode(pos.area,pos.areaNo)) : ''}${pending ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>`;
+  }).join('') || '<small>Noch keine ZIM-Positionen</small>';
+}
+function projectBar(project) {
+  return `<nav class="project-bar" aria-label="Begehung">
+    <button class="plan-thumb" type="button" title="Lageplan groß anzeigen" aria-label="Lageplan groß anzeigen" data-act="show-plan">${project.plan ?
+      `<img data-preview="${e(project.plan.id)}" alt="">` : icon('map')}</button>
+    <div class="positions" id="position-list">${markerDots(project)}</div>
+    <div class="row bar-actions">
+      ${button('Neu','new-position',{icon:'plus',className:'primary'})}
+      ${button('Bereichsfotos','area-photos',{icon:'camera'})}
+    </div>
+  </nav>`;
+}
+function projectHtml(project) {
+  return `<section class="project"><div class="project-heading">
+    <div class="row">${iconButton('Zur Projektübersicht','home','back')}<div><h1>${e(project.station)}</h1>
+      <small>Bhf-Nr. ${e(project.stationNo)} · ${e(showDate(project.visit))} · ${e(project.author)}</small></div></div>
+    <div class="row actions">${button('Projekt bearbeiten','edit-project',{icon:'pencil'})}${button('EL-Tabelle','table',{icon:'grid'})}
+      ${button('Export','exports',{icon:'download'})}</div>
+  </div>${projectBar(project)}
+  <div class="view">${state.position ? positionHtml(project,state.position) :
+    state.areaView ? areaPhotosHtml(project) : overviewHtml(project)}</div></section>`;
+}
+function overviewHtml(project) {
+  if (state.saved) return `<div class="section-box"><h2>Position ${state.saved} gespeichert</h2><div class="row">
+    ${button('Nächste Position','new-position',{className:'primary strong',icon:'next'})}
+    ${button('Position öffnen','open-position',{value:state.saved})}</div></div>`;
+  return `<div class="workbench"><div class="stage-card"><div class="stage-title"><span>Lageplan</span>
+      ${project.plan ? button('Groß anzeigen','show-plan',{icon:'fit'}) : ''}</div>
+    ${project.plan ? '<canvas class="surface read-only" id="stage" tabindex="0" aria-label="Lageplan des Bahnhofs"></canvas>'
+      : stageBlank('map','Kein Lageplan hinterlegt','Du kannst einen Lageplan in den Projektdaten hinzufügen.')}</div>
+    <section class="panel"><div class="panel-body"><h2>Begehung</h2>
+      <p>${project.positions.length} ${project.positions.length===1 ? 'Position' : 'Positionen'} · ${photosText(allPhotos(project).length)}</p>
+      ${button(project.positions.length ? 'Nächste Position' : 'Erste Position erfassen','new-position',{className:'primary strong',icon:'plus'})}
+    </div></section></div>`;
+}
+function stageBlank(glyph,title,description) {
+  return `<div class="stage-blank"><div><div class="large-icon">${icon(glyph)}</div><h2>${e(title)}</h2><p>${e(description)}</p></div></div>`;
+}
+function areaPhotosHtml(project) {
+  const groups = new Map();
+  for (const photo of project.areaPhotos) {
+    const name = fullArea(photo.area,photo.areaNo);
+    if (!groups.has(name)) groups.set(name,[]);
+    groups.get(name).push(photo);
+  }
+  return `<section class="section-box"><div class="row between"><div><h2>Bereichsfotos</h2>
+    <p class="muted">${photosText(project.areaPhotos.length)}</p></div>${button('Bereichsfoto hinzufügen','add-area-photo',{className:'primary strong',icon:'camera'})}</div>
+    ${[...groups].map(([name,photos]) => `<section><h3>${e(name)}</h3><div class="gallery">${photos.map(photoTile).join('')}</div></section>`).join('')}
+  </section>`;
+}
+function stepStates(project,position) {
+  const need = missing(project,position);
+  return [
+    !need.some(([,step]) => step===0),
+    Boolean(position.pin),
+    position.photos.some(photo => photo.front),
+    !need.some(([,step]) => step===3),
+    position.photos.some(photo => !photo.front)
+  ];
+}
+function stepHtml(project,position) {
+  const states = stepStates(project,position);
+  return STEPS.map((name,index) => `<button type="button" data-act="step" data-value="${index}" ${state.step===index ? 'aria-current="step"' : ''}
+    aria-label="Schritt ${index+1}: ${e(name)}${states[index] ? ', erledigt' : ''}">
+    <span class="step-icon">${states[index] ? '✓' : index+1}</span>${e(name)}</button>`).join('');
+}
+function photoTile(photo,index=0) {
+  const title = photo.name || (photo.front ? 'Foto von vorne' : 'Foto '+(index+1));
+  return `<button type="button" class="photo-tile" data-act="edit-photo" data-value="${e(photo.id)}">
+    <img data-preview="${e(photo.id)}" alt=""><span>${e(title)}${photo.objects.length ? ' · Markiert' : ''}</span></button>`;
+}
+const currentStagePhoto = position => state.step === 2 ? position.photos.find(photo => photo.front)
+  : state.step === 4 ? position.photos.filter(photo => !photo.front).at(-1) : null;
+function positionHtml(project,position) {
+  const photo = currentStagePhoto(position);
+  const step = state.step;
+  const showPhoto = step===2 || step===4;
+  const hasSurface = showPhoto ? photo : project.plan;
+  const ready = stepStates(project,position)[step] || (step===1 && !project.plan);
+  const stage = showPhoto ? STEPS[step] : 'Lageplan';
+  let fields;
+  if (step === 0) fields = areaPanel(position);
+  if (step === 1) fields = planPanel(project,position);
+  if (step === 2 || step === 4) fields = photosPanel(position,step===2);
+  if (step === 3) fields = equipmentPanel(position);
+  return `<nav class="steps" id="steps" aria-label="Erfassungsschritte">${stepHtml(project,position)}</nav>
+    <div class="workbench"><section class="stage-card ${step===3 ? 'preview' : ''}">
+      <div class="stage-title"><span>${e(stage)} · Pos. ${position.no}</span>
+        ${hasSurface ? (showPhoto ? button('Foto bearbeiten','edit-photo',{icon:'pencil',value:photo.id}) :
+          button('Groß anzeigen','show-plan',{icon:'fit'})) : ''}</div>
+      ${hasSurface ? `<canvas class="surface ${showPhoto || step!==1 ? 'read-only' : ''}" id="stage" tabindex="0"
+          aria-label="${showPhoto ? 'Vorschau des Fotos' : 'Lageplan'}"></canvas>` :
+        showPhoto ? stageBlank('camera','Noch kein Foto',step===2 ? 'Nimm ein Foto von vorne auf oder wähle es aus der Galerie.' : 'Hier erscheinen weitere Fotos dieser Position.')
+        : stageBlank('map','Kein Lageplan hinterlegt','Du kannst den Lageplan später in den Projektdaten ergänzen.')}
+    </section>
+    <section class="panel"><div class="panel-body">${fields}</div><div class="step-nav">
+      ${button('Zurück','previous-step',{icon:'back',attributes:step===0 ? 'disabled' : ''})}
+      ${step===4 ? (ready ? '' : button('Überspringen','finish')) +
+        button('Position abschließen','finish',{icon:'check',className:'primary strong'}) :
+        button(ready ? 'Weiter' : 'Überspringen','continue',{icon:'next',className:'primary strong',attributes:'id="continue-step"'})}
+    </div></section></div>`;
+}
+function areaChoices(active,action) {
+  return '<div class="select-grid">'+Object.entries(AREAS).map(([key,[label]]) =>
+    button(label,action,{value:key,attributes:`aria-pressed="${active===key}"`})).join('')+'</div>';
+}
+const compactInput = (key,label,value,options={}) => `<label class="field"><span>${e(label)}${options.missing ? ' <i class="dot" title="Pflichtangabe fehlt"></i>' : ''}</span>
+  <input type="${options.type || 'text'}" ${options.form ? 'name' : 'data-field'}="${e(key)}"
+    value="${e(value)}" maxlength="${options.max || 160}" ${options.attributes || ''}></label>`;
+function areaPanel(position) {
+  const presets = [...new Set(['1','2','3','4','5','6',...state.project.positions.filter(pos =>
+    pos.area==='Bstg' && has(pos.areaNo) && pos.areaNo.length<=4).map(pos => pos.areaNo)])].slice(0,12);
+  return `<div class="panel-intro"><h2>Planungsbereich wählen</h2><p class="muted">Position ${position.no}</p></div>
+    ${areaChoices(position.area,'set-area')}
+    ${position.area ? `<fieldset><legend>${position.area==='Bstg' ? 'Bahnsteig-Nummer' : 'Bereichsnummer (optional)'}</legend>
+      ${position.area==='Bstg' ? `<div class="choices">${presets.map(num => button(num,'area-number',{value:num,
+        attributes:`aria-pressed="${num===position.areaNo}"`})).join('')}</div>` : ''}
+      <div style="margin-top:7px">${compactInput('areaNo','Nummer eingeben',position.areaNo,
+        {missing:position.area==='Bstg'&&!has(position.areaNo),max:16,attributes:'inputmode="numeric"'})}</div>
+    </fieldset>` : ''}
+    ${position.area ? button('Planungsbereich leeren','clear-area') : ''}`;
+}
+function planPanel(project,position) {
+  return `<div class="panel-intro"><h2>Nummer setzen</h2>
+    <p class="muted">${project.plan ? 'Tippe auf die Stelle im Lageplan. Ziehe die rote Nummer, um sie zu verschieben. Mit zwei Fingern kannst du zoomen.'
+      : 'Für dieses Projekt ist kein Lageplan hinterlegt.'}</p></div>
+    ${project.plan ? `<div class="row">${button('Einpassen','stage-fit',{icon:'fit'})}${button('Vergrößern','stage-zoom',{value:1.35})}
+      ${button('Verkleinern','stage-zoom',{value:.74})}</div>` : button('Lageplan hinzufügen','edit-project',{icon:'upload'})}
+    ${project.plan ? button('Nummer vom Lageplan entfernen','remove-pin',{attributes:position.pin?'':'disabled'}) : ''}`;
+}
+function photosPanel(position,front) {
+  const items = position.photos.filter(photo => photo.front === front);
+  return `<div class="panel-intro"><h2>${front ? 'Foto von vorne' : 'Weitere Fotos'}</h2>
+    <p class="muted">${front ? 'Das Original wird unverändert gespeichert.' : 'Ergänze Ansichten von hinten, Details oder die Umgebung.'}</p></div>
+    <div class="row">${button('Kamera','capture',{value:front?'front':'additional',icon:'camera',className:'primary strong'})}
+    ${button('Galerie','gallery',{value:front?'front':'additional',icon:'image',className:'strong'})}</div>
+    ${items.length ? `<div class="gallery">${items.map(photoTile).join('')}</div>` : ''}`;
+}
+const dot = (field,value) => (field==='height' ? !measure(value) : !has(value)) ? ' <i class="dot" title="Pflichtangabe fehlt"></i>' : '';
+function choiceField(key,label,values,current,mandatory=false) {
+  return `<fieldset><legend>${e(label)}${mandatory ? dot(key,current) : ''}</legend>
+    <div class="choices">${values.map(value => button(value,'set-field',{value,
+      attributes:`data-field-key="${e(key)}" aria-pressed="${value===current}"`})).join('')}</div></fieldset>`;
+}
+function selectField(key,label,values,current,mandatory=false) {
+  return `<label class="field"><span>${e(label)}${mandatory ? dot(key,current) : ''}</span>
+    <select data-field="${e(key)}"><option value="">Auswählen</option>${values.map(value =>
+      `<option${value===current ? ' selected' : ''}>${e(value)}</option>`).join('')}</select></label>`;
+}
+function measureField(key,label,value,mandatory) {
+  return `<label class="field"><span>${e(label)}<i data-dot="${key}" class="dot" title="Pflichtangabe fehlt" ${!mandatory||measure(value) ? 'hidden' : ''}></i></span>
+    <input type="text" inputmode="decimal" maxlength="20" data-field="${key}" aria-label="${e(LABELS[key])} in cm"
+      aria-invalid="${has(value)&&!measure(value)}" value="${e(value)}" placeholder="cm"></label>`;
+}
+function sumHtml(fields) {
+  return MEASURES.every(key => measure(fields[key])) ? deNumber(MEASURES.reduce((sum,key) => sum+asNumber(fields[key]),0))+' cm' : '–';
+}
+function equipmentPanel(position) {
+  const f = position.fields;
+  const platform = position.area === 'Bstg';
+  const tracks = [...new Set(state.project.positions.filter(pos => pos!==position && pos.area==='Bstg'
+    && pos.areaNo===position.areaNo && has(pos.fields.track)).map(pos => pos.fields.track))];
+  return `<div class="panel-intro"><h2>Maße und Infos</h2><p class="muted">Position ${position.no}
+    ${position.area ? ' · '+e(fullArea(position.area,position.areaNo)) : ''}</p></div>
+    ${platform ? `<fieldset><legend>Gleis <i class="dot" data-dot="track" title="Pflichtangabe fehlt" ${has(f.track) ? 'hidden' : ''}></i></legend>
+      ${tracks.length ? `<div class="choices" style="margin-bottom:6px">${tracks.map(track => button(track,'set-field',{value:track,
+        attributes:`data-field-key="track" aria-pressed="${track===f.track}"`})).join('')}</div>` : ''}
+      <label class="field"><input type="text" data-field="track" maxlength="24" aria-label="Gleis" value="${e(f.track)}" placeholder="Gleis eingeben"></label></fieldset>` : ''}
+    ${choiceField('equipment','Equipment',EQUIPMENT,f.equipment,true)}
+    ${selectField('model','Anzeiger neu',MODELS,f.model,true)}
+    ${choiceField('mount','Befestigungstyp',MOUNTS,f.mount,true)}
+    <fieldset><legend>Abstandsmaße in cm</legend><div class="number-grid">
+      ${MEASURES.map((key,index) => `<div>${measureField(key,'['+key+']',f[key],platform)}<small>${['Kante bis Blindenstreifen','Breite Blindenstreifen','Blindenstreifen bis Mast'][index]}</small></div>`).join('')}
+    </div><p style="margin-top:7px">Mast – Bahnsteigkante <strong id="measure-sum">${sumHtml(f)}</strong></p></fieldset>
+    ${measureField('height','Durchgangshöhe (cm)',f.height,true)}
+    ${choiceField('zhs','ZHS vorhanden / zu planen',STATUS,f.zhs,true)}
+    ${choiceField('clock','Uhr vorhanden',STATUS,f.clock,true)}
+    <label class="field"><span>Bemerkung</span><textarea data-field="comment" maxlength="3000">${e(f.comment)}</textarea></label>
+    <details class="details" id="more" ${state.more?'open':''}><summary>Mehr</summary><div class="more-fields">
+      ${compactInput('name','Name',f.name)}${compactInput('location','Standort',f.location)}${compactInput('subarea','Bereich',f.subarea)}
+      ${selectField('fiaNo','Nummer FIA - Alt',['Unbekannt','Keine'],f.fiaNo)}
+      ${selectField('existing','Anzeigertyp Bestand',EXISTING,f.existing)}
+      ${compactInput('splice','SB (Bestand oder neu)',f.splice)}
+      ${[['camera','Kamera vorhanden'],['accessPoint','AP vorhanden'],['signal','Signal vorhanden'],['sign','Schild vorhanden']]
+        .map(([key,label]) => selectField(key,label,STATUS,f[key])).join('')}
+      ${selectField('mast','Bemerkung Mast',MAST,f.mast)}
+    </div></details>
+    ${button('Position löschen','delete-position',{className:'danger'})}`;
+}
+function tableHtml(project) {
+  const rows = posSorted(project);
+  return `<section class="table-page"><div class="row between">
+    <div class="row">${iconButton('Zur Begehung','project-view','back')}<div><h2>EL-Tabelle</h2><p class="muted">${e(project.station)} · ${rows.length} Zeilen</p></div></div>
+    <div class="row">${button('Zeilen kopieren','copy-rows',{icon:'grid',attributes:rows.length?'':'disabled'})}
+      ${button('Excel speichern','excel',{className:'primary strong',icon:'download'})}</div></div>
+    <div class="table-scroll" tabindex="0" aria-label="Equipmentliste"><table aria-label="Spalten A bis AI"><thead><tr>
+      ${COLUMNS.map(([label,key],index) => `<th scope="col" class="${key?'':'blank'}"><small>${colName(index)}</small><br>${e(label)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(pos => {
+        const pending = missing(project,pos).length;
+        return `<tr class="${pending?'incomplete':''}" tabindex="0" data-act="open-position" data-value="${pos.no}"
+          aria-label="Position ${pos.no}${pending ? ', unvollständig' : ''}">
+          ${rowValues(pos).map((value,index) => `<td class="${COLUMNS[index][1]?'':'blank'}">${e(typeof value==='number' ? deNumber(value) : value)}</td>`).join('')}</tr>`;
+      }).join('')}</tbody></table></div>
+    ${rows.length ? '<small class="row"><i class="dot"></i> Gelb markiert sind unvollständige Positionen.</small>' : '<p>Noch keine Positionen.</p>'}
+  </section>`;
+}
+function refreshStatus() {
+  if (!state.project) return;
+  const list = $('#position-list');
+  if (list) {
+    const x = list.scrollLeft;
+    list.innerHTML = markerDots(state.project);
+    list.scrollLeft = x;
+  }
+  if (state.position && $('#steps')) {
+    const x = $('#steps').scrollLeft;
+    $('#steps').innerHTML = stepHtml(state.project,state.position);
+    $('#steps').scrollLeft = x;
+    const ready = stepStates(state.project,state.position)[state.step] || (state.step===1&&!state.project.plan);
+    const next = $('#continue-step');
+    if (next && next.firstChild?.nodeType === Node.ELEMENT_NODE) {
+      next.lastChild.textContent = ready ? 'Weiter' : 'Überspringen';
+    }
+  }
+}
+async function setThumbs(root) {
+  await Promise.all([...root.querySelectorAll('img[data-preview]')].map(async image => {
+    try {
+      const asset = await getAsset(image.dataset.preview);
+      if (!image.isConnected) return;
+      const url = URL.createObjectURL(asset.preview);
+      const release = () => URL.revokeObjectURL(url);
+      image.addEventListener('load',release,{once:true});
+      image.addEventListener('error',release,{once:true});
+      image.src = url;
+      setTimeout(release,30000);
+    } catch (error) {report(error);}
+  }));
+}
+function render({preserve = false} = {}) {
+  const scroll = preserve ? $('.panel-body')?.scrollTop : 0;
+  const positionScroll = $('#position-list')?.scrollLeft || 0;
+  const stepsScroll = preserve ? $('#steps')?.scrollLeft : 0;
+  gestureSurface?.destroy();
+  gestureSurface = null;
+  if (state.page==='home') app.innerHTML = homeHtml();
+  else if (state.page==='table') app.innerHTML = tableHtml(state.project);
+  else if (state.page==='editor') app.innerHTML = editorHtml(state.editor);
+  else app.innerHTML = projectHtml(state.project);
+  if (positionScroll && $('#position-list')) $('#position-list').scrollLeft = positionScroll;
+  if (stepsScroll && $('#steps')) $('#steps').scrollLeft = stepsScroll;
+  if (scroll && $('.panel-body')) $('.panel-body').scrollTop = scroll;
+  const activeStep = $('#steps [aria-current="step"]');
+  if (activeStep && !preserve) activeStep.scrollIntoView({block:'nearest',inline:'nearest'});
+  const more = $('#more');
+  if (more) more.addEventListener('toggle',() => {if (more.isConnected) state.more = more.open;});
+  setThumbs(app);
+  const stage = $('#stage');
+  if (stage && state.page==='editor') {
+    gestureSurface = createSurface(stage,{photo:state.editor.photo,editor:state.editor});
+    drawSymbolTiles();
+  } else if (stage) {
+    const photo = state.position && currentStagePhoto(state.position);
+    gestureSurface = createSurface(stage,photo ? {photo} : {project:state.project,
+      position:state.position,editable:state.step===1 && Boolean(state.position)});
+  }
+}
+function refreshProjectList() {
+  return writeQueue.then(async () => {
+    projects = (await readStore('projects')).sort((a,b) => b.visit.localeCompare(a.visit));
+    for (const project of projects) if (!conflicted.has(project.id)) revisions.set(project.id,project.revision);
+  });
+}
+function releaseEmpty(project,position) {
+  if (!position || !emptyPosition(position)) return false;
+  project.positions = project.positions.filter(pos => pos!==position);
+  project.recycled.push(position.no);
+  project.recycled.sort((a,b) => a-b);
+  return true;
+}
+async function leavePosition() {
+  const project = state.project;
+  if (project && releaseEmpty(project,state.position)) await saveProject(project);
+  state.position = null;
+  state.step = 0;
+  state.more = false;
+}
+async function openProject(project) {
+  state.project = project;
+  state.position = null;
+  state.step = 0;
+  state.areaView = false;
+  state.saved = null;
+  state.page = 'project';
+  let changed = false;
+  for (const position of [...project.positions]) if (releaseEmpty(project,position)) changed = true;
+  if (changed) await saveProject(project);
+  window.scrollTo(0,0);
+  render();
+}
+async function startPosition() {
+  const project = state.project;
+  await leavePosition();
+  const position = newPosition(project);
+  project.positions.push(position);
+  try {await saveProject(project);}
+  catch (error) {releaseEmpty(project,position);throw error;}
+  state.position = position;
+  state.areaView = false;
+  state.saved = null;
+  state.page = 'project';
+  window.scrollTo(0,0);
+  render();
+}
+async function openPosition(no) {
+  if (state.position?.no !== no) {
+    await leavePosition();
+    state.position = state.project.positions.find(pos => pos.no===no) || null;
+  }
+  state.saved = null;
+  state.areaView = false;
+  state.page = 'project';
+  window.scrollTo(0,0);
+  render();
+}
+function updateLastArea(position) {
+  if (hasArea(position.area)) state.project.lastArea = {area:position.area,areaNo:position.areaNo.trim()};
+}
+function setArea(key) {
+  if (state.position.area !== key) state.position.areaNo = '';
+  state.position.area = key;
+  updateLastArea(state.position);
+  persist(state.project);
+  render({preserve:true});
+}
+function enterStep(step,autoCamera = false) {
+  state.step = step;
+  if (autoCamera && step===2 && !state.position.photos.some(photo => photo.front)) pickPhoto('camera','front');
+  render();
+}
+function pickPhoto(source,slot,areaDraft = null) {
+  const input = $(source==='camera' ? '#camera-input' : '#gallery-input');
+  input.value = '';
+  input.multiple = source==='gallery' && slot==='additional';
+  cameraTarget = {project:state.project,position:state.position,slot,areaDraft};
+  input.click();
+}
+async function attachPhotos(files,target) {
+  if (!files.length || !target) return;
+  const {project,position,slot,areaDraft} = target;
+  if (project !== state.project || (position && !project.positions.includes(position)))
+    throw new Error('Die Zielposition ist nicht mehr geöffnet.');
+  const additions = [], refs = [];
+  for (const file of files) {
+    const {asset,ref} = await makeAsset(file);
+    additions.push(asset);
+    refs.push({...ref,front:slot==='front',objects:[],...areaDraft});
+  }
+  if (project !== state.project || (position && !project.positions.includes(position)))
+    throw new Error('Die Zielposition ist nicht mehr geöffnet.');
+  const photos = slot==='area' ? project.areaPhotos : position.photos;
+  photos.push(...refs);
+  try {await saveProject(project,additions);}
+  catch (error) {
+    for (const ref of refs) {
+      const index = photos.indexOf(ref);
+      if (index!==-1) photos.splice(index,1);
+    }
+    throw error;
+  }
+  if (dialog.open) dialog.close();
+  if (state.page==='project') render({preserve:true});
+  notify(refs.length===1 ? 'Foto gespeichert' : `${refs.length} Fotos gespeichert`);
+}
+for (const name of ['#camera-input','#gallery-input']) $(name).addEventListener('change',event => {
+  const files = [...event.target.files];
+  attachPhotos(files,cameraTarget).catch(report);
+});
+/* Canvas input. Coordinates from each pointer are converted to image space.
+   A pinch cancels an in-progress stroke or marker drag before changing the view. */
+let penSeen = false;
+function localPoint(object,point) {
+  const dx = (point.x-object.x)/object.scale, dy = (point.y-object.y)/object.scale;
+  const cos = Math.cos(object.rotation), sin = Math.sin(object.rotation);
+  return [dx*cos+dy*sin,dy*cos-dx*sin];
+}
+function worldPoint(object,[x,y]) {
+  const cos = Math.cos(object.rotation), sin = Math.sin(object.rotation), scale = object.scale;
+  return {x:object.x+scale*(x*cos-y*sin),y:object.y+scale*(x*sin+y*cos)};
+}
+function segmentDistance([x,y],[ax,ay],[bx,by]) {
+  const dx=bx-ax,dy=by-ay;
+  const t = clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy || 1),0,1);
+  return Math.hypot(x-ax-t*dx,y-ay-t*dy);
+}
+function objectBounds(object) {
+  if (object.type==='symbol') {
+    const [w,h,layout] = SYMBOLS[object.symbol];
+    const labelWidth = object.text.length*10+17;
+    const half = Math.max(w,labelWidth)*.34;
+    const foot = ['list','split','wide'].includes(layout) ? Math.min(49,w*.33) : 0;
+    return [-half,(-h/2-31)*.68,half,(h/2+foot)*.68];
+  }
+  if (object.type==='text') {
+    const half = Math.min(435,Math.max(14,object.text.length*7.7));
+    return [-half,-15,half,15];
+  }
+  const points = object.points;
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+  for (const [x,y] of points) {
+    left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);
+  }
+  if (object.type==='distance' && object.text) {
+    const x=(points[0][0]+points[1][0])/2, y=(points[0][1]+points[1][1])/2;
+    const half=object.text.length*6.2;
+    left=Math.min(left,x-half);right=Math.max(right,x+half);top=Math.min(top,y-30);bottom=Math.max(bottom,y-8);
+  }
+  return [left-5,top-5,right+5,bottom+5];
+}
+function hitObject(object,point,tolerance) {
+  const local = localPoint(object,point), [x,y] = local, pad = tolerance/object.scale;
+  const [left,top,right,bottom] = objectBounds(object);
+  if (x<left-pad || x>right+pad || y<top-pad || y>bottom+pad) return false;
+  if (object.type==='symbol' || object.type==='text') return true;
+  if (object.type==='distance' && object.text) {
+    const [a,b] = object.points;
+    if (Math.abs(x-(a[0]+b[0])/2)<object.text.length*7+pad && Math.abs(y-(a[1]+b[1])/2+19)<12+pad) return true;
+  }
+  return object.points.some((point,index,points) => segmentDistance(local,point,points[index+1] || point)<pad+5);
+}
+function makeObject(editor,type,point) {
+  return {type,x:point.x,y:point.y,color:editor.color,text:'',scale:1,rotation:0};
+}
+function writePin(project,position,value) {
+  position.pin = value;
+  persist(project);
+  refreshStatus();
+  const remove = $('[data-act="remove-pin"]');
+  if (remove) remove.disabled = !value;
+  modalSurface?.redraw();
+  gestureSurface?.redraw();
+}
+function createSurface(canvas,{project,position,editable,photo,editor}) {
+  const ctx = canvas.getContext('2d');
+  const ref = photo || project?.plan;
+  if (!ref) return null;
+  let alive = true, image, width=0, height=0, pixelRatio=1, cellWidth=1000, cellHeight=1000;
+  let zoom=1, tx=0, ty=0, scale=1, manipulation=null, draft=null, temporaryPin=null, pinch=null;
+  const pointers = new Map();
+  function screen(event) {
+    const area = canvas.getBoundingClientRect();
+    return {x:event.clientX-area.left,y:event.clientY-area.top};
+  }
+  const toImage = point => ({x:(point.x-tx)/scale,y:(point.y-ty)/scale});
+  const toScreen = point => ({x:tx+scale*point.x,y:ty+scale*point.y});
+  const fitScale = () => Math.min(width/cellWidth,height/cellHeight);
+  const inside = point => point.x>=0 && point.x<=cellWidth && point.y>=0 && point.y<=cellHeight;
+  const normalized = point => ({x:clamp(point.x/cellWidth,0,1),y:clamp(point.y/cellHeight,0,1)});
+  const radius = () => Math.max(12,Math.min(19,width*.026));
+  function redraw() {
+    if (!alive || !image || !width || !height) return;
+    ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+    ctx.clearRect(0,0,width,height);
+    ctx.save();
+    ctx.translate(tx,ty);
+    ctx.scale(scale,scale);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0,0,cellWidth,cellHeight);
+    ctx.drawImage(image,0,0,cellWidth,cellHeight);
+    ctx.beginPath();
+    ctx.rect(0,0,cellWidth,cellHeight);
+    ctx.clip();
+    if (photo) for (const object of photo.objects) drawObject(ctx,object);
+    if (draft) drawObject(ctx,draft);
+    ctx.restore();
+    if (project) {
+      const positions = posSorted(project).sort((a,b) => Number(a===position)-Number(b===position));
+      for (const pos of positions) {
+        const pin = pos===position ? temporaryPin || pos.pin : pos.pin;
+        if (pin) drawPin(ctx,tx+pin.x*cellWidth*scale,ty+pin.y*cellHeight*scale,pos.no,radius(),pos===position);
+      }
+    }
+    const selected = editor && editor.photo.objects[editor.selected];
+    if (selected) {
+      const [l,t,r,b] = objectBounds(selected);
+      const outline = [[l,t],[r,t],[r,b],[l,b]].map(point => toScreen(worldPoint(selected,point)));
+      ctx.beginPath();
+      outline.forEach(({x,y},index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+      ctx.closePath();
+      ctx.strokeStyle = '#141611';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.setLineDash([6,4]);
+      ctx.strokeStyle = '#ffd400';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (['arrow','distance'].includes(selected.type)) for (const endpoint of selected.points) {
+        const {x,y} = toScreen(worldPoint(selected,endpoint));
+        ctx.beginPath();
+        ctx.arc(x,y,7,0,Math.PI*2);
+        ctx.fillStyle = '#ffd400';
+        ctx.fill();
+        ctx.strokeStyle = '#1b1c19';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }
+  function fit() {
+    zoom=1;
+    scale=fitScale();
+    tx=(width-cellWidth*scale)/2;
+    ty=(height-cellHeight*scale)/2;
+    redraw();
+  }
+  function constrain() {
+    const w=cellWidth*scale,h=cellHeight*scale;
+    tx = clamp(tx,Math.min(-w*.8,(width-w)/2),Math.max(width-w*.2,(width-w)/2));
+    ty = clamp(ty,Math.min(-h*.8,(height-h)/2),Math.max(height-h*.2,(height-h)/2));
+  }
+  function zoomBy(factor,point = {x:width/2,y:height/2}) {
+    if (!image) return;
+    const focus = toImage(point);
+    zoom=clamp(zoom*factor,.65,10);
+    scale=fitScale()*zoom;
+    tx=point.x-focus.x*scale;
+    ty=point.y-focus.y*scale;
+    constrain();
+    redraw();
+  }
+  const resize = new ResizeObserver(() => {
+    const area = canvas.getBoundingClientRect();
+    if (!area.width || !area.height) return;
+    const center = width && height ? toImage({x:width/2,y:height/2}) : null;
+    width=area.width;height=area.height;
+    pixelRatio=Math.min(devicePixelRatio||1,2);
+    canvas.width=Math.round(width*pixelRatio);
+    canvas.height=Math.round(height*pixelRatio);
+    if (image && center && zoom!==1) {
+      scale=fitScale()*zoom;
+      tx=width/2-center.x*scale;
+      ty=height/2-center.y*scale;
+      constrain();
+      redraw();
+    } else fit();
+  });
+  resize.observe(canvas);
+  getAsset(ref.id).then(asset => loadImage(asset.preview)).then(result => {
+    if (!alive) return;
+    image=result;
+    cellHeight=1000*(ref.height/ref.width);
+    fit();
+  }).catch(error => {if (alive) report(error);});
+  function stopManipulation(revert) {
+    if (manipulation?.snapshot && editor && revert) editor.photo.objects = manipulation.snapshot;
+    manipulation=null;
+    draft=null;
+    temporaryPin=null;
+  }
+  function touchPoints() {return [...pointers.values()].filter(point => point.type==='touch');}
+  function startPinch() {
+    const [a,b] = touchPoints();
+    if (!b) return;
+    stopManipulation(true);
+    const center = {x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    pinch = {distance:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),zoom,focus:toImage(center)};
+  }
+  function movePinch() {
+    const [a,b] = touchPoints();
+    if (!b || !pinch) return;
+    zoom=clamp(pinch.zoom*Math.hypot(b.x-a.x,b.y-a.y)/pinch.distance,.65,10);
+    scale=fitScale()*zoom;
+    tx=(a.x+b.x)/2-pinch.focus.x*scale;
+    ty=(a.y+b.y)/2-pinch.focus.y*scale;
+    constrain();
+  }
+  function penInUse() {return [...pointers.values()].some(point => point.type==='pen');}
+  function down(event) {
+    if (!image || (event.button!==0 && event.button!==1)) return;
+    if (event.pointerType==='pen') {
+      penSeen=true;
+      for (const [id,point] of pointers) if (point.type==='touch') pointers.delete(id);
+      pinch=null;
+      stopManipulation(true);
+    } else if (penInUse()) return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    const point = screen(event);
+    pointers.set(event.pointerId,{...point,type:event.pointerType});
+    if (touchPoints().length>=2) {
+      if (!pinch) startPinch();
+      redraw();
+      return;
+    }
+    const start = toImage(point);
+    const motion = {id:event.pointerId,point,start,tx,ty,mode:'pan',moved:false};
+    if (project && editable && position && event.button===0) {
+      const active = position.pin && toScreen({x:position.pin.x*cellWidth,y:position.pin.y*cellHeight});
+      if (active && Math.hypot(active.x-point.x,active.y-point.y)<radius()+7) {
+        motion.mode='pin';
+        motion.offset={x:start.x-position.pin.x*cellWidth,y:start.y-position.pin.y*cellHeight};
+      } else if (inside(start)) motion.mode='map-tap';
+    } else if (editor && event.button===0 && !(penSeen && event.pointerType==='touch')) {
+      if (editor.tool==='select') {
+        const objects=editor.photo.objects;
+        const selected=objects[editor.selected];
+        const endpoint=selected && ['arrow','distance'].includes(selected.type)
+          ? selected.points.findIndex(end => {
+            const p=toScreen(worldPoint(selected,end));
+            return Math.hypot(p.x-point.x,p.y-point.y)<=15;
+          }) : -1;
+        if (endpoint>=0) {
+          motion.mode='endpoint';
+          motion.index=editor.selected;
+          motion.endpoint=endpoint;
+          motion.snapshot=structuredClone(objects);
+        } else {
+          let index=objects.length-1;
+          while (index>=0 && !hitObject(objects[index],start,12/scale)) index--;
+          editor.selected=index;
+          syncEditor();
+          if (index>=0) {
+            motion.mode='object';
+            motion.index=index;
+            motion.snapshot=structuredClone(objects);
+          }
+        }
+      } else if (inside(start)) {
+        motion.mode=editor.tool;
+        if (['arrow','distance','free'].includes(editor.tool)) {
+          draft=makeObject(editor,editor.tool,start);
+          draft.points=editor.tool==='free' ? [[0,0]] : [[0,0],[0,0]];
+        }
+      }
+    }
+    manipulation=motion;
+    redraw();
+  }
+  function move(event) {
+    if (!pointers.has(event.pointerId)) return;
+    const point=screen(event);
+    pointers.set(event.pointerId,{...point,type:event.pointerType});
+    if (pinch) {
+      movePinch();
+      redraw();
+      return;
+    }
+    const motion=manipulation;
+    if (motion?.id!==event.pointerId) return;
+    const dx=point.x-motion.point.x,dy=point.y-motion.point.y;
+    if (Math.hypot(dx,dy)>3) motion.moved=true;
+    const current=toImage(point);
+    if (motion.mode==='pan' || motion.mode==='map-tap' && motion.moved) {
+      tx=motion.tx+dx;
+      ty=motion.ty+dy;
+      constrain();
+    } else if (motion.mode==='pin') {
+      temporaryPin=normalized({x:current.x-motion.offset.x,y:current.y-motion.offset.y});
+    } else if (motion.mode==='object' && motion.moved) {
+      const object=editor.photo.objects[motion.index], original=motion.snapshot[motion.index];
+      object.x=original.x+dx/scale;
+      object.y=original.y+dy/scale;
+    } else if (motion.mode==='endpoint' && motion.moved) {
+      const object=editor.photo.objects[motion.index];
+      object.points[motion.endpoint]=localPoint(object,current);
+    } else if (draft) {
+      const next=[current.x-draft.x,current.y-draft.y];
+      if (draft.type==='free') {
+        const last=draft.points.at(-1);
+        if (Math.hypot(last[0]-next[0],last[1]-next[1])>=1/scale) draft.points.push(next);
+      } else draft.points[1]=next;
+    }
+    redraw();
+  }
+  function end(event,cancelled=false) {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.delete(event.pointerId);
+    if (pinch) {
+      if (touchPoints().length>=2) startPinch();
+      else {
+        pinch=null;
+        const remaining=[...pointers.entries()][0];
+        if (remaining) manipulation={id:remaining[0],point:remaining[1],tx,ty,mode:'pan',moved:false};
+      }
+      redraw();
+      return;
+    }
+    const motion=manipulation;
+    if (motion?.id!==event.pointerId) return;
+    if (!cancelled) {
+      if (motion.mode==='pin' && motion.moved && temporaryPin) writePin(project,position,temporaryPin);
+      if (motion.mode==='map-tap' && !motion.moved) writePin(project,position,normalized(motion.start));
+      if ((motion.mode==='endpoint' || motion.mode==='object') && motion.moved) commitObjects(editor,motion.snapshot);
+      if (motion.mode==='symbol' && !motion.moved) insertSymbol(editor,editor.symbol,motion.start);
+      if (motion.mode==='text' && !motion.moved) editObjectDialog(editor,makeObject(editor,'text',motion.start),false);
+      if (draft && (draft.type==='free' || motion.moved)) {
+        if (draft.type==='distance') editObjectDialog(editor,draft,false);
+        else addObject(editor,draft);
+      }
+    }
+    stopManipulation(cancelled);
+    redraw();
+  }
+  canvas.addEventListener('pointerdown',down);
+  canvas.addEventListener('pointermove',move);
+  canvas.addEventListener('pointerup',end);
+  canvas.addEventListener('pointercancel',event => end(event,true));
+  canvas.addEventListener('lostpointercapture',event => end(event,true));
+  canvas.addEventListener('wheel',event => {
+    event.preventDefault();
+    zoomBy(Math.exp(clamp(-event.deltaY,-180,180)*.0024),screen(event));
+  },{passive:false});
+  canvas.addEventListener('keydown',event => {
+    const changes={ArrowLeft:[-.008,0],ArrowRight:[.008,0],ArrowUp:[0,-.008],ArrowDown:[0,.008]};
+    if (editable && position && (Object.hasOwn(changes,event.key) || event.key==='Enter')) {
+      event.preventDefault();
+      const [dx,dy]=changes[event.key] || [0,0], pin=position.pin || {x:.5,y:.5};
+      writePin(project,position,{x:clamp(pin.x+dx,0,1),y:clamp(pin.y+dy,0,1)});
+    }
+    if (event.key==='+' || event.key==='=') {event.preventDefault();zoomBy(1.3);}
+    if (event.key==='-') {event.preventDefault();zoomBy(.77);}
+  });
+  function dropSymbol(key,event) {
+    const point=toImage(screen(event));
+    if (editor && image && inside(point) && Object.hasOwn(SYMBOLS,key)) insertSymbol(editor,key,point);
+  }
+  canvas.addEventListener('dragover',event => {if (editor) event.preventDefault();});
+  canvas.addEventListener('drop',event => {
+    if (!editor) return;
+    event.preventDefault();
+    dropSymbol(event.dataTransfer.getData('text/plain'),event);
+  });
+  return {fit,zoomBy,redraw,dropSymbol,destroy(){alive=false;resize.disconnect();pointers.clear();}};
+}
+
+function findPhoto(project,id) {
+  for (const position of project.positions) {
+    const photo=position.photos.find(item => item.id===id);
+    if (photo) return {position,photo};
+  }
+  const photo=project.areaPhotos.find(item => item.id===id);
+  return photo ? {position:null,photo} : null;
+}
+function editorHtml(editor) {
+  const {project,position,photo}=editor;
+  const title=photo.name || (photo.front ? 'Foto von vorne' : 'Weiteres Foto');
+  return `<section class="project editor">${projectBar(project)}
+    <div class="row between"><div class="row">${iconButton('Zurück zur Fotoübersicht','close-editor','back')}
+      <div><h2>${e(title)}</h2><small>${position ? 'Pos. '+position.no+' · ' : ''}${e(fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo))}</small></div></div>
+      <div class="row">${button('Bild speichern','save-image',{icon:'download'})}${button('Fertig','close-editor',{className:'primary',icon:'check'})}</div></div>
+    <div class="editor-layout">
+      <nav class="tools" id="editor-tools" aria-label="Zeichenwerkzeuge">${editorTools(editor)}</nav>
+      <section class="stage-card"><canvas id="stage" class="surface" tabindex="0" aria-label="Foto mit bearbeitbaren Markierungen"></canvas>
+        <div class="photo-meta">${e(photoInfo(project,position,photo))}</div></section>
+      <aside class="section-box editor-actions" id="editor-actions">${editorActions(editor)}</aside>
+    </div>
+    <div><h3>Symbole</h3><div class="symbols" id="symbols" aria-label="ZIM- und Zubehörsymbole">${Object.keys(SYMBOLS).map(key =>
+      `<button type="button" draggable="true" data-act="symbol-choice" data-value="${e(key)}"
+        aria-pressed="${editor.symbol===key}" aria-label="${e(key)}"><canvas width="152" height="108" data-symbol-preview="${e(key)}"></canvas><span>${e(key)}</span></button>`).join('')}</div></div>
+  </section>`;
+}
+function editorTools(editor) {
+  return toolsList.map(([key,label,glyph]) => button(label,'tool',{value:key,icon:glyph,attributes:`aria-pressed="${editor.tool===key}"`})).join('')
+    +button('Rückgängig','undo',{icon:'undo',attributes:editor.history.length ? '' : 'disabled'})
+    +button('Einpassen','stage-fit',{icon:'fit'})+button('Zoom +','stage-zoom',{value:1.35})+button('Zoom −','stage-zoom',{value:.74});
+}
+function editorActions(editor) {
+  const selected=editor.photo.objects[editor.selected];
+  return `<div><h3>Farbe</h3><div class="colors">${SOLID_COLORS.map(([label,value]) =>
+    `<button type="button" data-act="color" data-value="${value}" aria-label="${label}" title="${label}"
+      aria-pressed="${editor.color===value}"><i class="paint-color" style="background:${value}"></i></button>`).join('')}</div></div>
+    ${selected ? `<div><h3>Markierung</h3><div class="row" style="margin-top:5px">
+      ${button('Bearbeiten','edit-object',{attributes:['text','distance','symbol'].includes(selected.type)?'':'disabled'})}
+      ${button('Kleiner','object-scale',{value:.84})}${button('Größer','object-scale',{value:1.19})}
+      ${button('Drehen','object-rotate')}${button('Kopieren','object-copy')}${button('Löschen','object-delete')}</div></div>` :
+      '<p class="muted">Markierung auswählen, um sie zu bearbeiten.</p>'}
+    ${button('Foto löschen','delete-photo',{className:'danger'})}`;
+}
+function syncEditor() {
+  const editor=state.editor;
+  if (!editor || state.page!=='editor') return;
+  $('#editor-tools').innerHTML=editorTools(editor);
+  $('#editor-actions').innerHTML=editorActions(editor);
+  for (const option of document.querySelectorAll('[data-act="symbol-choice"]')) option.setAttribute('aria-pressed',String(option.dataset.value===editor.symbol));
+  gestureSurface?.redraw();
+}
+function openEditor(id) {
+  const info=findPhoto(state.project,id);
+  if (!info) return;
+  state.editor={...info,project:state.project,selected:-1,history:[],color:SOLID_COLORS[0][1],
+    tool:'select',symbol:modelSymbol(info.position?.fields.model)};
+  state.page='editor';
+  window.scrollTo(0,0);
+  render();
+}
+function commitObjects(editor,snapshot) {
+  if (!editor) return;
+  editor.history.push(snapshot);
+  if (editor.history.length>40) editor.history.shift();
+  persist(editor.project);
+  syncEditor();
+}
+function updateObjects(editor,change) {
+  const snapshot=structuredClone(editor.photo.objects);
+  change(editor.photo.objects);
+  commitObjects(editor,snapshot);
+}
+function addObject(editor,object) {
+  updateObjects(editor,objects => {
+    objects.push(object);
+    editor.selected=objects.length-1;
+  });
+}
+function insertSymbol(editor,key,point) {
+  if (!Object.hasOwn(SYMBOLS,key)) return;
+  const object=makeObject(editor,'symbol',point);
+  object.symbol=key;
+  object.text=symbolLabel(key,editor.position?.fields.model);
+  addObject(editor,object);
+}
+function drawSymbolTiles() {
+  for (const canvas of document.querySelectorAll('[data-symbol-preview]')) {
+    const ctx=canvas.getContext('2d');
+    ctx.translate(76,54);
+    ctx.scale(.30,.30);
+    drawSymbol(ctx,canvas.dataset.symbolPreview,'#e5262a','',false);
+  }
+  const palette=$('#symbols');
+  let drag=null;
+  palette.addEventListener('dragstart',event => {
+    const tile=event.target.closest('[data-act="symbol-choice"]');
+    if (!tile) return;
+    state.editor.symbol=tile.dataset.value;
+    state.editor.tool='symbol';
+    syncEditor();
+    event.dataTransfer.setData('text/plain',tile.dataset.value);
+    event.dataTransfer.effectAllowed='copy';
+  });
+  palette.addEventListener('pointerdown',event => {
+    const tile=event.target.closest('[data-act="symbol-choice"]');
+    if (!tile || event.pointerType==='mouse') return;
+    drag={id:event.pointerId,key:tile.dataset.value,y:event.clientY,ghost:null};
+    tile.setPointerCapture(event.pointerId);
+  });
+  palette.addEventListener('pointermove',event => {
+    if (!drag || drag.id!==event.pointerId) return;
+    if (!drag.ghost && Math.abs(event.clientY-drag.y)>10) {
+      drag.ghost=document.createElement('span');
+      drag.ghost.className='toast';
+      drag.ghost.textContent=drag.key;
+      Object.assign(drag.ghost.style,{pointerEvents:'none',bottom:'auto',zIndex:'25'});
+      document.body.append(drag.ghost);
+    }
+    if (drag.ghost) {
+      drag.ghost.style.left=event.clientX+'px';
+      drag.ghost.style.top=(event.clientY-45)+'px';
+    }
+  });
+  function finishDrag(event) {
+    if (!drag || drag.id!==event.pointerId) return;
+    if (drag.ghost) {
+      drag.ghost.remove();
+      if (event.type==='pointerup') {
+        state.editor.symbol=drag.key;
+        state.editor.tool='symbol';
+        gestureSurface?.dropSymbol(drag.key,event);
+        syncEditor();
+      }
+    }
+    drag=null;
+  }
+  palette.addEventListener('pointerup',finishDrag);
+  palette.addEventListener('pointercancel',finishDrag);
+}
+/* Dialogs use browser focus management without native alert, prompt or confirm. */
+let modalSurface=null;
+let sharedFile=null;
+function openDialog(title,content,wide=false) {
+  modalSurface?.destroy();
+  modalSurface=null;
+  dialog.classList.toggle('wide',wide);
+  dialog.innerHTML=`<div class="dialog-content"><div class="dialog-head"><h2 id="dialog-title">${e(title)}</h2>
+    ${iconButton('Fenster schließen','close-dialog','close')}</div>${content}</div>`;
+  if (!dialog.open) dialog.showModal();
+}
+dialog.addEventListener('close',() => {
+  if (dialog.open) return;
+  modalSurface?.destroy();
+  modalSurface=null;
+  sharedFile=null;
+});
+function showPlan() {
+  const {project,position}=state;
+  const active=state.page==='editor' ? state.editor.position : position;
+  if (!project?.plan) {
+    openDialog('Lageplan',`<p>Für dieses Projekt ist kein Lageplan hinterlegt.</p>
+      <div class="dialog-actions">${button('Lageplan hinzufügen','edit-project',{icon:'upload',className:'primary'})}</div>`);
+    return;
+  }
+  openDialog('Lageplan · '+project.station,`<div class="stage-card"><canvas id="modal-plan" class="surface" tabindex="0" aria-label="Lageplan mit Positionsnummern"></canvas></div>
+    <div class="row">${button('Einpassen','modal-fit',{icon:'fit'})}
+      ${button('Zoom +','modal-zoom',{value:1.35})}${button('Zoom −','modal-zoom',{value:.74})}
+      ${button('Skizze speichern','save-sketch',{icon:'download'})}
+      ${active ? '<small>Tippen setzt die Nummer. Ziehen verschiebt sie.</small>' : ''}</div>`,true);
+  modalSurface=createSurface($('#modal-plan'),{project,position:active,editable:Boolean(active)});
+}
+function projectDialog(project) {
+  const source=project || {stationNo:'',station:'',visit:localDateTime(),author:'',plan:null};
+  openDialog(project ? 'Projekt bearbeiten' : 'Neues Projekt',`<form id="project-form" class="project-form">
+    ${compactInput('stationNo','Bahnhofsnummer',source.stationNo,{form:true,max:32,attributes:'inputmode="numeric" required'})}
+    ${compactInput('station','Ort / Bahnhof',source.station,{form:true,max:90,attributes:'required'})}
+    ${compactInput('visit','Datum und Uhrzeit der Begehung',source.visit,{type:'datetime-local',form:true,attributes:'required'})}
+    ${compactInput('author','Protokollant',source.author,{form:true,attributes:'required'})}
+    <label class="field"><span>${source.plan?'Lageplan austauschen':'Lageplan'}</span><input type="file" name="planFile" accept="image/*" aria-label="Lageplan">
+      ${source.plan ? `<small>Aktuell: ${e(source.plan.filename)}. Die Positionsnummern behalten ihre relative Lage.</small>` : ''}</label>
+    ${source.plan ? '<label class="row"><input type="checkbox" name="removePlan"> Lageplan entfernen</label>' : ''}
+    <div class="dialog-actions">${project?button('Projekt löschen','delete-project',{className:'danger'}):''}
+      <button type="submit" class="primary strong">${project?'Änderungen speichern':'Projekt anlegen'}</button></div>
+    <p class="muted" role="status" id="form-status" hidden></p>
+  </form>`);
+  $('#project-form').addEventListener('submit',async event => {
+    event.preventDefault();
+    if (formBusy) return;
+    const form=event.currentTarget;
+    const data=new FormData(form);
+    const target=project || newProject();
+    const values=Object.fromEntries(['stationNo','station','visit','author'].map(key => [key,data.get(key).trim()]));
+    const status=form.querySelector('#form-status');
+    if (!Object.values(values).every(has)) {
+      status.textContent='Bitte fülle Bahnhofsnummer, Ort, Datum und Protokollant aus.';
+      status.hidden=false;
+      return;
+    }
+    const original={stationNo:target.stationNo,station:target.station,visit:target.visit,author:target.author,plan:target.plan};
+    formBusy=true;
+    form.querySelector('button[type="submit"]').disabled=true;
+    status.textContent='Projekt wird gespeichert …';
+    status.hidden=false;
+    try {
+      const file=data.get('planFile'), previous=target.plan;
+      const image=file?.size ? await makeAsset(file) : null;
+      const plan=image?.ref ?? (data.has('removePlan') ? null : previous);
+      Object.assign(target,values,{plan});
+      await saveProject(target,image?[image.asset]:[],previous && previous.id!==plan?.id ? [previous.id] : []);
+      dialog.close();
+      if (project) {render({preserve:true});notify('Projekt aktualisiert');}
+      else {
+        navigator.storage?.persist?.().catch(() => {});
+        await openProject(target);
+      }
+    } catch (error) {
+      Object.assign(target,original);
+      status.textContent=error.message;
+      form.querySelector('button[type="submit"]').disabled=false;
+    } finally {formBusy=false;}
+  });
+}
+function areaPhotoDialog(draft) {
+  const initial=draft || {area:state.project.lastArea?.area || '',areaNo:state.project.lastArea?.areaNo || '',name:''};
+  openDialog('Bereichsfoto hinzufügen',`<form id="area-photo-form" class="project-form">
+    <fieldset><legend>Planungsbereich</legend>${areaChoices(initial.area,'photo-area')}</fieldset>
+    ${initial.area ? compactInput('areaNo',initial.area==='Bstg'?'Bahnsteig-Nummer':'Bereichsnummer (optional)',initial.areaNo,
+      {form:true,max:16,attributes:'inputmode="numeric"'+(initial.area==='Bstg'?' required':'')}) : ''}
+    ${compactInput('name','Name des Fotos',initial.name,{form:true,max:70,attributes:'required placeholder="z. B. Lichtmasten"'})}
+    <input type="hidden" name="area" value="${e(initial.area)}">
+    <p id="area-photo-error" role="status" hidden></p><div class="dialog-actions">
+      <button type="submit" name="camera" class="primary strong">${icon('camera')}Kamera</button>
+      <button type="submit" name="gallery" class="strong">${icon('image')}Galerie</button>
+    </div></form>`);
+  $('#area-photo-form').addEventListener('submit',event => {
+    event.preventDefault();
+    const data=new FormData(event.currentTarget);
+    const values={area:data.get('area'),areaNo:data.get('areaNo')?.trim() || '',name:data.get('name').trim()};
+    if (!hasArea(values.area) || !values.name || (values.area==='Bstg'&&!values.areaNo)) {
+      const error=$('#area-photo-error');
+      error.textContent='Bitte wähle den Bereich und ergänze die Pflichtangaben.';
+      error.hidden=false;
+      return;
+    }
+    pickPhoto(event.submitter?.name==='gallery'?'gallery':'camera','area',values);
+  });
+}
+function editObjectDialog(editor,object,existing) {
+  const distance=object.type==='distance';
+  const unit=distance && object.text.endsWith(' cm') ? 'cm' : 'm';
+  const text=distance ? object.text.replace(/\s+(cm|m)$/,'') : object.text;
+  openDialog(distance ? 'Maß eingeben' : object.type==='symbol' ? 'Symbol beschriften' : 'Text eingeben',
+    `<form id="object-form" class="project-form">
+      ${compactInput('text',distance ? 'Abstand' : 'Beschriftung',text,{form:true,max:distance?24:130,
+        attributes:distance?'inputmode="decimal" placeholder="z. B. 2,35"':'required'})}
+      ${distance ? `<input type="hidden" name="unit" value="${unit}"><div class="choices" aria-label="Einheit">
+        ${['m','cm'].map(value => button(value,'measure-unit',{value,attributes:`aria-pressed="${value===unit}"`})).join('')}</div>
+        <p id="measure-error" role="status" hidden>Bitte gib ein gültiges Maß ein.</p>` : ''}
+      <div class="dialog-actions">${button('Abbrechen','close-dialog')}<button class="primary strong" type="submit">Speichern</button></div>
+    </form>`);
+  const form=$('#object-form');
+  form.addEventListener('submit',event => {
+    event.preventDefault();
+    const data=new FormData(form);
+    const value=data.get('text').trim();
+    if (distance && value && !measure(value)) {$('#measure-error').hidden=false;return;}
+    if (!distance && !value) return;
+    const label=distance && value ? value+' '+data.get('unit') : value;
+    if (existing) updateObjects(editor,() => {object.text=label;});
+    else addObject(editor,{...object,text:label});
+    dialog.close();
+  });
+  form.elements.text.focus();
+}
+function verifyDialog(title,message,action,label) {
+  openDialog(title,`<p>${e(message)}</p><div class="dialog-actions">
+    ${button('Abbrechen','close-dialog')}${button(label,action,{className:'danger strong'})}</div>`);
+}
+function askFinish() {
+  const {project,position}=state;
+  const pending=missing(project,position);
+  if (!pending.length) return finishPosition();
+  openDialog('Angaben fehlen',`<p>Position ${position.no} ist unvollständig.</p>
+    <ul style="margin:0;padding-left:22px">${pending.map(([key]) => `<li>${e(LABELS[key])}</li>`).join('')}</ul>
+    <div class="dialog-actions">${button('Trotzdem weiter','finish-anyway')}
+      ${button('Nachtragen','return-to-step',{className:'primary strong',value:pending[0][1]})}</div>`);
+}
+async function finishPosition() {
+  const {project,position}=state;
+  const empty=emptyPosition(position);
+  if (!empty) updateLastArea(position);
+  await leavePosition();
+  await saveProject(project);
+  if (dialog.open) dialog.close();
+  state.saved=empty?null:position.no;
+  render();
+  if (empty) notify('Leere Position verworfen');
+}
+function exportDialog(project) {
+  openDialog('Export und Sicherung',`<div class="section-box">
+    ${button('Dropbox-ZIP speichern','dropbox',{className:'primary strong',icon:'download'})}
+    ${typeof navigator.share==='function' && typeof navigator.canShare==='function' ?
+      button('Dropbox-ZIP teilen','prepare-share',{icon:'upload'}) : ''}
+    ${button('Nur Equipmentliste speichern','excel',{icon:'grid'})}
+    ${project.plan?button('Lageplan-Skizze speichern','save-sketch',{icon:'map'}):''}
+    ${button('Projekt sichern','backup',{icon:'download'})}
+    <p id="export-status" class="muted" role="status" hidden></p></div>`);
+}
+async function runExport(label,fn) {
+  if (formBusy) return;
+  formBusy=true;
+  const status=$('#export-status');
+  if (status) {status.hidden=false;status.textContent=label+' …';}
+  else notify(label+' …');
+  try {
+    await writeQueue;
+    const keepDialog=await fn();
+    if (dialog.open && !keepDialog) dialog.close();
+  } finally {formBusy=false;}
+}
+async function clipboardRows(project) {
+  const tsv=posSorted(project).map(position => rowValues(position).map(value => {
+    const text=typeof value==='number'?deNumber(value):String(value);
+    return /[\t\n\r"]/.test(text) ? '"'+text.replace(/"/g,'""')+'"' : text;
+  }).join('\t')).join('\r\n');
+  try {
+    if (!navigator.clipboard) throw new Error('Zwischenablage nicht verfügbar');
+    await navigator.clipboard.writeText(tsv);
+  } catch {
+    const textarea=document.createElement('textarea');
+    textarea.value=tsv;
+    textarea.style.cssText='position:fixed;top:0;left:-9999px';
+    document.body.append(textarea);
+    textarea.select();
+    const copied=document.execCommand('copy');
+    textarea.remove();
+    if (!copied) throw new Error('Der Browser hat den Zugriff auf die Zwischenablage abgelehnt.');
+  }
+  notify('EL-Zeilen kopiert');
+}
+function imageSaveDialog() {
+  openDialog('Bild speichern',`<p>${state.editor.photo.objects.length ? 'Wähle die gewünschte Bildversion.' : 'Dieses Foto hat keine Markierungen.'}</p>
+    <div class="dialog-actions">${button('Original speichern','save-original',{icon:'download',className:'strong'})}
+      ${state.editor.photo.objects.length ? button('Bearbeitet speichern','save-edited',{className:'primary strong',icon:'download'}) : ''}</div>`);
+}
+function changeField(node) {
+  const {project,position}=state;
+  if (!position || !project) return;
+  const key=node.dataset.field;
+  if (key==='areaNo') {
+    position.areaNo=node.value;
+    updateLastArea(position);
+  } else position.fields[key]=node.value;
+  persist(project);
+  if (Object.hasOwn(position.fields,key) && (key==='height' || MEASURES.includes(key))) {
+    node.setAttribute('aria-invalid',String(has(node.value)&&!measure(node.value)));
+    const indicator=$('[data-dot="'+key+'"]');
+    if (indicator) indicator.hidden=measure(node.value) || (MEASURES.includes(key)&&position.area!=='Bstg');
+    if ($('#measure-sum')) $('#measure-sum').textContent=sumHtml(position.fields);
+  }
+  if (key==='track' && $('[data-dot="track"]')) $('[data-dot="track"]').hidden=has(node.value);
+  refreshStatus();
+}
+app.addEventListener('input',event => {
+  if (event.target.matches('input[data-field],textarea[data-field]')) changeField(event.target);
+});
+app.addEventListener('change',event => {
+  if (!event.target.matches('select[data-field]')) return;
+  changeField(event.target);
+  render({preserve:true});
+});
+app.addEventListener('keydown',event => {
+  const row=event.target.closest('tr[data-act]');
+  if (row && (event.key==='Enter'||event.key===' ')) {event.preventDefault();row.click();}
+});
+async function activate(action,value,node) {
+  const {project,position,editor}=state;
+  switch (action) {
+    case 'home':
+      if (!database || formBusy) return;
+      await leavePosition();
+      state.editor=null;
+      state.page='home';
+      await refreshProjectList();
+      state.project=null;
+      window.scrollTo(0,0);
+      render();
+      break;
+    case 'new-project': if (database) projectDialog(null);break;
+    case 'edit-project': projectDialog(project);break;
+    case 'open-project': {
+      const found=projects.find(item => item.id===value);
+      if (found) await openProject(found);
+      break;
+    }
+    case 'new-position': await startPosition();break;
+    case 'open-position': await openPosition(Number(value));break;
+    case 'step': enterStep(Number(value));break;
+    case 'continue': enterStep(Math.min(4,state.step+1),true);break;
+    case 'previous-step': enterStep(Math.max(0,state.step-1));break;
+    case 'set-area': setArea(value);break;
+    case 'clear-area': setArea('');break;
+    case 'area-number':
+      position.areaNo=value;
+      updateLastArea(position);
+      persist(project);
+      render({preserve:true});
+      break;
+    case 'set-field': {
+      const key=node.dataset.fieldKey;
+      position.fields[key]=position.fields[key]===value?'':value;
+      persist(project);
+      render({preserve:true});
+      break;
+    }
+    case 'area-photos':
+      await leavePosition();
+      state.page='project';state.areaView=true;state.saved=null;state.editor=null;
+      render();
+      break;
+    case 'add-area-photo': areaPhotoDialog();break;
+    case 'photo-area': {
+      const data=new FormData($('#area-photo-form'));
+      areaPhotoDialog({area:value,areaNo:data.get('area')===value?data.get('areaNo')||'':'',name:data.get('name')});
+      break;
+    }
+    case 'show-plan': showPlan();break;
+    case 'stage-fit': gestureSurface?.fit();break;
+    case 'stage-zoom': gestureSurface?.zoomBy(Number(value));break;
+    case 'modal-fit': modalSurface?.fit();break;
+    case 'modal-zoom': modalSurface?.zoomBy(Number(value));break;
+    case 'remove-pin': writePin(project,position,null);break;
+    case 'capture': pickPhoto('camera',value);break;
+    case 'gallery': pickPhoto('gallery',value);break;
+    case 'edit-photo': openEditor(value);break;
+    case 'close-editor':
+      state.editor=null;state.page='project';
+      render();
+      break;
+    case 'tool':
+      editor.tool=value;
+      if (value!=='select') editor.selected=-1;
+      syncEditor();
+      break;
+    case 'symbol-choice':
+      editor.tool='symbol';editor.symbol=value;editor.selected=-1;
+      syncEditor();
+      break;
+    case 'color':
+      editor.color=value;
+      if (editor.selected>=0) updateObjects(editor,objects => {objects[editor.selected].color=value;});
+      else syncEditor();
+      break;
+    case 'undo':
+      if (editor.history.length) {
+        editor.photo.objects=editor.history.pop();editor.selected=-1;
+        persist(project);
+        syncEditor();
+      }
+      break;
+    case 'edit-object': editObjectDialog(editor,editor.photo.objects[editor.selected],true);break;
+    case 'object-scale': updateObjects(editor,objects => {
+      const object=objects[editor.selected];
+      object.scale=clamp(object.scale*Number(value),.08,10);
+    });break;
+    case 'object-rotate': updateObjects(editor,objects => {
+      const object=objects[editor.selected];
+      object.rotation=(object.rotation+Math.PI/12)%(Math.PI*2);
+    });break;
+    case 'object-copy': {
+      const copy=structuredClone(editor.photo.objects[editor.selected]);
+      copy.x+=24;copy.y+=24;
+      addObject(editor,copy);
+      break;
+    }
+    case 'object-delete': updateObjects(editor,objects => {objects.splice(editor.selected,1);editor.selected=-1;});break;
+    case 'measure-unit':
+      $('#object-form').elements.unit.value=value;
+      for (const control of dialog.querySelectorAll('[data-act="measure-unit"]')) control.setAttribute('aria-pressed',String(control.dataset.value===value));
+      break;
+    case 'finish': await askFinish();break;
+    case 'finish-anyway': await finishPosition();break;
+    case 'return-to-step': dialog.close();enterStep(Number(value));break;
+    case 'close-dialog': if (!formBusy) dialog.close();break;
+    case 'table':
+      await leavePosition();
+      state.page='table';
+      window.scrollTo(0,0);
+      render();
+      break;
+    case 'project-view':
+      state.page='project';
+      render();
+      break;
+    case 'copy-rows': await clipboardRows(project);break;
+    case 'exports': exportDialog(project);break;
+    case 'excel': await runExport('Equipmentliste wird erstellt',async () => download(await makeWorkbook(project),excelName(project)));break;
+    case 'dropbox': await runExport('Dropbox-ZIP wird erstellt',async () => download(await makeDropboxZip(project),projectName(project)+'.zip'));break;
+    case 'backup': await runExport('Projektsicherung wird erstellt',async () => download(await makeBackup(project),projectName(project)+'_Sicherung.zip'));break;
+    case 'save-sketch': await runExport('Lageplan wird erstellt',async () => download(await renderSketch(project),'Lageplan_'+cleanName(project.station)+'_Skizze.jpg'));break;
+    case 'load-backup': {
+      const input=$('#backup-input');
+      input.value='';
+      input.click();
+      break;
+    }
+    case 'prepare-share': await runExport('Dropbox-ZIP wird erstellt',async () => {
+      const file=new File([await makeDropboxZip(project)],projectName(project)+'.zip',{type:'application/zip'});
+      if (!navigator.canShare({files:[file]})) {
+        download(file,file.name);
+        notify('Dateifreigabe nicht verfügbar. ZIP wurde gespeichert.');
+        return false;
+      }
+      openDialog('Dropbox-ZIP teilen',`<p>Wähle Dropbox im Android-Teilen-Menü aus.</p><div class="dialog-actions">
+        ${button('ZIP speichern','save-shared',{icon:'download'})}${button('Teilen','share',{icon:'upload',className:'primary strong'})}</div>`);
+      sharedFile=file;
+      return true;
+    });break;
+    case 'share':
+      if (sharedFile) {
+        try {await navigator.share({files:[sharedFile],title:project.station});dialog.close();}
+        catch (error) {if (error.name!=='AbortError') throw error;}
+      }
+      break;
+    case 'save-shared': if (sharedFile) {download(sharedFile,sharedFile.name);dialog.close();}break;
+    case 'save-image': imageSaveDialog();break;
+    case 'save-original':
+    case 'save-edited': {
+      const edited=action==='save-edited';
+      const index=editor.position?.photos.indexOf(editor.photo) ?? 0;
+      const base=cleanName(photoBase(editor.position,editor.photo,index));
+      await runExport('Foto wird erstellt',async () => {
+        const asset=await getAsset(editor.photo.id);
+        const blob=edited ? await renderPhoto(project,editor.position,editor.photo,asset) : asset.original;
+        download(blob,base+(edited?'_bearbeitet.jpg':'.'+editor.photo.ext));
+      });
+      break;
+    }
+    case 'delete-photo': verifyDialog('Foto löschen?','Das Original und alle Markierungen dieses Fotos werden gelöscht.','confirm-delete-photo','Foto löschen');break;
+    case 'confirm-delete-photo': {
+      const photos=editor.position?.photos || project.areaPhotos;
+      const index=photos.indexOf(editor.photo);
+      photos.splice(index,1);
+      try {await saveProject(project,[],[editor.photo.id]);}
+      catch (error) {photos.splice(index,0,editor.photo);throw error;}
+      dialog.close();state.editor=null;state.page='project';render();notify('Foto gelöscht');
+      break;
+    }
+    case 'delete-position':
+      verifyDialog('Position löschen?',`Position ${position.no} und ihre Fotos werden gelöscht. Die Positionsnummer bleibt frei.`,
+        'confirm-delete-position','Position löschen');
+      break;
+    case 'confirm-delete-position': {
+      const previous=project.positions;
+      project.positions=previous.filter(item => item!==position);
+      try {await saveProject(project,[],position.photos.map(photo => photo.id));}
+      catch (error) {project.positions=previous;throw error;}
+      dialog.close();state.position=null;state.saved=null;state.step=0;state.more=false;render();notify('Position gelöscht');
+      break;
+    }
+    case 'delete-project':
+      verifyDialog('Projekt löschen?',`„${project.station}“ wird zusammen mit allen Positionen, Fotos und dem Lageplan von diesem Gerät gelöscht.`,
+        'confirm-delete-project','Projekt löschen');
+      break;
+    case 'confirm-delete-project': {
+      const ids=[...allPhotos(project).map(photo => photo.id),...(project.plan?[project.plan.id]:[])];
+      await saveProject(project,[],ids,true);
+      dialog.close();state.position=null;state.project=null;state.editor=null;state.page='home';
+      await refreshProjectList();render();notify('Projekt gelöscht');
+      break;
+    }
+    case 'install':
+      if (state.tabletInstall) {
+        const pending=state.tabletInstall;
+        state.tabletInstall=null;
+        await pending.prompt();
+        render();
+      }
+      break;
+  }
+}
+const exclusiveActions=new Set(['home','open-project','new-position','open-position','area-photos','table','finish','finish-anyway',
+  'confirm-delete-project','confirm-delete-position','confirm-delete-photo']);
+let navigationBusy=false;
+document.addEventListener('click',event => {
+  const control=event.target.closest('[data-act]');
+  if (!control || control.disabled) return;
+  const action=control.dataset.act;
+  if (exclusiveActions.has(action)) {
+    if (navigationBusy || formBusy) return;
+    navigationBusy=true;
+    activate(action,control.dataset.value,control).catch(report).finally(() => {navigationBusy=false;});
+  } else activate(action,control.dataset.value,control).catch(report);
+});
+$('#backup-input').addEventListener('change',async event => {
+  const file=event.target.files[0];
+  if (!file || formBusy) return;
+  formBusy=true;
+  try {
+    openDialog('Sicherung laden','<p>Das Projekt und seine Originalbilder werden geprüft und auf diesem Gerät gespeichert …</p>');
+    const project=await restoreBackup(file);
+    dialog.close();
+    await openProject(project);
+    notify('Gesichertes Projekt geladen');
+  } catch (error) {
+    openDialog('Sicherung konnte nicht geladen werden',`<p>${e(error.message)}</p><div class="dialog-actions">${button('Schließen','close-dialog')}</div>`);
+  } finally {formBusy=false;}
+});
+dialog.addEventListener('cancel',event => {if (formBusy) event.preventDefault();});
+$('#brand-icon').innerHTML=icon('monitor');
+addEventListener('beforeinstallprompt',event => {
+  event.preventDefault();
+  state.tabletInstall=event;
+  if (state.page==='home' && database) render();
+});
+addEventListener('appinstalled',() => {
+  state.tabletInstall=null;
+  if (state.page==='home' && database) render();
+});
+async function setupOffline() {
+  const badge=$('#offline');
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) {
+    badge.querySelector('span').textContent='Offline-Cache braucht HTTPS';
+    return;
+  }
+  try {
+    await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+    badge.classList.add('ready');
+    badge.querySelector('span').textContent='Offline bereit';
+  } catch (error) {
+    console.error(error);
+    badge.querySelector('span').textContent='Offline-Cache nicht verfügbar';
+  }
+}
+async function initialize() {
+  try {
+    database=await openDatabase();
+    database.onversionchange=() => {database.close();report(new Error('Der lokale Speicher wurde aktualisiert. Lade die App neu.'));};
+    await refreshProjectList();
+    render();
+  } catch (error) {
+    report(error);
+    app.innerHTML='<section class="home"><h1>Lokaler Speicher nicht verfügbar</h1><p>Öffne die App in Chrome mit aktiviertem Website-Speicher.</p></section>';
+  }
+}
+initialize();
+setupOffline();
+</script>
+</body>
+</html>
