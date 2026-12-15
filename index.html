@@ -141,9 +141,136 @@ tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
 td:first-child,th:first-child{min-width:70px}
 table button{font-size:.89rem}
 .error-banner{margin:10px;padding:10px;border:1px solid #b75d60;background:#fff0ee;border-radius:8px}
-@media(min-width:861px){.workbench .panel-body{max-height:calc(100dvh - 246px);overflow:auto;min-height:280px}.workbench .surface{height:min(64vh,720px)}}
-@media(max-width:860px){.workbench{grid-template-columns:1fr}.workbench:has(.step-nav){padding-bottom:75px}.workbench .step-nav{position:fixed;left:0;right:0;bottom:0;border-radius:0;padding-inline:clamp(10px,3vw,34px);box-shadow:0 -4px 16px #2222}.stage-blank{min-height:180px}.stage-card.preview .surface{height:clamp(170px,29vh,300px)}.editor-layout{grid-template-columns:98px minmax(0,1fr)}.editor-actions{grid-column:1/-1}.surface{height:clamp(290px,51dvh,590px)}}
-@media(max-width:520px){:root{--top:56px}.header-status{font-size:.71rem}.project-bar{grid-template-columns:auto minmax(0,1fr)}.project-bar .bar-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.project-heading .actions{width:100%;flex-wrap:nowrap;overflow-x:auto}.project-heading .actions button{white-space:nowrap}.steps{grid-template-columns:repeat(5,minmax(104px,1fr))}.editor-layout{grid-template-columns:1fr}.tools{display:flex;overflow:auto;padding:3px}.tools button{flex:none}.editor-actions{grid-column:auto}.project-heading{padding-block:10px}}
+/* Wide landscape keeps panels side by side. Tablet portrait uses the full
+   width for the current step, regardless of Android's display scaling. */
+.portrait-actions,.step-short{display:none}
+.project-title{display:flex;align-items:center;gap:10px;min-width:0}
+.project-title>div{min-width:0;overflow-wrap:anywhere}
+.editor-layout{grid-template-areas:"tools image options" "symbols symbols symbols"}
+.editor-layout .stage-card{grid-area:image}
+.editor-layout .tools{grid-area:tools}
+.editor-options{grid-area:options;background:var(--white);border:1px solid var(--line);border-radius:var(--radius)}
+.editor-options>summary{padding:12px}
+.editor-options .editor-actions{border:0;border-top:1px solid var(--line);border-radius:0 0 var(--radius) var(--radius)}
+.editor-symbols{grid-area:symbols;min-width:0}
+.editor-symbols h3{margin:0 0 4px 3px}
+.photo-meta summary{padding:6px 0;min-height:44px}
+.photo-meta p{padding-bottom:8px}
+.table-page,.table-scroll{min-width:0}
+.table-heading>div:first-child,.table-heading h2{min-width:0;overflow-wrap:anywhere}
+.table-hint{display:none}
+.dialog-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px}
+.dialog-tools button{min-height:52px}
+#continue-step{padding-inline:12px}
+@media(min-width:861px) and (orientation:landscape){
+  .workbench .panel-body{max-height:calc(100dvh - 246px);overflow:auto;min-height:280px}
+  .workbench .surface{height:min(64vh,720px)}
+}
+@media(orientation:portrait),(max-width:860px){
+  :root{
+    --top:56px;
+    --gutter:clamp(12px,3vw,26px);
+    --bottom-bar:calc(78px + env(safe-area-inset-bottom,0px));
+    scroll-padding-block:calc(var(--top) + 60px) var(--bottom-bar);
+  }
+  .header-inner,.project-heading,.project-bar,.view,.editor,.table-page{padding-inline:var(--gutter)}
+  .home{max-width:960px;padding:clamp(22px,5vh,52px) var(--gutter)}
+  .home-heading{display:grid;gap:18px;padding-bottom:18px}
+  .home-actions,.table-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));width:100%}
+  .home-actions button,.project-heading .actions button,.table-actions button{min-height:54px}
+  .home-actions .primary{order:-1}
+  .home-heading h1{font-size:clamp(2rem,7vw,3rem)}
+  .home-heading p{margin-top:7px}
+  .empty-home{min-height:180px}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px}
+  .cover{height:clamp(108px,17vh,164px)}
+  .project-heading{padding-block:10px}
+  .project-heading .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(146px,100%),1fr));width:100%}
+  .is-position .project-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  .is-position .project-heading .actions{display:none}
+  .portrait-actions{display:inline-flex}
+  .project-heading h1{font-size:clamp(1.25rem,3.8vw,1.8rem)}
+  .project-heading small{font-size:.77rem}
+  .project-bar{padding-block:5px}
+  .positions{padding-block:0;min-height:48px}
+  .positions button,.bar-actions button,.plan-thumb{min-height:48px}
+  .plan-thumb{width:53px}
+  .bar-actions{flex-wrap:nowrap}
+  .view{padding-top:10px}
+  .steps{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;overflow:visible;margin-bottom:10px}
+  .steps button{min-width:0;min-height:60px;justify-content:center;flex-direction:column;gap:4px;text-align:center;padding:4px;font-size:clamp(.65rem,2.1vw,.88rem);overflow-wrap:anywhere}
+  .step-long{display:none}
+  .step-short{display:inline}
+  .workbench{grid-template-columns:minmax(0,1fr);gap:10px}
+  .position-workbench{padding-bottom:var(--bottom-bar)}
+  .position-workbench.form-step .stage-card,.position-workbench.photo-step .stage-card.empty{display:none}
+  .position-workbench.photo-step .panel{grid-row:1}
+  .position-workbench.photo-step .surface{height:clamp(190px,29dvh,350px)}
+  .position-workbench.map-step .surface{height:clamp(230px, calc(100dvh - 501px), 650px)}
+  .overview-workbench .surface{height:clamp(190px,34dvh,430px)}
+  .stage-blank{min-height:145px;padding:15px}
+  .panel-body,.section-box{padding:clamp(12px,2.6vw,20px)}
+  .workbench .panel-body{gap:12px}
+  .field input,.field select{min-height:52px}
+  .select-grid button,.choices button{min-height:50px;font-size:.95rem}
+  .select-grid button{text-align:left;justify-content:flex-start;padding-inline:12px}
+  .choices button{flex:1 1 124px}
+  .area-numbers button{flex:0 1 64px;min-width:48px}
+  .capture-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .step-nav{position:fixed;inset:auto 0 0;z-index:7;border-radius:0;
+    padding:9px var(--gutter) calc(9px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px #2222}
+  .step-nav button{min-height:56px}
+  .keyboard-visible .step-nav{position:static;box-shadow:none}
+  .keyboard-visible .position-workbench{padding-bottom:0}
+  .position-notice{display:grid;gap:14px}
+  .editor{gap:8px;grid-template-rows:auto auto minmax(0,1fr);
+    height:calc(100dvh - var(--top));min-height:650px;
+    padding-top:0;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+  .editor .project-bar{margin-inline:calc(-1 * var(--gutter))}
+  .editor-heading h2{font-size:clamp(1.05rem,3.6vw,1.4rem);overflow-wrap:anywhere}
+  .editor-heading>div:first-child{min-width:0;flex:1 1 200px;flex-wrap:nowrap}
+  .editor-heading>div:first-child>div{min-width:0}
+  .editor-heading button{min-height:48px}
+  .editor-layout{min-height:0;grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"image" "tools" "options" "symbols";grid-template-rows:minmax(230px,1fr) auto auto auto;gap:4px}
+  .editor-layout .stage-card{align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+  .editor-layout .surface{height:100%;min-height:0}
+  .tools{display:flex;overflow-x:auto;padding:3px;scrollbar-width:thin}
+  .tools button{min-width:66px;min-height:52px;flex:none;justify-content:center;flex-direction:column;gap:3px;font-size:.74rem;white-space:nowrap}
+  .editor-options>summary{padding:6px 10px;align-content:center}
+  .editor-options[open] .editor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px}
+  .editor-options .editor-actions h3{font-size:.86rem}
+  .editor-options .editor-actions button{min-height:44px}
+  .editor-options .editor-actions>p{margin-inline:4px;font-size:.85rem}
+  .editor-symbols h3{font-size:.9rem}
+  .symbols{padding-bottom:3px}
+  .symbols button{min-width:78px}
+  .symbols canvas{width:64px;height:45px}
+  .photo-meta summary{min-height:44px;align-content:center}
+  .dialog{width:min(calc(100vw - 24px),640px);max-height:calc(100dvh - 22px);overscroll-behavior:contain}
+  .dialog.wide{width:calc(100vw - 16px);max-width:980px}
+  .dialog.wide .surface{height:clamp(210px,calc(100dvh - 220px),980px)}
+  .dialog-content{padding:clamp(12px,2.6vw,22px)}
+  .dialog-actions button,.export-options button{min-height:52px}
+  .toast{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  body:has(.step-nav) .toast{bottom:var(--bottom-bar)}
+  .table-page{height:calc(100dvh - var(--top));grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+    padding-block:12px max(12px,env(safe-area-inset-bottom,0px))}
+  .table-heading{display:grid;gap:10px}
+  .table-scroll{max-height:none;min-height:0;overscroll-behavior:contain}
+  .table-scroll th,.table-scroll td{font-size:.92rem;padding:8px 10px}
+  .table-scroll td{height:48px}
+  .table-hint{display:block}
+}
+@media(max-width:520px){
+  .header-status{font-size:.71rem}
+  .bar-actions button{padding-inline:8px}
+  .bar-actions button:last-child{font-size:0;gap:0;min-width:48px}
+  .bar-actions button:last-child svg{width:22px;height:22px}
+  .project-heading .actions{grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr))}
+  .project-heading .actions button{font-size:.83rem;padding-inline:6px}
+  .step-nav button{padding-inline:8px}
+}
 </style>
 </head>
 <body>
@@ -191,6 +318,7 @@ const EXISTING = ['kein Bestand','FIA Typ 1 ES','FIA Typ 1 DS','FIA Typ 2 ES','F
   'Infotafel Typ 7','Infotafel Typ 7 - Sonderanfertigung','TFT 42" ES','TFT 42" DS','Infostele','LCD-Tafel D259/1',
   'LCD-Tafel D499','AGA3 Typ D315',...MODELS.slice(0,8),'ZIM 46 DS','Anzeigertyp unbekannt'];
 const MAST = ['Neuer Mast','Bestands-Mast','-'];
+const SHORT_STEPS = ['Bereich','Lageplan','Frontfoto','Maße','Fotos'];
 const STEPS = ['Planungsbereich','Lageplan','Foto von vorne','Maße und Infos','Weitere Fotos'];
 const INFO_FIELDS = ['equipment','model','mount','height','zhs','clock'];
 const MEASURES = ['a','b','c'];
@@ -1020,7 +1148,7 @@ function projectCard(project) {
 function homeHtml() {
   return `<section class="home"><div class="home-heading">
     <div><h1>Begehungsprojekte</h1><p>Bahnhöfe, ZIM-Positionen und Equipmentlisten.</p></div>
-    <div class="row">
+    <div class="row home-actions">
       ${state.tabletInstall ? button('App installieren','install',{icon:'download'}) : ''}
       ${button('Sicherung laden','load-backup',{icon:'upload'})}
       ${button('Neues Projekt','new-project',{className:'primary strong',icon:'plus'})}
@@ -1044,25 +1172,29 @@ function projectBar(project) {
     <div class="positions" id="position-list">${markerDots(project)}</div>
     <div class="row bar-actions">
       ${button('Neu','new-position',{icon:'plus',className:'primary'})}
-      ${button('Bereichsfotos','area-photos',{icon:'camera'})}
+      ${button('Bereichsfotos','area-photos',{icon:'camera',attributes:'title="Bereichsfotos"'})}
     </div>
   </nav>`;
 }
+function projectCommands() {
+  return button('Projekt bearbeiten','edit-project',{icon:'pencil'})+button('EL-Tabelle','table',{icon:'grid'})
+    +button('Export','exports',{icon:'download'});
+}
 function projectHtml(project) {
-  return `<section class="project"><div class="project-heading">
-    <div class="row">${iconButton('Zur Projektübersicht','home','back')}<div><h1>${e(project.station)}</h1>
+  return `<section class="project ${state.position ? 'is-position' : ''}"><div class="project-heading">
+    <div class="project-title">${iconButton('Zur Projektübersicht','home','back')}<div><h1>${e(project.station)}</h1>
       <small>Bhf-Nr. ${e(project.stationNo)} · ${e(showDate(project.visit))} · ${e(project.author)}</small></div></div>
-    <div class="row actions">${button('Projekt bearbeiten','edit-project',{icon:'pencil'})}${button('EL-Tabelle','table',{icon:'grid'})}
-      ${button('Export','exports',{icon:'download'})}</div>
+    ${state.position ? button('Projektmenü','project-menu',{className:'portrait-actions'}) : ''}
+    <div class="row actions">${projectCommands()}</div>
   </div>${projectBar(project)}
   <div class="view">${state.position ? positionHtml(project,state.position) :
     state.areaView ? areaPhotosHtml(project) : overviewHtml(project)}</div></section>`;
 }
 function overviewHtml(project) {
-  if (state.saved) return `<div class="section-box"><h2>Position ${state.saved} gespeichert</h2><div class="row">
+  if (state.saved) return `<div class="section-box position-notice"><h2>Position ${state.saved} gespeichert</h2><div class="row">
     ${button('Nächste Position','new-position',{className:'primary strong',icon:'next'})}
     ${button('Position öffnen','open-position',{value:state.saved})}</div></div>`;
-  return `<div class="workbench"><div class="stage-card"><div class="stage-title"><span>Lageplan</span>
+  return `<div class="workbench overview-workbench"><div class="stage-card"><div class="stage-title"><span>Lageplan</span>
       ${project.plan ? button('Groß anzeigen','show-plan',{icon:'fit'}) : ''}</div>
     ${project.plan ? '<canvas class="surface read-only" id="stage" tabindex="0" aria-label="Lageplan des Bahnhofs"></canvas>'
       : stageBlank('map','Kein Lageplan hinterlegt','Du kannst einen Lageplan in den Projektdaten hinzufügen.')}</div>
@@ -1100,7 +1232,7 @@ function stepHtml(project,position) {
   const states = stepStates(project,position);
   return STEPS.map((name,index) => `<button type="button" data-act="step" data-value="${index}" ${state.step===index ? 'aria-current="step"' : ''}
     aria-label="Schritt ${index+1}: ${e(name)}${states[index] ? ', erledigt' : ''}">
-    <span class="step-icon">${states[index] ? '✓' : index+1}</span>${e(name)}</button>`).join('');
+    <span class="step-icon">${states[index] ? '✓' : index+1}</span><span class="step-long">${e(name)}</span><span class="step-short">${SHORT_STEPS[index]}</span></button>`).join('');
 }
 function photoTile(photo,index=0) {
   const title = photo.name || (photo.front ? 'Foto von vorne' : 'Foto '+(index+1));
@@ -1121,8 +1253,9 @@ function positionHtml(project,position) {
   if (step === 1) fields = planPanel(project,position);
   if (step === 2 || step === 4) fields = photosPanel(position,step===2);
   if (step === 3) fields = equipmentPanel(position);
+  const layout = step===1 ? 'map-step' : showPhoto ? 'photo-step' : 'form-step';
   return `<nav class="steps" id="steps" aria-label="Erfassungsschritte">${stepHtml(project,position)}</nav>
-    <div class="workbench"><section class="stage-card ${step===3 ? 'preview' : ''}">
+    <div class="workbench position-workbench ${layout}"><section class="stage-card ${hasSurface ? '' : 'empty'}">
       <div class="stage-title"><span>${e(stage)} · Pos. ${position.no}</span>
         ${hasSurface ? (showPhoto ? button('Foto bearbeiten','edit-photo',{icon:'pencil',value:photo.id}) :
           button('Groß anzeigen','show-plan',{icon:'fit'})) : ''}</div>
@@ -1133,8 +1266,7 @@ function positionHtml(project,position) {
     </section>
     <section class="panel"><div class="panel-body">${fields}</div><div class="step-nav">
       ${button('Zurück','previous-step',{icon:'back',attributes:step===0 ? 'disabled' : ''})}
-      ${step===4 ? (ready ? '' : button('Überspringen','finish')) +
-        button('Position abschließen','finish',{icon:'check',className:'primary strong'}) :
+      ${step===4 ? button('Position abschließen','finish',{icon:'check',className:'primary strong'}) :
         button(ready ? 'Weiter' : 'Überspringen','continue',{icon:'next',className:'primary strong',attributes:'id="continue-step"'})}
     </div></section></div>`;
 }
@@ -1151,7 +1283,7 @@ function areaPanel(position) {
   return `<div class="panel-intro"><h2>Planungsbereich wählen</h2><p class="muted">Position ${position.no}</p></div>
     ${areaChoices(position.area,'set-area')}
     ${position.area ? `<fieldset><legend>${position.area==='Bstg' ? 'Bahnsteig-Nummer' : 'Bereichsnummer (optional)'}</legend>
-      ${position.area==='Bstg' ? `<div class="choices">${presets.map(num => button(num,'area-number',{value:num,
+      ${position.area==='Bstg' ? `<div class="choices area-numbers">${presets.map(num => button(num,'area-number',{value:num,
         attributes:`aria-pressed="${num===position.areaNo}"`})).join('')}</div>` : ''}
       <div style="margin-top:7px">${compactInput('areaNo','Nummer eingeben',position.areaNo,
         {missing:position.area==='Bstg'&&!has(position.areaNo),max:16,attributes:'inputmode="numeric"'})}</div>
@@ -1170,9 +1302,10 @@ function photosPanel(position,front) {
   const items = position.photos.filter(photo => photo.front === front);
   return `<div class="panel-intro"><h2>${front ? 'Foto von vorne' : 'Weitere Fotos'}</h2>
     <p class="muted">${front ? 'Das Original wird unverändert gespeichert.' : 'Ergänze Ansichten von hinten, Details oder die Umgebung.'}</p></div>
-    <div class="row">${button('Kamera','capture',{value:front?'front':'additional',icon:'camera',className:'primary strong'})}
+    <div class="row capture-actions">${button('Kamera','capture',{value:front?'front':'additional',icon:'camera',className:'primary strong'})}
     ${button('Galerie','gallery',{value:front?'front':'additional',icon:'image',className:'strong'})}</div>
-    ${items.length ? `<div class="gallery">${items.map(photoTile).join('')}</div>` : ''}`;
+    ${items.length ? `<div class="gallery">${items.map(photoTile).join('')}</div>` : ''}
+    ${!front && !items.length ? button('Überspringen','finish') : ''}`;
 }
 const dot = (field,value) => (field==='height' ? !measure(value) : !has(value)) ? ' <i class="dot" title="Pflichtangabe fehlt"></i>' : '';
 function choiceField(key,label,values,current,mandatory=false) {
@@ -1227,10 +1360,11 @@ function equipmentPanel(position) {
 }
 function tableHtml(project) {
   const rows = posSorted(project);
-  return `<section class="table-page"><div class="row between">
+  return `<section class="table-page"><div class="row between table-heading">
     <div class="row">${iconButton('Zur Begehung','project-view','back')}<div><h2>EL-Tabelle</h2><p class="muted">${e(project.station)} · ${rows.length} Zeilen</p></div></div>
-    <div class="row">${button('Zeilen kopieren','copy-rows',{icon:'grid',attributes:rows.length?'':'disabled'})}
+    <div class="row table-actions">${button('Zeilen kopieren','copy-rows',{icon:'grid',attributes:rows.length?'':'disabled'})}
       ${button('Excel speichern','excel',{className:'primary strong',icon:'download'})}</div></div>
+    <small class="table-hint">${rows.length ? 'Für weitere Spalten seitlich wischen.' : ''}</small>
     <div class="table-scroll" tabindex="0" aria-label="Equipmentliste"><table aria-label="Spalten A bis AI"><thead><tr>
       ${COLUMNS.map(([label,key],index) => `<th scope="col" class="${key?'':'blank'}"><small>${colName(index)}</small><br>${e(label)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(pos => {
@@ -1289,7 +1423,10 @@ function render({preserve = false} = {}) {
   if (stepsScroll && $('#steps')) $('#steps').scrollLeft = stepsScroll;
   if (scroll && $('.panel-body')) $('.panel-body').scrollTop = scroll;
   const activeStep = $('#steps [aria-current="step"]');
-  if (activeStep && !preserve) activeStep.scrollIntoView({block:'nearest',inline:'nearest'});
+  if (activeStep && !preserve) {
+    const steps = $('#steps');
+    if (steps.scrollWidth > steps.clientWidth) steps.scrollLeft = activeStep.offsetLeft - steps.offsetLeft;
+  }
   const more = $('#more');
   if (more) more.addEventListener('toggle',() => {if (more.isConnected) state.more = more.open;});
   setThumbs(app);
@@ -1375,6 +1512,7 @@ function enterStep(step,autoCamera = false) {
   state.step = step;
   if (autoCamera && step===2 && !state.position.photos.some(photo => photo.front)) pickPhoto('camera','front');
   render();
+  window.scrollTo(0,0);
 }
 function pickPhoto(source,slot,areaDraft = null) {
   const input = $(source==='camera' ? '#camera-input' : '#gallery-input');
@@ -1784,18 +1922,20 @@ function editorHtml(editor) {
   const {project,position,photo}=editor;
   const title=photo.name || (photo.front ? 'Foto von vorne' : 'Weiteres Foto');
   return `<section class="project editor">${projectBar(project)}
-    <div class="row between"><div class="row">${iconButton('Zurück zur Fotoübersicht','close-editor','back')}
+    <div class="row between editor-heading"><div class="row">${iconButton('Zurück zur Fotoübersicht','close-editor','back')}
       <div><h2>${e(title)}</h2><small>${position ? 'Pos. '+position.no+' · ' : ''}${e(fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo))}</small></div></div>
       <div class="row">${button('Bild speichern','save-image',{icon:'download'})}${button('Fertig','close-editor',{className:'primary',icon:'check'})}</div></div>
     <div class="editor-layout">
-      <nav class="tools" id="editor-tools" aria-label="Zeichenwerkzeuge">${editorTools(editor)}</nav>
       <section class="stage-card"><canvas id="stage" class="surface" tabindex="0" aria-label="Foto mit bearbeitbaren Markierungen"></canvas>
-        <div class="photo-meta">${e(photoInfo(project,position,photo))}</div></section>
-      <aside class="section-box editor-actions" id="editor-actions">${editorActions(editor)}</aside>
+        <details class="photo-meta"><summary>Fotoinfos</summary><p>${e(photoInfo(project,position,photo))}</p></details></section>
+      <nav class="tools" id="editor-tools" aria-label="Zeichenwerkzeuge">${editorTools(editor)}</nav>
+      <details class="editor-options"><summary>Farbe und Markierung</summary>
+        <div class="section-box editor-actions" id="editor-actions">${editorActions(editor)}</div>
+      </details>
+      <div class="editor-symbols"><h3>Symbole</h3><div class="symbols" id="symbols" aria-label="ZIM- und Zubehörsymbole">${Object.keys(SYMBOLS).map(key =>
+        `<button type="button" draggable="true" data-act="symbol-choice" data-value="${e(key)}"
+          aria-pressed="${editor.symbol===key}" aria-label="${e(key)}"><canvas width="152" height="108" data-symbol-preview="${e(key)}"></canvas><span>${e(key)}</span></button>`).join('')}</div></div>
     </div>
-    <div><h3>Symbole</h3><div class="symbols" id="symbols" aria-label="ZIM- und Zubehörsymbole">${Object.keys(SYMBOLS).map(key =>
-      `<button type="button" draggable="true" data-act="symbol-choice" data-value="${e(key)}"
-        aria-pressed="${editor.symbol===key}" aria-label="${e(key)}"><canvas width="152" height="108" data-symbol-preview="${e(key)}"></canvas><span>${e(key)}</span></button>`).join('')}</div></div>
   </section>`;
 }
 function editorTools(editor) {
@@ -1937,10 +2077,10 @@ function showPlan() {
     return;
   }
   openDialog('Lageplan · '+project.station,`<div class="stage-card"><canvas id="modal-plan" class="surface" tabindex="0" aria-label="Lageplan mit Positionsnummern"></canvas></div>
-    <div class="row">${button('Einpassen','modal-fit',{icon:'fit'})}
+    <div class="dialog-tools">${button('Einpassen','modal-fit',{icon:'fit'})}
       ${button('Zoom +','modal-zoom',{value:1.35})}${button('Zoom −','modal-zoom',{value:.74})}
-      ${button('Skizze speichern','save-sketch',{icon:'download'})}
-      ${active ? '<small>Tippen setzt die Nummer. Ziehen verschiebt sie.</small>' : ''}</div>`,true);
+      ${button('Skizze speichern','save-sketch',{icon:'download'})}</div>
+    ${active ? '<small>Tippen setzt die Nummer. Ziehen verschiebt sie.</small>' : ''}`,true);
   modalSurface=createSurface($('#modal-plan'),{project,position:active,editable:Boolean(active)});
 }
 function projectDialog(project) {
@@ -2071,7 +2211,7 @@ async function finishPosition() {
   if (empty) notify('Leere Position verworfen');
 }
 function exportDialog(project) {
-  openDialog('Export und Sicherung',`<div class="section-box">
+  openDialog('Export und Sicherung',`<div class="section-box export-options">
     ${button('Dropbox-ZIP speichern','dropbox',{className:'primary strong',icon:'download'})}
     ${typeof navigator.share==='function' && typeof navigator.canShare==='function' ?
       button('Dropbox-ZIP teilen','prepare-share',{icon:'upload'}) : ''}
@@ -2161,6 +2301,9 @@ async function activate(action,value,node) {
       render();
       break;
     case 'new-project': if (database) projectDialog(null);break;
+    case 'project-menu':
+      openDialog(project.station,`<div class="dialog-tools">${projectCommands()}</div>`);
+      break;
     case 'edit-project': projectDialog(project);break;
     case 'open-project': {
       const found=projects.find(item => item.id===value);
@@ -2257,6 +2400,7 @@ async function activate(action,value,node) {
     case 'return-to-step': dialog.close();enterStep(Number(value));break;
     case 'close-dialog': if (!formBusy) dialog.close();break;
     case 'table':
+      if (dialog.open) dialog.close();
       await leavePosition();
       state.page='table';
       window.scrollTo(0,0);
@@ -2382,6 +2526,12 @@ $('#backup-input').addEventListener('change',async event => {
 });
 dialog.addEventListener('cancel',event => {if (formBusy) event.preventDefault();});
 $('#brand-icon').innerHTML=icon('monitor');
+/* Chrome on Android resizes the visual viewport while the keyboard is open. */
+window.visualViewport?.addEventListener('resize',() => {
+  const {height,scale}=window.visualViewport;
+  const editing=document.activeElement?.matches('input:not([type="file"]),textarea');
+  document.body.classList.toggle('keyboard-visible',Boolean(editing && scale===1 && innerHeight-height>120));
+});
 addEventListener('beforeinstallprompt',event => {
   event.preventDefault();
   state.tabletInstall=event;
