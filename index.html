@@ -348,6 +348,7 @@ const ICONS = {
   image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',
   grid:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>',
   pencil:'<path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  eraser:'<path d="m4 13 9-9a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3l-9 9H8l-4-4a2 2 0 0 1 0-3Zm5-5 7 7m-5 5h10"/>',
   check:'<path d="m4 12 5 5L20 6"/>', pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/>',
   select:'<path d="M5 3l14 10-7 1-3 7z"/>', arrow:'<path d="M4 20 20 4m-8 0h8v8"/>',
   distance:'<path d="m4 4 5 5m6 6 5 5M6 18 18 6M4 15l5 5m6-16 5 5"/>',
@@ -1120,7 +1121,7 @@ let cameraTarget = null;
 let formBusy = false;
 let gestureSurface = null;
 const toolsList = [['select','Auswahl','select'],['arrow','Pfeil','arrow'],['distance','Abstand','distance'],
-  ['text','Text','text'],['symbol','Symbol','monitor'],['free','Freihand','pencil']];
+  ['text','Text','text'],['symbol','Symbol','monitor'],['free','Freihand','pencil'],['erase','Radierer','eraser']];
 function showDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
@@ -1545,6 +1546,10 @@ async function attachPhotos(files,target) {
     throw error;
   }
   if (dialog.open) dialog.close();
+  if (slot==='front' && state.page==='project' && state.position===position && state.step===2) {
+    openEditor(refs[0].id,'free');
+    return;
+  }
   if (state.page==='project') render({preserve:true});
   notify(refs.length===1 ? 'Foto gespeichert' : `${refs.length} Fotos gespeichert`);
 }
@@ -1555,6 +1560,11 @@ for (const name of ['#camera-input','#gallery-input']) $(name).addEventListener(
 /* Canvas input. Coordinates from each pointer are converted to image space.
    A pinch cancels an in-progress stroke or marker drag before changing the view. */
 let penSeen = false;
+function penEraserPressed(event) {
+  // Pointer Events exposes the barrel button and the eraser as separate bits.
+  return event.pointerType==='pen' && Boolean((event.buttons & (2 | 32))
+    || (event.type==='pointerdown' && (event.button===2 || event.button===5)));
+}
 function localPoint(object,point) {
   const dx = (point.x-object.x)/object.scale, dy = (point.y-object.y)/object.scale;
   const cos = Math.cos(object.rotation), sin = Math.sin(object.rotation);
@@ -1646,7 +1656,11 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     ctx.beginPath();
     ctx.rect(0,0,cellWidth,cellHeight);
     ctx.clip();
-    if (photo) for (const object of photo.objects) drawObject(ctx,object);
+    if (photo) {
+      for (const object of photo.objects) {
+        if (!manipulation?.erased?.has(object)) drawObject(ctx,object);
+      }
+    }
     if (draft) drawObject(ctx,draft);
     ctx.restore();
     if (project) {
@@ -1657,7 +1671,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       }
     }
     const selected = editor && editor.photo.objects[editor.selected];
-    if (selected) {
+    if (selected && !manipulation?.erased?.has(selected)) {
       const [l,t,r,b] = objectBounds(selected);
       const outline = [[l,t],[r,t],[r,b],[l,b]].map(point => toScreen(worldPoint(selected,point)));
       ctx.beginPath();
@@ -1752,8 +1766,45 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     constrain();
   }
   function penInUse() {return [...pointers.values()].some(point => point.type==='pen');}
+  function sweepFreehand(motion,event,point) {
+    const contact=event.pointerType!=='pen' || (event.buttons & (1 | 32)) || event.pressure>0
+      || (event.type==='pointerdown' && event.button===0);
+    if (!contact) {
+      motion.lastErase=null;
+      return;
+    }
+    if (motion.mode==='erase' || penEraserPressed(event)) {
+      draft=null;
+      const last=motion.lastErase || point;
+      motion.lastErase=point;
+      const count=Math.max(1,Math.ceil(Math.hypot(point.x-last.x,point.y-last.y)*scale/8));
+      for (const object of editor.photo.objects) {
+        if (object.type!=='free' || motion.erased.has(object)) continue;
+        // Check the path between events so a quick swipe still hits thin strokes.
+        for (let i=1;i<=count;i++) {
+          const sample={x:last.x+(point.x-last.x)*i/count,y:last.y+(point.y-last.y)*i/count};
+          if (inside(sample) && hitObject(object,sample,10/scale)) {
+            motion.erased.add(object);
+            break;
+          }
+        }
+      }
+      return;
+    }
+    motion.lastErase=null;
+    if (!draft) {
+      if (!inside(point)) return;
+      draft=makeObject(editor,'free',point);
+      draft.points=[[0,0]];
+      return;
+    }
+    const next=[point.x-draft.x,point.y-draft.y];
+    const last=draft.points.at(-1);
+    if (Math.hypot(last[0]-next[0],last[1]-next[1])>=1/scale) draft.points.push(next);
+  }
   function down(event) {
-    if (!image || (event.button!==0 && event.button!==1)) return;
+    const penErase=editor && ['free','erase'].includes(editor.tool) && penEraserPressed(event);
+    if (!image || (event.button!==0 && event.button!==1 && !penErase)) return;
     if (event.pointerType==='pen') {
       penSeen=true;
       for (const [id,point] of pointers) if (point.type==='touch') pointers.delete(id);
@@ -1777,7 +1828,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
         motion.mode='pin';
         motion.offset={x:start.x-position.pin.x*cellWidth,y:start.y-position.pin.y*cellHeight};
       } else if (inside(start)) motion.mode='map-tap';
-    } else if (editor && event.button===0 && !(penSeen && event.pointerType==='touch')) {
+    } else if (editor && (event.button===0 || penErase) && !(penSeen && event.pointerType==='touch')) {
       if (editor.tool==='select') {
         const objects=editor.photo.objects;
         const selected=objects[editor.selected];
@@ -1804,9 +1855,12 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
         }
       } else if (inside(start)) {
         motion.mode=editor.tool;
-        if (['arrow','distance','free'].includes(editor.tool)) {
+        if (motion.mode==='free' || motion.mode==='erase') {
+          motion.erased=new Set();
+          sweepFreehand(motion,event,start);
+        } else if (['arrow','distance'].includes(editor.tool)) {
           draft=makeObject(editor,editor.tool,start);
-          draft.points=editor.tool==='free' ? [[0,0]] : [[0,0],[0,0]];
+          draft.points=[[0,0],[0,0]];
         }
       }
     }
@@ -1840,12 +1894,10 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     } else if (motion.mode==='endpoint' && motion.moved) {
       const object=editor.photo.objects[motion.index];
       object.points[motion.endpoint]=localPoint(object,current);
+    } else if (motion.erased) {
+      sweepFreehand(motion,event,current);
     } else if (draft) {
-      const next=[current.x-draft.x,current.y-draft.y];
-      if (draft.type==='free') {
-        const last=draft.points.at(-1);
-        if (Math.hypot(last[0]-next[0],last[1]-next[1])>=1/scale) draft.points.push(next);
-      } else draft.points[1]=next;
+      draft.points[1]=[current.x-draft.x,current.y-draft.y];
     }
     redraw();
   }
@@ -1870,7 +1922,16 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       if ((motion.mode==='endpoint' || motion.mode==='object') && motion.moved) commitObjects(editor,motion.snapshot);
       if (motion.mode==='symbol' && !motion.moved) insertSymbol(editor,editor.symbol,motion.start);
       if (motion.mode==='text' && !motion.moved) editObjectDialog(editor,makeObject(editor,'text',motion.start),false);
-      if (draft && (draft.type==='free' || motion.moved)) {
+      if (motion.erased && (draft || motion.erased.size)) {
+        updateObjects(editor,objects => {
+          editor.photo.objects=objects.filter(object => !motion.erased.has(object));
+          editor.selected=-1;
+          if (draft) {
+            editor.photo.objects.push(draft);
+            editor.selected=editor.photo.objects.length-1;
+          }
+        });
+      } else if (draft && motion.moved) {
         if (draft.type==='distance') editObjectDialog(editor,draft,false);
         else addObject(editor,draft);
       }
@@ -1883,6 +1944,9 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
   canvas.addEventListener('pointerup',end);
   canvas.addEventListener('pointercancel',event => end(event,true));
   canvas.addEventListener('lostpointercapture',event => end(event,true));
+  canvas.addEventListener('contextmenu',event => {
+    if (editor && event.pointerType==='pen') event.preventDefault();
+  });
   canvas.addEventListener('wheel',event => {
     event.preventDefault();
     zoomBy(Math.exp(clamp(-event.deltaY,-180,180)*.0024),screen(event));
@@ -1963,11 +2027,11 @@ function syncEditor() {
   for (const option of document.querySelectorAll('[data-act="symbol-choice"]')) option.setAttribute('aria-pressed',String(option.dataset.value===editor.symbol));
   gestureSurface?.redraw();
 }
-function openEditor(id) {
+function openEditor(id,tool='select') {
   const info=findPhoto(state.project,id);
   if (!info) return;
   state.editor={...info,project:state.project,selected:-1,history:[],color:SOLID_COLORS[0][1],
-    tool:'select',symbol:modelSymbol(info.position?.fields.model)};
+    tool,symbol:modelSymbol(info.position?.fields.model)};
   state.page='editor';
   window.scrollTo(0,0);
   render();
