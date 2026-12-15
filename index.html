@@ -137,7 +137,7 @@ small,.muted{color:var(--muted)}
 .view{padding:14px var(--gutter) 26px}
 .list-heading{gap:10px}
 /* Guided capture and touch-friendly grouped fields. */
-.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:12px;padding:4px;background:#e6ebf3;border-radius:15px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:12px;padding:4px;background:#e6ebf3;border-radius:15px}
 .steps button{border-color:transparent;background:transparent;justify-content:center;font-size:.86rem;text-align:center;padding:6px 4px;gap:6px}
 .steps button[aria-current=step]{background:var(--white);color:var(--blue-dark);border-color:var(--blue-edge)}
 .step-icon{
@@ -180,6 +180,27 @@ legend,.field>span{display:block;font-weight:680;margin-bottom:6px}
 .details{border-top:1px solid var(--line);padding:4px 0}
 summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .more-fields{display:grid;gap:12px}
+.position-details{display:grid;gap:12px;min-width:0}
+.position-details h2{scroll-margin-top:12px}
+.equipment-fields{display:grid;gap:11px}
+.equipment-group{display:grid;gap:14px;padding:clamp(11px,2.4vw,16px);border:1px solid var(--line);border-radius:14px;background:var(--white)}
+.equipment-group .field textarea{min-height:77px}
+.frequent-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:6px}
+.frequent-options button{min-height:48px;line-height:1.24;font-size:.94rem;padding:6px}
+.more-options{margin-top:6px}
+.more-options summary{padding:10px 0;color:var(--blue-dark);font-size:.9rem}
+.more-options summary small{display:inline;margin-left:6px}
+.more-options .choices{margin-bottom:4px}
+.equipment-status{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(236px,100%),1fr));gap:10px}
+.status-card{padding:9px;border-radius:12px;background:var(--control);min-width:0}
+.status-card .choices button{flex:1 1 101px;min-height:45px;padding:6px;font-size:.86rem}
+.equipment-delete{justify-self:start}
+.combined-details{padding:16px var(--gutter) calc(16px + env(safe-area-inset-bottom,0px))}
+.combined-details .position-details{max-width:780px;margin:auto}
+.combined-details .combined-photo-list{max-width:780px;margin:12px auto}
+.combined-details .step-nav{max-width:780px;margin:auto;inset:auto;position:sticky;bottom:0;border:1px solid var(--line);border-radius:14px}
+.editor-heading .row{min-width:0}
+.editor-heading .photo-editor-actions{flex-wrap:nowrap}
 .note{border-left:3px solid var(--yellow);padding:8px 11px;background:#fff5e2;border-radius:6px}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(126px,100%),1fr));gap:8px}
 .photo-tile{padding:0;display:block;text-align:left;overflow:hidden}
@@ -292,6 +313,8 @@ tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
   .capture-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .step-nav{position:fixed;inset:auto 0 0;z-index:7;border-radius:0;padding-inline:max(var(--gutter),calc((100vw - 1110px)/2))}
   .keyboard-visible .step-nav{position:static}
+  .combined-details .step-nav{padding-inline:10px}
+  .keyboard-visible .combined-details .step-nav{position:static}
   .keyboard-visible .position-workbench{padding-bottom:0}
   .editor{
     gap:6px;grid-template-rows:auto auto minmax(0,1fr);height:calc(100dvh - var(--top));min-height:620px;
@@ -324,6 +347,7 @@ tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
   .bar-actions button:last-child svg{width:22px;height:22px}
   .project-actions button:not(.icon){padding-inline:8px;font-size:.86rem}
   .editor-heading>div:first-child{flex-basis:100%}
+  .editor-heading .photo-editor-actions{flex-wrap:wrap}
   .step-nav button{padding-inline:8px}
 }
 </style>
@@ -375,8 +399,14 @@ const EXISTING = ['kein Bestand','FIA Typ 1 ES','FIA Typ 1 DS','FIA Typ 2 ES','F
   'Infotafel Typ 7','Infotafel Typ 7 - Sonderanfertigung','TFT 42" ES','TFT 42" DS','Infostele','LCD-Tafel D259/1',
   'LCD-Tafel D499','AGA3 Typ D315',...MODELS.slice(0,8),'ZIM 46 DS','Anzeigertyp unbekannt'];
 const MAST = ['Neuer Mast','Bestands-Mast','-'];
-const SHORT_STEPS = ['Bereich','Lageplan','Frontfoto','Maße','Fotos'];
-const STEPS = ['Planungsbereich','Lageplan','Foto von vorne','Maße und Infos','Weitere Fotos'];
+const COMMON_EQUIPMENT = ['Restzeitanzeiger','Zuganzeiger / Zugzielanzeiger','Gleisvoranzeiger'];
+const COMMON_MODELS = ['ZIM 2x32','ZIM 32','ZIM 2x43','ZIM 43'];
+const COMMON_MOUNTS = ['Mast','Dachabhängung','Dach-Ausleger'];
+const MODEL_SIDES = ['ES','DS'];
+const FRONT_STEP = 2;
+const EXTRA_STEP = 3;
+const SHORT_STEPS = ['Bereich','Lageplan','Foto & Maße','Fotos'];
+const STEPS = ['Planungsbereich','Lageplan','Frontfoto und Maße','Weitere Fotos'];
 const INFO_FIELDS = ['equipment','model','mount','height','zhs','clock'];
 const MEASURES = ['a','b','c'];
 const LABELS = {area:'Planungsbereich', areaNo:'Bahnsteig-Nummer', pin:'Nummer auf dem Lageplan', photo:'Mindestens ein Foto',
@@ -412,7 +442,7 @@ const ICONS = {
   text:'<path d="M4 6h16M12 6v14m-4 0h8"/>', undo:'<path d="M4 10h10a5 5 0 0 1 0 10M9 5l-5 5 5 5"/>',
   fit:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
   list:'<path d="M9 5h12M9 12h12M9 19h12"/><circle cx="4" cy="5" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="19" r="1"/>',
-  chevron:'<path d="m9 6 6 6-6 6"/>',
+  chevron:'<path d="m9 6 6 6-6 6"/>', down:'<path d="M12 5v14m-6-6 6 6 6-6"/>',
   more:'<circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/>'
 };
 const $ = selector => document.querySelector(selector);
@@ -480,12 +510,12 @@ function missing(project,position) {
   if (!hasArea(position.area)) result.push(['area',0]);
   if (position.area === 'Bstg' && !has(position.areaNo)) result.push(['areaNo',0]);
   if (project.plan && !position.pin) result.push(['pin',1]);
-  if (!position.photos.length) result.push(['photo',2]);
-  if (position.area === 'Bstg' && !has(values.track)) result.push(['track',3]);
+  if (!position.photos.length) result.push(['photo',FRONT_STEP]);
+  if (position.area === 'Bstg' && !has(values.track)) result.push(['track',FRONT_STEP]);
   for (const key of INFO_FIELDS) {
-    if (key === 'height' ? !measure(values[key]) : !has(values[key])) result.push([key,3]);
+    if (key === 'height' ? !measure(values[key]) : !has(values[key])) result.push([key,FRONT_STEP]);
   }
-  if (position.area === 'Bstg') for (const key of MEASURES) if (!measure(values[key])) result.push([key,3]);
+  if (position.area === 'Bstg') for (const key of MEASURES) if (!measure(values[key])) result.push([key,FRONT_STEP]);
   return result;
 }
 function rowValues(position) {
@@ -1391,12 +1421,13 @@ function positionSummaryHtml(project,position) {
   const coord=project.plan ? position.pin ? 'Lageplan-Nr. '+position.mapNo : 'Markierung fehlt' : 'Kein Lageplan hinterlegt';
   const front=position.photos.filter(photo => photo.front).length;
   const extras=position.photos.length-front;
-  const fields=pending.filter(([,step]) => step===3).length;
-  const summaries=[fullArea(position.area,position.areaNo),coord,front ? photosText(front) : 'Foto fehlt',
-    fields ? fields+' '+(fields===1?'Angabe fehlt':'Angaben fehlen') : 'Vollständig',extras ? photosText(extras) : 'Optional'];
+  const fields=pending.filter(([key,step]) => key!=='photo' && step===FRONT_STEP).length;
+  const annotations=fields ? fields+' '+(fields===1?'Angabe fehlt':'Angaben fehlen') : 'Angaben vollständig';
+  const summaries=[fullArea(position.area,position.areaNo),coord,(front ? photosText(front) : 'Frontfoto fehlt')+' · '+annotations,
+    extras ? photosText(extras) : 'Optional'];
   return `<section class="position-summary">
     <div class="group-list" aria-label="Angaben zur Position">${STEPS.map((label,step) => `<button type="button" class="group-row"
-      data-act="step" data-value="${step}"><span class="item-icon">${icon(['list','map','camera','distance','image'][step])}</span>
+      data-act="step" data-value="${step}"><span class="item-icon">${icon(['list','map','camera','image'][step])}</span>
       <span class="item-copy"><strong>${e(label)}</strong><small>${e(summaries[step])}</small></span>${icon('chevron')}
     </button>`).join('')}</div>
     ${pending.length ? button('Erfassung fortsetzen','step',{value:pending[0][1],icon:'next',className:'primary strong'}) : ''}
@@ -1422,8 +1453,7 @@ function stepStates(project,position) {
   return [
     !need.some(([,step]) => step===0),
     Boolean(position.pin),
-    position.photos.some(photo => photo.front),
-    !need.some(([,step]) => step===3),
+    position.photos.some(photo => photo.front) && !need.some(([,step]) => step===FRONT_STEP),
     position.photos.some(photo => !photo.front)
   ];
 }
@@ -1438,20 +1468,30 @@ function photoTile(photo,index=0) {
   return `<button type="button" class="photo-tile" data-act="edit-photo" data-value="${e(photo.id)}">
     <img data-preview="${e(photo.id)}" alt=""><span>${e(title)}${photo.objects.length ? ' · Markiert' : ''}</span></button>`;
 }
-const currentStagePhoto = position => state.step === 2 ? position.photos.find(photo => photo.front)
-  : state.step === 4 ? position.photos.filter(photo => !photo.front).at(-1) : null;
+const currentStagePhoto = position => state.step===FRONT_STEP ? position.photos.find(photo => photo.front)
+  : state.step===EXTRA_STEP ? position.photos.filter(photo => !photo.front).at(-1) : null;
+function stepReady(project,position) {
+  return state.step===FRONT_STEP || (state.step===1 && !project.plan) || stepStates(project,position)[state.step];
+}
+function stepNavigation(project,position) {
+  const step=state.step;
+  return `<nav class="step-nav" aria-label="Erfassung fortsetzen">
+    ${button('Zurück','previous-step',{icon:'back',attributes:step===0 ? 'disabled' : ''})}
+    ${step===EXTRA_STEP ? button('Position abschließen','finish',{icon:'check',className:'primary strong'}) :
+      button(stepReady(project,position) ? 'Weiter' : 'Überspringen','continue',{icon:'next',className:'primary strong',attributes:'id="continue-step"'})}
+  </nav>`;
+}
 function positionHtml(project,position) {
   const photo = currentStagePhoto(position);
   const step = state.step;
-  const showPhoto = step===2 || step===4;
+  const showPhoto = step===FRONT_STEP || step===EXTRA_STEP;
   const hasSurface = showPhoto ? photo : project.plan;
-  const ready = stepStates(project,position)[step] || (step===1 && !project.plan);
-  const stage = showPhoto ? STEPS[step] : 'Lageplan';
+  const stage = step===FRONT_STEP ? 'Frontfoto' : showPhoto ? STEPS[step] : 'Lageplan';
   let fields;
   if (step === 0) fields = areaPanel(position);
   if (step === 1) fields = planPanel(project,position);
-  if (step === 2 || step === 4) fields = photosPanel(position,step===2);
-  if (step === 3) fields = equipmentPanel(position);
+  if (step===FRONT_STEP) fields=photosPanel(position,true)+positionDetails(position);
+  if (step===EXTRA_STEP) fields=photosPanel(position,false);
   const layout = step===1 ? 'map-step' : showPhoto ? 'photo-step' : 'form-step';
   return `<nav class="steps" id="steps" aria-label="Erfassungsschritte">${stepHtml(project,position)}</nav>
     <div class="workbench position-workbench ${layout}"><section class="stage-card ${hasSurface ? '' : 'empty'}">
@@ -1460,15 +1500,11 @@ function positionHtml(project,position) {
           button('Groß anzeigen','show-plan',{icon:'fit'})) : ''}</div>
       ${hasSurface ? `<canvas class="surface ${showPhoto || step!==1 ? 'read-only' : ''}" id="stage" tabindex="0"
           aria-label="${showPhoto ? 'Vorschau des Fotos' : 'Lageplan'}"></canvas>` :
-        showPhoto ? stageBlank('camera','Noch kein Foto',step===2 ? 'Nimm ein Foto von vorne auf oder wähle es aus der Galerie.' : 'Hier erscheinen weitere Fotos dieser Position.')
+        showPhoto ? stageBlank('camera','Noch kein Foto',step===FRONT_STEP ? 'Nimm ein Foto von vorne auf oder wähle es aus der Galerie.' : 'Hier erscheinen weitere Fotos dieser Position.')
         : stageBlank('map','Kein Lageplan hinterlegt','Du kannst den Lageplan später in den Projektdaten ergänzen.')}
       ${step===1 && project.plan ? mapLegend(project,position) : ''}
     </section>
-    <section class="panel"><div class="panel-body">${fields}</div><div class="step-nav">
-      ${button('Zurück','previous-step',{icon:'back',attributes:step===0 ? 'disabled' : ''})}
-      ${step===4 ? button('Position abschließen','finish',{icon:'check',className:'primary strong'}) :
-        button(ready ? 'Weiter' : 'Überspringen','continue',{icon:'next',className:'primary strong',attributes:'id="continue-step"'})}
-    </div></section></div>`;
+    <section class="panel"><div class="panel-body">${fields}</div>${stepNavigation(project,position)}</section></div>`;
 }
 function areaChoices(active,action) {
   return '<div class="select-grid">'+Object.entries(AREAS).map(([key,[label]]) =>
@@ -1500,20 +1536,41 @@ function planPanel(project,position) {
       ${button('Verkleinern','stage-zoom',{value:.74})}</div>` : button('Lageplan hinzufügen','edit-project',{icon:'upload'})}
     ${project.plan ? button('Nummer vom Lageplan entfernen','remove-pin',{attributes:position.pin?'':'disabled'}) : ''}`;
 }
-function photosPanel(position,front) {
+function photosPanel(position,front,showHeading=true) {
   const items = position.photos.filter(photo => photo.front === front);
-  return `<div class="panel-intro"><h2>${front ? 'Foto von vorne' : 'Weitere Fotos'}</h2>
-    <p class="muted">${front ? 'Das Original wird unverändert gespeichert.' : 'Ergänze Ansichten von hinten, Details oder die Umgebung.'}</p></div>
+  return `${showHeading ? `<div class="panel-intro"><h2>${front ? 'Foto von vorne' : 'Weitere Fotos'}</h2>
+    <p class="muted">${front ? 'Das Original wird unverändert gespeichert.' : 'Ergänze Ansichten von hinten, Details oder die Umgebung.'}</p></div>` : ''}
     <div class="row capture-actions">${button('Kamera','capture',{value:front?'front':'additional',icon:'camera',className:'primary strong'})}
     ${button('Galerie','gallery',{value:front?'front':'additional',icon:'image',className:'strong'})}</div>
     ${items.length ? `<div class="gallery">${items.map(photoTile).join('')}</div>` : ''}
     ${!front && !items.length ? button('Überspringen','finish') : ''}`;
 }
 const dot = (field,value) => (field==='height' ? !measure(value) : !has(value)) ? ' <i class="dot" title="Pflichtangabe fehlt"></i>' : '';
-function choiceField(key,label,values,current,mandatory=false) {
-  return `<fieldset><legend>${e(label)}${mandatory ? dot(key,current) : ''}</legend>
-    <div class="choices">${values.map(value => button(value,'set-field',{value,
-      attributes:`data-field-key="${e(key)}" aria-pressed="${value===current}"`})).join('')}</div></fieldset>`;
+function fieldButtons(key,values,current) {
+  return values.map(value => button(
+    key==='equipment' && value==='Zuganzeiger / Zugzielanzeiger' ? 'Zuganzeiger' : value,'set-field',{value,
+    attributes:`data-field-key="${e(key)}" aria-pressed="${value===current}"`})).join('');
+}
+const modelFamily = value => COMMON_MODELS.find(family => MODEL_SIDES.some(side => value===family+' '+side));
+function frequentField(key,label,all,common,current,moreLabel) {
+  const isModel = key==='model';
+  const family = isModel ? modelFamily(current) : undefined;
+  const remaining = all.filter(value => isModel ? !modelFamily(value) : !common.includes(value));
+  const selectedOther = remaining.includes(current) ? `<small>${e(current)}</small>` : '';
+  return `<fieldset><legend>${e(label)}${dot(key,current)}</legend>
+    <div class="frequent-options">${isModel ? common.map(value => button(family===value ? current : value,'model-family',{
+      value,attributes:`aria-haspopup="dialog" aria-pressed="${family===value}"`
+    })).join('') : fieldButtons(key,common,current)}</div>
+    <details class="details more-options" id="more-${key}">
+      <summary>${e(moreLabel)}${selectedOther}</summary>
+      <div class="choices">${fieldButtons(key,remaining,current)}
+        ${isModel && current ? button('Auswahl leeren','set-field',{value:'',attributes:'data-field-key="model"'}) : ''}
+      </div>
+    </details></fieldset>`;
+}
+function statusField(key,label,current) {
+  return `<fieldset class="status-card"><legend>${e(label)}${dot(key,current)}</legend>
+    <div class="choices">${fieldButtons(key,STATUS,current)}</div></fieldset>`;
 }
 function selectField(key,label,values,current,mandatory=false) {
   return `<label class="field"><span>${e(label)}${mandatory ? dot(key,current) : ''}</span>
@@ -1528,26 +1585,38 @@ function measureField(key,label,value,mandatory) {
 function sumHtml(fields) {
   return MEASURES.every(key => measure(fields[key])) ? deNumber(MEASURES.reduce((sum,key) => sum+asNumber(fields[key]),0))+' cm' : '–';
 }
+function positionDetails(position) {
+  const area = position.area ? ' · '+e(fullArea(position.area,position.areaNo)) : '';
+  return `<section class="position-details" aria-labelledby="position-details-title">
+    <div class="panel-intro"><h2 id="position-details-title" tabindex="-1">Maße und Infos</h2>
+      <p class="muted">Position ${position.no}${area}</p></div>
+    <div class="equipment-fields" id="equipment-fields">${equipmentPanel(position)}</div>
+  </section>`;
+}
 function equipmentPanel(position) {
   const f = position.fields;
   const platform = position.area === 'Bstg';
   const tracks = [...new Set(state.project.positions.filter(pos => pos!==position && pos.area==='Bstg'
     && pos.areaNo===position.areaNo && has(pos.fields.track)).map(pos => pos.fields.track))];
-  return `<div class="panel-intro"><h2>Maße und Infos</h2><p class="muted">Position ${position.no}
-    ${position.area ? ' · '+e(fullArea(position.area,position.areaNo)) : ''}</p></div>
+  return `<div class="equipment-group">
+    ${frequentField('equipment','Equipment',EQUIPMENT,COMMON_EQUIPMENT,f.equipment,'Weitere Equipmenttypen')}
+    ${frequentField('model','Anzeiger neu',MODELS,COMMON_MODELS,f.model,'Weitere Anzeiger')}
+    ${frequentField('mount','Befestigungstyp',MOUNTS,COMMON_MOUNTS,f.mount,'Weitere Befestigungstypen')}
+    </div>
+    <div class="equipment-group">
     ${platform ? `<fieldset><legend>Gleis <i class="dot" data-dot="track" title="Pflichtangabe fehlt" ${has(f.track) ? 'hidden' : ''}></i></legend>
-      ${tracks.length ? `<div class="choices" style="margin-bottom:6px">${tracks.map(track => button(track,'set-field',{value:track,
-        attributes:`data-field-key="track" aria-pressed="${track===f.track}"`})).join('')}</div>` : ''}
+      ${tracks.length ? `<div class="choices" style="margin-bottom:6px">${fieldButtons('track',tracks,f.track)}</div>` : ''}
       <label class="field"><input type="text" data-field="track" maxlength="24" aria-label="Gleis" value="${e(f.track)}" placeholder="Gleis eingeben"></label></fieldset>` : ''}
-    ${choiceField('equipment','Equipment',EQUIPMENT,f.equipment,true)}
-    ${selectField('model','Anzeiger neu',MODELS,f.model,true)}
-    ${choiceField('mount','Befestigungstyp',MOUNTS,f.mount,true)}
     <fieldset><legend>Abstandsmaße in cm</legend><div class="number-grid">
       ${MEASURES.map((key,index) => `<div>${measureField(key,'['+key+']',f[key],platform)}<small>${['Kante bis Blindenstreifen','Breite Blindenstreifen','Blindenstreifen bis Mast'][index]}</small></div>`).join('')}
     </div><p style="margin-top:7px">Mast – Bahnsteigkante <strong id="measure-sum">${sumHtml(f)}</strong></p></fieldset>
     ${measureField('height','Durchgangshöhe (cm)',f.height,true)}
-    ${choiceField('zhs','ZHS vorhanden / zu planen',STATUS,f.zhs,true)}
-    ${choiceField('clock','Uhr vorhanden',STATUS,f.clock,true)}
+    </div>
+    <div class="equipment-group"><div class="equipment-status">
+      ${statusField('zhs','ZHS vorhanden / zu planen',f.zhs)}
+      ${statusField('clock','Uhr vorhanden',f.clock)}
+    </div></div>
+    <div class="equipment-group">
     <label class="field"><span>Bemerkung</span><textarea data-field="comment" maxlength="3000">${e(f.comment)}</textarea></label>
     <details class="details" id="more" ${state.more?'open':''}><summary>Mehr</summary><div class="more-fields">
       ${compactInput('name','Name',f.name)}${compactInput('location','Standort',f.location)}${compactInput('subarea','Bereich',f.subarea)}
@@ -1558,7 +1627,21 @@ function equipmentPanel(position) {
         .map(([key,label]) => selectField(key,label,STATUS,f[key])).join('')}
       ${selectField('mast','Bemerkung Mast',MAST,f.mast)}
     </div></details>
-    ${button('Position löschen','delete-position',{className:'danger'})}`;
+    </div>
+    ${button('Position löschen','delete-position',{className:'danger equipment-delete'})}`;
+}
+function refreshEquipmentFields(trigger) {
+  const panel = $('#equipment-fields');
+  if (!panel) return;
+  const expanded = [...panel.querySelectorAll('details[open]')].map(details => details.id);
+  const group = trigger?.closest('.more-options')?.id;
+  panel.innerHTML = equipmentPanel(state.position);
+  for (const id of expanded) $('#'+id).open = true;
+  if (!trigger) return;
+  const control = [...panel.querySelectorAll('button[data-act]')].find(button =>
+    button.dataset.act===trigger.dataset.act && button.dataset.fieldKey===trigger.dataset.fieldKey
+    && button.dataset.value===trigger.dataset.value);
+  (control || (group && $('#'+group+' summary')))?.focus?.({preventScroll:true});
 }
 function tableHtml(project) {
   const rows = posSorted(project);
@@ -1590,7 +1673,7 @@ function refreshStatus() {
     const x = $('#steps').scrollLeft;
     $('#steps').innerHTML = stepHtml(state.project,state.position);
     $('#steps').scrollLeft = x;
-    const ready = stepStates(state.project,state.position)[state.step] || (state.step===1&&!state.project.plan);
+    const ready = stepReady(state.project,state.position);
     const next = $('#continue-step');
     if (next && next.firstChild?.nodeType === Node.ELEMENT_NODE) {
       next.lastChild.textContent = ready ? 'Weiter' : 'Überspringen';
@@ -1637,8 +1720,6 @@ function render({preserve = false} = {}) {
     const steps = $('#steps');
     if (steps.scrollWidth > steps.clientWidth) steps.scrollLeft = activeStep.offsetLeft - steps.offsetLeft;
   }
-  const more = $('#more');
-  if (more) more.addEventListener('toggle',() => {if (more.isConnected) state.more = more.open;});
   setThumbs(app);
   const stage = $('#stage');
   if (stage && state.page==='editor') {
@@ -1746,7 +1827,13 @@ function setArea(key) {
 function enterStep(step,autoCamera = false) {
   if (state.positionView==='summary') state.positionView='edit';
   state.step = step;
-  if (autoCamera && step===2 && !state.position.photos.some(photo => photo.front)) pickPhoto('camera','front');
+  state.editor = null;
+  state.page = 'project';
+  if (step===FRONT_STEP) {
+    const front = currentStagePhoto(state.position);
+    if (front) return openEditor(front.id);
+    if (autoCamera) pickPhoto('camera','front');
+  }
   render();
   window.scrollTo(0,0);
 }
@@ -1781,7 +1868,8 @@ async function attachPhotos(files,target) {
     throw error;
   }
   if (dialog.open) dialog.close();
-  if (slot==='front' && state.page==='project' && state.position===position && state.positionView!=='summary' && state.step===2) {
+  if (slot==='front' && state.position===position && state.positionView!=='summary' && state.step===FRONT_STEP
+    && (state.page==='project' || isCombinedEditor(state.editor))) {
     openEditor(refs[0].id,'free');
     return;
   }
@@ -2079,7 +2167,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       return;
     }
     const start = toImage(point);
-    const motion = {id:event.pointerId,point,start,tx,ty,mode:'pan',moved:false};
+    const motion = {id:event.pointerId,point,start,tx,ty,mode:editor?'idle':'pan',moved:false};
     const touchAfterPen=penSeen && event.pointerType==='touch';
     const selected=editor?.photo.objects[editor.selected];
     const corners=hasResizeHandles(selected) ? objectCorners(selected).map(corner => worldPoint(selected,corner)) : [];
@@ -2193,8 +2281,11 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       if (touchPoints().length>=2) startPinch();
       else {
         pinch=null;
-        const remaining=[...pointers.entries()][0];
-        if (remaining) manipulation={id:remaining[0],point:remaining[1],tx,ty,mode:'pan',moved:false};
+        // The editor stops moving the photo as soon as the second finger lifts.
+        if (!editor) {
+          const remaining=[...pointers.entries()][0];
+          if (remaining) manipulation={id:remaining[0],point:remaining[1],tx,ty,mode:'pan',moved:false};
+        }
       }
       redraw();
       return;
@@ -2231,9 +2322,10 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
   });
   canvas.addEventListener('wheel',event => {
     event.preventDefault();
-    zoomBy(Math.exp(clamp(-event.deltaY,-180,180)*.0024),screen(event));
+    if (!editor) zoomBy(Math.exp(clamp(-event.deltaY,-180,180)*.0024),screen(event));
   },{passive:false});
   canvas.addEventListener('keydown',event => {
+    if (editor) return;
     const changes={ArrowLeft:[-.008,0],ArrowRight:[.008,0],ArrowUp:[0,-.008],ArrowDown:[0,.008]};
     if (editable && position && (Object.hasOwn(changes,event.key) || event.key==='Enter')) {
       event.preventDefault();
@@ -2268,13 +2360,21 @@ function findPhoto(project,id) {
   const photo=project.areaPhotos.find(item => item.id===id);
   return photo ? {position:null,photo} : null;
 }
+function isCombinedEditor(editor) {
+  return Boolean(editor?.photo.front && editor.position && editor.position===state.position
+    && state.positionView!=='summary' && state.step===FRONT_STEP);
+}
 function editorHtml(editor) {
   const {project,position,photo}=editor;
-  const title=photo.name || (photo.front ? 'Foto von vorne' : 'Weiteres Foto');
+  const combined=isCombinedEditor(editor);
+  const title=combined ? STEPS[FRONT_STEP] : photo.name || (photo.front ? 'Foto von vorne' : 'Weiteres Foto');
   return `<section class="project editor">${projectBar(project)}
-    <div class="row between editor-heading"><div class="row">${iconButton('Zurück zur Fotoübersicht','close-editor','back')}
+    <div class="row between editor-heading"><div class="row">${combined ? iconButton('Zurück zum Lageplan','previous-step','back')
+      : iconButton('Zurück zur Fotoübersicht','close-editor','back')}
       <div><h2>${e(title)}</h2><small>${position ? 'Pos. '+position.no+' · ' : ''}${e(fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo))}</small></div></div>
-      <div class="row">${button('Bild speichern','save-image',{icon:'download'})}${button('Fertig','close-editor',{className:'primary',icon:'check'})}</div></div>
+      ${combined ? `<div class="row photo-editor-actions">${iconButton('Bild speichern','save-image','download')}
+        ${button('Angaben','photo-details',{className:'primary',icon:'down',attributes:'aria-label="Zu den Angaben"'})}</div>`
+        : `<div class="row">${button('Bild speichern','save-image',{icon:'download'})}${button('Fertig','close-editor',{className:'primary',icon:'check'})}</div>`}</div>
     <div class="editor-layout">
       <section class="stage-card"><canvas id="stage" class="surface" tabindex="0" aria-label="Foto mit bearbeitbaren Markierungen"></canvas>
         <details class="photo-meta"><summary>Fotoinfos</summary><p>${e(photoInfo(project,position,photo))}</p></details></section>
@@ -2286,7 +2386,11 @@ function editorHtml(editor) {
         `<button type="button" draggable="true" data-act="symbol-choice" data-value="${e(key)}"
           aria-pressed="${editor.symbol===key}" aria-label="${e(key)}"><canvas width="152" height="108" data-symbol-preview="${e(key)}"></canvas><span>${e(key)}</span></button>`).join('')}</div></div>
     </div>
-  </section>`;
+  </section>${combined ? `<section class="project combined-details">
+    ${positionDetails(position)}
+    <details class="section-box combined-photo-list"><summary>Frontfotos</summary>${photosPanel(position,true,false)}</details>
+    ${stepNavigation(project,position)}
+  </section>` : ''}`;
 }
 function editorTools(editor) {
   return toolsList.map(([key,label,glyph]) => key==='undo'
@@ -2633,14 +2737,27 @@ function changeField(node) {
   if (key==='track' && $('[data-dot="track"]')) $('[data-dot="track"]').hidden=has(node.value);
   refreshStatus();
 }
+function chooseField(key,value,trigger) {
+  const {project,position,editor}=state;
+  const followsModel = key==='model' && editor?.position===position && editor.symbol===modelSymbol(position.fields.model);
+  position.fields[key]=value;
+  if (followsModel) {
+    editor.symbol=modelSymbol(value);
+    syncEditor();
+  }
+  persist(project);
+  refreshEquipmentFields(trigger);
+  refreshStatus();
+}
 app.addEventListener('input',event => {
   if (event.target.matches('input[data-field],textarea[data-field]')) changeField(event.target);
 });
 app.addEventListener('change',event => {
-  if (!event.target.matches('select[data-field]')) return;
-  changeField(event.target);
-  render({preserve:true});
+  if (event.target.matches('select[data-field]')) changeField(event.target);
 });
+app.addEventListener('toggle',event => {
+  if (event.target.id==='more' && event.target.isConnected) state.more=event.target.open;
+},true);
 app.addEventListener('keydown',event => {
   const row=event.target.closest('tr[data-act]');
   if (row && (event.key==='Enter'||event.key===' ')) {event.preventDefault();row.click();}
@@ -2679,7 +2796,7 @@ async function activate(action,value,node) {
       } else await openProjectTab('positions');
       break;
     case 'step': enterStep(Number(value));break;
-    case 'continue': enterStep(Math.min(4,state.step+1),true);break;
+    case 'continue': enterStep(Math.min(EXTRA_STEP,state.step+1),true);break;
     case 'previous-step': enterStep(Math.max(0,state.step-1));break;
     case 'set-area': setArea(value);break;
     case 'clear-area': setArea('');break;
@@ -2691,9 +2808,23 @@ async function activate(action,value,node) {
       break;
     case 'set-field': {
       const key=node.dataset.fieldKey;
-      position.fields[key]=position.fields[key]===value?'':value;
-      persist(project);
-      render({preserve:true});
+      chooseField(key,position.fields[key]===value?'':value,node);
+      break;
+    }
+    case 'model-family': {
+      const current=position.fields.model;
+      openDialog(value,`<div class="dialog-actions">${MODEL_SIDES.map(side => {
+        const model=value+' '+side;
+        return button(side==='ES'?'Einseitig (ES)':'Doppelseitig (DS)','model-variant',{
+          value:model,className:'strong',attributes:`aria-pressed="${current===model}"`});
+      }).join('')}</div>`);
+      break;
+    }
+    case 'model-variant': {
+      const family=modelFamily(value);
+      const control=[...app.querySelectorAll('[data-act="model-family"]')].find(button => button.dataset.value===family);
+      dialog.close();
+      chooseField('model',value,control);
       break;
     }
     case 'area-photos':
@@ -2714,6 +2845,12 @@ async function activate(action,value,node) {
     case 'capture': pickPhoto('camera',value);break;
     case 'gallery': pickPhoto('gallery',value);break;
     case 'edit-photo': openEditor(value);break;
+    case 'photo-details': {
+      const heading=$('#position-details-title');
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start'});
+      break;
+    }
     case 'close-editor':
       state.editor=null;state.page='project';
       render();
@@ -2814,7 +2951,10 @@ async function activate(action,value,node) {
       photos.splice(index,1);
       try {await saveProject(project,[],[editor.photo.id]);}
       catch (error) {photos.splice(index,0,editor.photo);throw error;}
-      dialog.close();state.editor=null;state.page='project';render();notify('Foto gelöscht');
+      dialog.close();
+      if (isCombinedEditor(editor)) enterStep(FRONT_STEP);
+      else {state.editor=null;state.page='project';render();}
+      notify('Foto gelöscht');
       break;
     }
     case 'delete-position':
@@ -2826,7 +2966,9 @@ async function activate(action,value,node) {
       project.positions=previous.filter(item => item!==position);
       try {await saveProject(project,[],position.photos.map(photo => photo.id));}
       catch (error) {project.positions=previous;throw error;}
-      dialog.close();state.position=null;state.saved=null;state.step=0;state.more=false;render();notify('Position gelöscht');
+      dialog.close();state.position=null;state.saved=null;state.step=0;state.more=false;state.editor=null;state.page='project';
+      window.scrollTo(0,0);
+      render();notify('Position gelöscht');
       break;
     }
     case 'delete-project':
