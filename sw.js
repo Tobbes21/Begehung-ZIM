@@ -1,5 +1,5 @@
 /* Raise the version whenever any of the five app files changes. */
-const CACHE = 'zim-begehung-v5';
+const CACHE = 'zim-begehung-v6';
 const ROOT = new URL('./', self.location).href;
 const CACHE_KEY = CACHE + ':' + ROOT;
 const SHELL = ['index.html', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png']

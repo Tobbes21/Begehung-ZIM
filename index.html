@@ -3,278 +3,327 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1b1c19">
+<meta name="theme-color" content="#f2f4f8">
 <title>ZIM Begehung</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <style>
-:root{color-scheme:light;--ink:#1b1c19;--paper:#f7f7f2;--white:#fff;--line:#dbdcd4;--muted:#585b51;--yellow:#ffd400;--red:#e5262a;--top:64px;--radius:12px;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+:root {
+  color-scheme:light;
+  --paper:#f2f4f8;
+  --white:#fff;
+  --ink:#171f2d;
+  --muted:#526074;
+  --line:#dce2eb;
+  --control:#f6f8fc;
+  --control-edge:#c4cfde;
+  --blue:#174fb4;
+  --blue-dark:#123e8e;
+  --blue-soft:#e6efff;
+  --blue-edge:#a9c2ee;
+  --yellow:#d68a1f;
+  --green:#12634d;
+  --green-soft:#e5f4ed;
+  --stage:#202936;
+  --stage-edge:#3c4858;
+  --radius:18px;
+  --top:60px;
+  --gutter:clamp(14px,3vw,34px);
+  --bottom-bar:calc(76px + env(safe-area-inset-bottom,0px));
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
+  scroll-padding-block:calc(var(--top) + 60px) var(--bottom-bar);
+}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink)}
 button,input,textarea,select{font:inherit;color:inherit}
-button{min-height:44px;background:var(--white);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;line-height:1.2}
-button:hover{border-color:var(--muted)}
-button:disabled{opacity:.52;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #8a6900;outline-offset:3px}
-svg{width:20px;height:20px;flex:none;vertical-align:middle}
-button.icon{padding:8px;min-width:44px}
-button.primary{background:var(--yellow);border-color:#e3ba00;color:var(--ink);font-weight:780}
-button.strong{min-height:56px;padding-inline:20px}
-button.danger{color:#a51619;border-color:#bc6869}
-button.active,button[aria-pressed=true]{background:#fff1a7;border-color:#a27f00}
+button{
+  min-height:46px;min-width:0;padding:8px 14px;border:1px solid var(--control-edge);border-radius:11px;
+  background:var(--white);cursor:pointer;font-weight:650;line-height:1.2;text-align:center;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent
+}
+@media(hover:hover){
+  button:hover{border-color:var(--blue-edge);background:var(--control)}
+  button.primary:hover{background:var(--blue-dark)}
+  .group-row:hover{background:var(--control)}
+}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,canvas:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--blue);outline-offset:3px
+}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:720}
+button.strong{min-height:54px;padding-inline:16px}
+button.danger{color:#aa2026;border-color:#e4b7bb;background:#fff7f7}
+button.active,button[aria-pressed=true]{background:var(--blue-soft);border-color:var(--blue-edge);color:var(--blue-dark)}
+button.icon{padding:9px;min-width:46px;min-height:46px}
+svg{width:20px;height:20px;flex-shrink:0;vertical-align:middle}
 h1,h2,h3,p{margin:0}
-h1{font-size:clamp(2rem,4vw,3.55rem);line-height:1.02;letter-spacing:-.06em}
-h2{font-size:1.4rem;line-height:1.18;letter-spacing:-.025em}
-h3{font-size:1.05rem}
+h1{font-size:clamp(2rem,4.7vw,3.55rem);font-weight:770;line-height:1.03;letter-spacing:-.052em;overflow-wrap:anywhere}
+h2{font-size:clamp(1.2rem,2.7vw,1.52rem);font-weight:730;line-height:1.16;letter-spacing:-.028em;overflow-wrap:anywhere}
+h3{font-size:1.02rem;line-height:1.25}
 small,.muted{color:var(--muted)}
-[hidden]{display:none!important}
-.app-header{height:var(--top);position:sticky;top:0;z-index:8;background:var(--ink);color:var(--white)}
-.header-inner{height:100%;margin:auto;max-width:1512px;padding:0 clamp(12px,4vw,44px);display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{color:white;background:transparent;border:0;padding:0;gap:10px;font-weight:760;letter-spacing:-.025em;text-align:left}
-.brand-mark{height:34px;width:34px;background:var(--yellow);color:var(--ink);border-radius:6px;display:grid;place-items:center}
-.header-status{display:flex;gap:8px;align-items:center;font-size:.81rem;white-space:nowrap;color:#f0f0eb}
-.header-status i{width:8px;height:8px;border-radius:50%;background:#a5a69c}
-.header-status.ready i{background:var(--yellow)}
-.home{max-width:1340px;margin:auto;padding:clamp(28px,6vw,78px) clamp(16px,5vw,62px)}
-.home-heading{display:flex;justify-content:space-between;align-items:flex-end;column-gap:24px;row-gap:16px;flex-wrap:wrap;padding-bottom:26px;border-bottom:1px solid var(--line)}
-.home-heading p{margin-top:12px;color:var(--muted)}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .between{justify-content:space-between}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:18px;margin-top:22px}
-.card{display:block;width:100%;overflow:hidden;padding:0;background:var(--white);text-align:left;border-radius:var(--radius);font-weight:400}
-.cover{height:156px;display:grid;place-items:center;background:#e8e9df;color:#595c50;overflow:hidden}
-.cover img{width:100%;height:100%;object-fit:cover}
-.cover>svg{width:42px;height:42px}
-.card-body{padding:18px;display:grid;gap:8px}
-.card-body h2{overflow-wrap:anywhere}
-.card-footer{border-top:1px solid var(--line);margin-top:4px;padding-top:12px;font-size:.86rem}
-.empty-home{border:1px dashed #b8bbae;border-radius:var(--radius);min-height:270px;display:grid;place-items:center;text-align:center;background:#efefe8;margin-top:22px;padding:24px}
-.empty-home .large-icon{margin:0 auto 13px}
-.empty-home p{margin-top:8px;max-width:34ch}
-.large-icon{display:grid;width:54px;height:54px;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--white)}
-.large-icon svg{width:26px;height:26px}
-.field-status{font-size:.82rem;display:inline-flex;align-items:center;gap:6px;font-weight:650}
-.dot{width:9px;height:9px;background:var(--yellow);border:1px solid #a87d00;border-radius:50%;display:inline-block;flex:none}
-.project{--project-top:0px;max-width:1512px;margin:auto}
-.project-heading{padding:17px clamp(10px,3vw,34px);display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.project-heading h1{font-size:clamp(1.42rem,3vw,2.1rem);letter-spacing:-.045em;overflow-wrap:anywhere}
-.project-heading small{display:block;margin-top:3px}
-.project-bar{position:sticky;top:var(--top);z-index:6;background:var(--paper);border-bottom:1px solid var(--line);padding:8px clamp(10px,3vw,34px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
-.plan-thumb{width:61px;height:46px;padding:0;background:#e8e9df;overflow:hidden}
+.app-header{height:var(--top);position:sticky;top:0;z-index:8;background:var(--paper);border-bottom:1px solid var(--line)}
+.header-inner{height:100%;margin:auto;max-width:1192px;padding:0 var(--gutter);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{color:var(--ink);background:transparent;border:0;padding:0;gap:10px;font-weight:740;letter-spacing:-.02em;text-align:left}
+.brand-mark{height:34px;width:34px;flex:none;background:var(--blue);color:#fff;border-radius:10px;display:grid;place-items:center}
+.header-status{
+  display:flex;gap:6px;align-items:center;font-size:.78rem;font-weight:680;white-space:nowrap;line-height:1.15;
+  padding:7px 10px;border-radius:20px;color:var(--muted);background:#e8edf5
+}
+.header-status i{width:7px;height:7px;border-radius:50%;background:#68778a;flex:none}
+.header-status.ready{color:var(--green);background:var(--green-soft)}
+.header-status.ready i{background:var(--green)}
+/* Project start and grouped position lists. */
+.home,.project{max-width:1192px;margin:auto}
+.home{max-width:1040px;padding:clamp(26px,5vw,58px) var(--gutter)}
+.home-heading{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px 24px;margin-bottom:22px}
+.home-actions{gap:7px}
+.resume-card,.empty-home,.section-box{
+  border:1px solid var(--line);border-radius:var(--radius);background:var(--white)
+}
+.resume-card{display:flex;align-items:stretch;gap:16px;padding:clamp(16px,3vw,28px);margin-bottom:20px;min-width:0}
+.resume-copy{display:grid;align-content:center;justify-items:start;gap:8px;flex:1;min-width:0;overflow-wrap:anywhere}
+.resume-copy h2{font-size:clamp(1.6rem,4vw,2.35rem)}
+.resume-copy .primary{margin-top:5px}
+.resume-plan{flex:0 0 min(40%,370px);min-height:140px;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--control)}
+.resume-plan img{width:100%;height:100%;object-fit:cover}
+.project-group,.position-index,.position-summary,.section-box{display:grid;gap:12px}
+.section-box{padding:clamp(12px,2.6vw,20px)}
+.position-summary{max-width:760px;margin:auto}
+.position-summary>.primary{justify-self:start}
+.empty-home,.position-index>.stage-blank{
+  min-height:180px;display:grid;place-items:center;text-align:center;padding:clamp(16px,4vw,30px);
+  background:var(--white);border:1px solid var(--line);border-radius:var(--radius)
+}
+.large-icon,.item-icon{display:grid;place-items:center;flex:none;color:var(--blue);background:var(--blue-soft)}
+.large-icon{width:52px;height:52px;margin:0 auto 12px;border-radius:15px}
+.large-icon svg{width:25px;height:25px}
+.empty-home p,.stage-blank p{margin:6px auto 0;max-width:42ch}
+.group-list{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--white)}
+.group-row{width:100%;min-height:63px;gap:11px;justify-content:flex-start;text-align:left;border:0;border-radius:0;padding:10px 13px}
+.group-row+.group-row{border-top:1px solid var(--line)}
+.group-row:focus-visible{outline-offset:-3px}
+.item-icon{width:35px;height:35px;border-radius:10px;font-size:.85rem;font-weight:760}
+.item-copy{flex:1;min-width:0}
+.item-copy strong,.item-copy small{display:block;overflow-wrap:anywhere}
+.item-copy strong{font-size:.97rem}
+.item-copy small{margin-top:4px;font-size:.82rem;font-weight:500;line-height:1.25}
+.group-row>svg{width:17px;color:var(--muted)}
+.dot{width:9px;height:9px;background:var(--yellow);border-radius:50%;display:inline-block;flex:none}
+.saved-notice{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:12px;background:var(--green-soft);color:var(--green);font-weight:680}
+.project-heading{padding:20px var(--gutter) 14px;display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap}
+.project-title{display:flex;align-items:center;gap:12px;min-width:0}
+.project-title>div{min-width:0;overflow-wrap:anywhere}
+.project-title h1{font-size:clamp(1.75rem,4vw,2.65rem)}
+.project-title small{display:block;margin-top:3px;font-size:.84rem}
+.project-actions{margin-left:auto}
+.project-tabs{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin:0 var(--gutter);
+  background:#e6ebf3;border:1px solid var(--line);border-radius:14px
+}
+.project-tabs button{min-height:47px;background:transparent;border-color:transparent;font-size:.94rem;padding:6px 5px}
+.project-tabs [aria-current=page]{background:var(--white);border-color:var(--line);color:var(--blue-dark);box-shadow:0 1px 2px #1f314512}
+.project-bar{
+  position:sticky;top:var(--top);z-index:6;background:var(--paper);border-block:1px solid var(--line);
+  padding:5px var(--gutter);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center
+}
+.plan-thumb{width:54px;min-height:46px;height:46px;padding:0;background:var(--white);overflow:hidden}
 .plan-thumb img{width:100%;height:100%;object-fit:cover}
-.positions{display:flex;align-items:center;gap:6px;overflow-x:auto;min-width:0;padding:2px 3px 4px;scrollbar-width:thin}
-.positions button{white-space:nowrap;flex:none}
-.view{padding:14px clamp(10px,3vw,34px) 25px}
-.steps{display:grid;grid-template-columns:repeat(5,minmax(104px,1fr));gap:6px;overflow-x:auto;margin-bottom:12px;padding:2px}
-.steps button{justify-content:flex-start;background:#efefe9;font-size:.88rem;white-space:normal;text-align:left}
-.steps button[aria-current=step]{background:var(--ink);color:white;border-color:var(--ink)}
-.step-icon{background:var(--white);color:var(--ink);border-radius:5px;width:24px;height:24px;display:grid;place-items:center;font-weight:760;flex:none}
-.steps button[aria-current=step] .step-icon{background:var(--yellow)}
+.positions{display:flex;align-items:center;gap:6px;overflow-x:auto;min-width:0;padding:2px;scrollbar-width:thin}
+.positions button,.bar-actions button{white-space:nowrap;flex:none}
+.bar-actions{flex-wrap:nowrap}
+.view{padding:14px var(--gutter) 26px}
+.list-heading{gap:10px}
+/* Guided capture and touch-friendly grouped fields. */
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:12px;padding:4px;background:#e6ebf3;border-radius:15px}
+.steps button{border-color:transparent;background:transparent;justify-content:center;font-size:.86rem;text-align:center;padding:6px 4px;gap:6px}
+.steps button[aria-current=step]{background:var(--white);color:var(--blue-dark);border-color:var(--blue-edge)}
+.step-icon{
+  width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:8px;background:var(--control);
+  color:var(--muted);font-size:.78rem;font-weight:750
+}
+.steps button.is-complete .step-icon{background:var(--green-soft);color:var(--green)}
+.steps button[aria-current=step] .step-icon{background:var(--blue);color:#fff}
+.step-short{display:none}
 .workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:12px;align-items:start}
-.stage-card{min-width:0;border-radius:var(--radius);overflow:hidden;background:#272923;color:white;border:1px solid #272923}
-.stage-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid #484a40;min-height:52px;font-weight:680}
-.stage-title button{background:#363830;border-color:#55574d;color:white}
-.stage-blank{display:grid;place-items:center;text-align:center;min-height:clamp(260px,48vh,530px);padding:24px}
-.stage-blank .large-icon{background:#35382f;border-color:#515448;margin:0 auto 14px}
-.stage-blank p{color:#e1e2d9;margin-top:7px;max-width:42ch}
-.surface{display:block;width:100%;height:clamp(300px,57vh,640px);touch-action:none;cursor:crosshair;background:#242620}
-.surface.read-only{cursor:grab}
-.panel{min-width:0;background:white;border:1px solid var(--line);border-radius:var(--radius)}
-.panel-body{padding:16px;display:grid;gap:15px}
+.panel{min-width:0;background:var(--white);border:1px solid var(--line);border-radius:var(--radius)}
+.panel-body{padding:clamp(14px,2.6vw,20px);display:grid;gap:15px}
 .panel-body form{display:grid;gap:15px}
-.step-nav{position:sticky;bottom:0;z-index:4;padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#fafaf5;display:flex;gap:8px;border-radius:0 0 var(--radius) var(--radius)}
-.step-nav button:last-child{flex:1}
 .panel-intro{display:grid;gap:5px}
-.select-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.select-grid button{min-height:49px;overflow-wrap:anywhere;font-size:.91rem;padding:8px}
+.panel-intro p{font-size:.88rem}
+.step-nav{
+  position:sticky;bottom:0;z-index:4;padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);background:var(--white);display:flex;gap:8px;border-radius:0 0 var(--radius) var(--radius)
+}
+.step-nav button:last-child{flex:1;min-height:53px}
+#continue-step{padding-inline:12px}
+.select-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.select-grid button{min-height:51px;justify-content:flex-start;text-align:left;padding:9px 11px;font-size:.94rem}
 fieldset{padding:0;margin:0;border:0;min-width:0}
-legend,.field>span{display:block;font-weight:700;margin-bottom:6px}
-.field>span svg{width:14px}
+legend,.field>span{display:block;font-weight:680;margin-bottom:6px}
 .field{display:block;min-width:0}
-.field input,.field select,.field textarea{min-height:46px;width:100%;background:#fff;border:1px solid #a8aa9e;border-radius:7px;padding:7px 10px}
-.field textarea{resize:vertical;min-height:70px}
+.field input,.field select,.field textarea{
+  min-height:48px;width:100%;max-width:100%;background:var(--control);border:1px solid var(--control-edge);border-radius:10px;padding:8px 10px
+}
+.field textarea{resize:vertical;min-height:72px}
+.field input[type=file]{padding:6px}
+.field input[type=file]::file-selector-button{border:0;border-radius:8px;min-height:36px;margin-right:8px;background:var(--blue-soft);color:var(--blue-dark);font:inherit}
+.field input[aria-invalid=true]{border-color:#b83439}
 .number-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.number-grid input{text-align:center;padding-left:4px;padding-right:4px}
-.number-grid small{display:block;margin-top:4px;line-height:1.15}
+.number-grid input{text-align:center;padding-inline:4px}
+.number-grid small{display:block;margin-top:4px;line-height:1.2}
 .choices{display:flex;flex-wrap:wrap;gap:6px}
-.choices button{font-size:.88rem;flex:0 1 auto}
-.details{border-top:1px solid var(--line);padding:5px 0}
-summary{font-weight:700;cursor:pointer;padding:12px 0;min-height:44px}
+.choices button{font-size:.9rem;flex:0 1 auto}
+.area-numbers button{flex:0 1 62px;min-width:46px}
+.details{border-top:1px solid var(--line);padding:4px 0}
+summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .more-fields{display:grid;gap:12px}
-.note{border-left:3px solid var(--yellow);padding:8px 11px;background:#fff9dd;border-radius:4px}
-.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(125px,100%),1fr));gap:8px}
+.note{border-left:3px solid var(--yellow);padding:8px 11px;background:#fff5e2;border-radius:6px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(126px,100%),1fr));gap:8px}
 .photo-tile{padding:0;display:block;text-align:left;overflow:hidden}
-.photo-tile img,.photo-tile .photo-placeholder{width:100%;height:90px;display:block;object-fit:cover;background:#e8e9df}
-.photo-tile span{display:block;padding:8px;font-size:.8rem;overflow-wrap:anywhere}
-.section-box{border:1px solid var(--line);border-radius:var(--radius);background:white;padding:16px;display:grid;gap:12px}
-.editor{display:grid;gap:10px;padding:12px clamp(8px,2vw,24px)}
-.editor-layout{display:grid;grid-template-columns:112px minmax(0,1fr) minmax(200px,255px);gap:8px;align-items:start}
-.editor-layout .stage-card{min-width:0}
-.tools{display:grid;gap:5px}
+.photo-tile img{width:100%;height:96px;display:block;object-fit:cover;background:var(--control)}
+.photo-tile span{display:block;padding:8px;font-size:.82rem;overflow-wrap:anywhere}
+/* The dark canvas frame gives photos and station plans a clear edge. */
+.stage-card{min-width:0;border-radius:var(--radius);overflow:hidden;background:var(--stage);color:#fff;border:1px solid var(--stage-edge)}
+.stage-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--stage-edge);min-height:52px;font-weight:680}
+.stage-title button{background:#2f3d4f;border-color:#54647a;color:#fff}
+.stage-blank{display:grid;place-items:center;text-align:center;min-height:clamp(210px,42vh,430px);padding:22px}
+.stage-card .large-icon{color:#d8e6ff;background:#344357}
+.stage-card .stage-blank p{color:#e0e6f0}
+.surface{display:block;width:100%;height:clamp(280px,57vh,640px);touch-action:none;cursor:crosshair;background:var(--stage)}
+.surface.read-only{cursor:grab}
+.project-map .stage-title{justify-content:flex-end}
+.project-map .surface{height:clamp(240px,calc(100dvh - 340px),690px)}
+.map-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:9px 11px;background:var(--white);color:var(--ink);font-size:.84rem}
+.map-legend:empty{display:none}
+.map-key{display:inline-flex;align-items:center;gap:6px}
+.map-key i{display:inline-grid;place-items:center;flex:none;min-width:16px;height:16px;padding-inline:3px;border-radius:20px;background:var(--map-color);color:#fff;font-style:normal;font-size:.75rem;font-weight:800}
+.map-current .map-key i{min-width:27px;height:27px;font-size:.9rem}
+.editor{display:grid;gap:9px;padding:0 var(--gutter) 12px}
+.editor .project-bar{margin-inline:calc(-1 * var(--gutter))}
+.editor-heading{min-width:0}
+.editor-heading>div:first-child{min-width:0;flex:1 1 190px;flex-wrap:nowrap}
+.editor-heading>div:first-child>div{min-width:0;overflow-wrap:anywhere}
+.editor-layout{
+  display:grid;grid-template-columns:112px minmax(0,1fr) minmax(200px,255px);
+  grid-template-areas:"tools image options" "symbols symbols symbols";gap:8px;align-items:start
+}
+.editor-layout .stage-card{grid-area:image}
+.tools{
+  grid-area:tools;display:grid;gap:5px;padding:5px;background:var(--white);border:1px solid var(--line);border-radius:14px
+}
 .tools button{justify-content:flex-start;font-size:.84rem;padding:7px}
 .tools svg{width:17px}
 .colors{display:flex;flex-wrap:wrap;gap:5px}
-.colors button{width:44px;padding:0}
-.paint-color{height:20px;width:20px;border-radius:50%;border:1px solid #6f6f65}
-.symbols{display:flex;gap:6px;overflow:auto;padding:3px 3px 8px;scrollbar-width:thin}
-.symbols button{min-width:84px;flex:none;display:grid;gap:3px;padding:4px;font-size:.72rem;touch-action:pan-x}
-.symbols canvas{width:76px;height:54px;pointer-events:none}
-.photo-meta{font-size:.83rem;color:#eeeee3;padding:6px 10px;border-top:1px solid #484a40;overflow-wrap:anywhere}
-.dialog{color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);padding:0;width:min(95vw,560px);max-height:92dvh;background:var(--white)}
-.dialog::backdrop{background:#171811af}
-.dialog.wide{width:min(97vw,1150px)}
-.dialog-content{display:grid;gap:14px;padding:16px}
-.dialog-head{display:flex;gap:10px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px}
+.colors button{width:46px;padding:0}
+.paint-color{height:20px;width:20px;border-radius:50%;border:1px solid #6f7885}
+.editor-options{grid-area:options;background:var(--white);border:1px solid var(--line);border-radius:14px}
+.editor-options>summary{padding:10px 12px}
+.editor-options .editor-actions{border:0;border-top:1px solid var(--line);border-radius:0 0 14px 14px}
+.editor-symbols{grid-area:symbols;min-width:0;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:5px 8px}
+.editor-symbols h3{margin:0 0 3px 3px;font-size:.92rem}
+.symbols{display:flex;gap:6px;overflow:auto;padding:2px 3px 5px;scrollbar-width:thin}
+.symbols button{min-width:78px;flex:none;display:grid;gap:3px;padding:4px;font-size:.74rem;touch-action:pan-x}
+.symbols canvas{width:66px;height:47px;pointer-events:none}
+.photo-meta{font-size:.82rem;color:#e0e6f0;padding:5px 9px;border-top:1px solid var(--stage-edge);overflow-wrap:anywhere}
+.photo-meta summary{padding:5px 0;min-height:37px;align-content:center}
+.photo-meta p{padding-bottom:7px}
+.symbol-ghost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);z-index:10;border-radius:10px;background:var(--white);border:1px solid var(--blue-edge);box-shadow:0 5px 14px #0004}
+.dialog{
+  color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:0;width:min(calc(100vw - 24px),600px);
+  max-height:calc(100dvh - 22px);background:var(--white);overscroll-behavior:contain
+}
+.dialog::backdrop{background:#18233793}
+.dialog.wide{width:min(calc(100vw - 16px),1080px)}
+.dialog.sheet{margin:auto auto 0;border-radius:24px 24px 0 0;width:min(100%,620px)}
+.dialog.sheet .dialog-content{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.dialog.sheet .dialog-content::before{content:"";width:34px;height:4px;background:var(--control-edge);border-radius:6px;justify-self:center}
+.dialog-content{display:grid;gap:12px;padding:clamp(13px,3vw,20px)}
+.dialog-head{display:flex;gap:10px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+.dialog-head h2{min-width:0}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.project-form{display:grid;gap:11px}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:10;background:var(--ink);color:white;padding:10px 18px;border:1px solid #72736a;border-radius:8px;max-width:min(95vw,580px);box-shadow:0 3px 14px #0002}
-.table-page{padding:12px clamp(8px,2vw,25px);display:grid;gap:12px}
-tr[data-act]{cursor:pointer}
-tr[data-act]:hover td:not(.blank){background:#fffaf0}
-tr[data-act]:focus-visible{outline:2px solid #8a6900;outline-offset:-2px}
-.table-scroll{border:1px solid var(--line);background:#fff;overflow:auto;max-height:calc(100dvh - 156px)}
-table{border-collapse:separate;border-spacing:0;font-size:.85rem}
-th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:6px 9px;min-width:100px;text-align:left;vertical-align:top}
-th{position:sticky;top:0;z-index:1;background:#efefe9;min-width:135px}
-td.blank,th.blank{background:#e8e9e3;color:#4f5248}
-tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
-td:first-child,th:first-child{min-width:70px}
-table button{font-size:.89rem}
-.error-banner{margin:10px;padding:10px;border:1px solid #b75d60;background:#fff0ee;border-radius:8px}
-/* Wide landscape keeps panels side by side. Tablet portrait uses the full
-   width for the current step, regardless of Android's display scaling. */
-.portrait-actions,.step-short{display:none}
-.project-title{display:flex;align-items:center;gap:10px;min-width:0}
-.project-title>div{min-width:0;overflow-wrap:anywhere}
-.editor-layout{grid-template-areas:"tools image options" "symbols symbols symbols"}
-.editor-layout .stage-card{grid-area:image}
-.editor-layout .tools{grid-area:tools}
-.editor-options{grid-area:options;background:var(--white);border:1px solid var(--line);border-radius:var(--radius)}
-.editor-options>summary{padding:12px}
-.editor-options .editor-actions{border:0;border-top:1px solid var(--line);border-radius:0 0 var(--radius) var(--radius)}
-.editor-symbols{grid-area:symbols;min-width:0}
-.editor-symbols h3{margin:0 0 4px 3px}
-.photo-meta summary{padding:6px 0;min-height:44px}
-.photo-meta p{padding-bottom:8px}
-.map-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 10px;background:var(--white);color:var(--ink);font-size:.84rem}
-.map-legend:empty{display:none}
-.map-key{display:inline-flex;align-items:center;gap:6px}
-.map-key i{display:inline-grid;place-items:center;flex:none;min-width:16px;height:16px;padding:0 3px;border-radius:20px;background:var(--map-color);color:#fff;font-style:normal;font-size:.75rem;font-weight:800}
-.map-current .map-key i{min-width:27px;height:27px;font-size:.9rem}
-.symbol-ghost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);z-index:10;border-radius:8px;background:#faf9f3dc;border:1px solid #a87d00;box-shadow:0 3px 12px #0004}
-.table-page,.table-scroll{min-width:0}
-.table-heading>div:first-child,.table-heading h2{min-width:0;overflow-wrap:anywhere}
-.table-hint{display:none}
+.dialog-actions button,.export-options button{min-height:50px}
 .dialog-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px}
-.dialog-tools button{min-height:52px}
-#continue-step{padding-inline:12px}
+.project-form,.export-options{display:grid;gap:10px}
+.export-options button{justify-content:flex-start;text-align:left}
+.toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);z-index:10;background:var(--ink);color:#fff;padding:10px 15px;border-radius:11px;max-width:min(95vw,580px);box-shadow:0 3px 14px #0002}
+.table-page,.table-scroll{min-width:0}
+.table-page{display:grid;gap:10px}
+.table-heading h2{overflow-wrap:anywhere}
+.table-scroll{border:1px solid var(--line);border-radius:15px;background:var(--white);overflow:auto;max-height:min(66dvh,720px);overscroll-behavior:contain}
+table{border-collapse:separate;border-spacing:0;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:8px 9px;min-width:100px;text-align:left;vertical-align:top}
+th{position:sticky;top:0;z-index:1;background:#edf2fa;min-width:135px}
+td.blank,th.blank{background:#e8edf4;color:var(--muted)}
+td{height:47px}
+td:first-child,th:first-child{min-width:72px}
+tr[data-act]{cursor:pointer}
+tr[data-act]:hover td:not(.blank){background:var(--blue-soft)}
+tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
+.error-banner{margin:10px;padding:10px;border:1px solid #e1a3a8;background:#fff0ef;border-radius:10px}
 @media(min-width:861px) and (orientation:landscape){
-  .workbench .panel-body{max-height:calc(100dvh - 246px);overflow:auto;min-height:280px}
+  .workbench .panel-body{max-height:calc(100dvh - 260px);overflow:auto;min-height:240px}
   .workbench .surface{height:min(64vh,720px)}
 }
 @media(orientation:portrait),(max-width:860px){
-  :root{
-    --top:56px;
-    --gutter:clamp(12px,3vw,26px);
-    --bottom-bar:calc(78px + env(safe-area-inset-bottom,0px));
-    scroll-padding-block:calc(var(--top) + 60px) var(--bottom-bar);
-  }
-  .header-inner,.project-heading,.project-bar,.view,.editor,.table-page{padding-inline:var(--gutter)}
-  .home{max-width:960px;padding:clamp(22px,5vh,52px) var(--gutter)}
-  .home-heading{display:grid;gap:18px;padding-bottom:18px}
-  .home-actions,.table-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));width:100%}
-  .home-actions button,.project-heading .actions button,.table-actions button{min-height:54px}
-  .home-actions .primary{order:-1}
-  .home-heading h1{font-size:clamp(2rem,7vw,3rem)}
-  .home-heading p{margin-top:7px}
-  .empty-home{min-height:180px}
-  .grid{grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px}
-  .cover{height:clamp(108px,17vh,164px)}
-  .project-heading{padding-block:10px}
-  .project-heading .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(146px,100%),1fr));width:100%}
-  .is-position .project-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
-  .is-position .project-heading .actions{display:none}
-  .portrait-actions{display:inline-flex}
-  .project-heading h1{font-size:clamp(1.25rem,3.8vw,1.8rem)}
-  .project-heading small{font-size:.77rem}
-  .project-bar{padding-block:5px}
-  .positions{padding-block:0;min-height:48px}
-  .positions button,.bar-actions button,.plan-thumb{min-height:48px}
-  .plan-thumb{width:53px}
-  .bar-actions{flex-wrap:nowrap}
-  .view{padding-top:10px}
-  .steps{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;overflow:visible;margin-bottom:10px}
-  .steps button{min-width:0;min-height:60px;justify-content:center;flex-direction:column;gap:4px;text-align:center;padding:4px;font-size:clamp(.65rem,2.1vw,.88rem);overflow-wrap:anywhere}
+  :root{--top:54px;--gutter:clamp(14px,3vw,26px)}
+  .home-heading{align-items:flex-start;display:grid}
+  .project-heading{padding-block:13px 10px}
+  .is-position .project-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+  .is-position .project-title h1{font-size:clamp(1.3rem,3.8vw,1.75rem)}
+  .project-title small{font-size:.78rem}
+  .positions{min-height:46px}
+  .steps button{min-height:57px;flex-direction:column;gap:4px;font-size:clamp(.68rem,2.1vw,.88rem)}
   .step-long{display:none}
   .step-short{display:inline}
   .workbench{grid-template-columns:minmax(0,1fr);gap:10px}
   .position-workbench{padding-bottom:var(--bottom-bar)}
   .position-workbench.form-step .stage-card,.position-workbench.photo-step .stage-card.empty{display:none}
   .position-workbench.photo-step .panel{grid-row:1}
-  .position-workbench.photo-step .surface{height:clamp(190px,29dvh,350px)}
-  .position-workbench.map-step .surface{height:clamp(230px, calc(100dvh - 501px), 650px)}
-  .overview-workbench .surface{height:clamp(190px,34dvh,430px)}
-  .stage-blank{min-height:145px;padding:15px}
-  .panel-body,.section-box{padding:clamp(12px,2.6vw,20px)}
-  .workbench .panel-body{gap:12px}
-  .field input,.field select{min-height:52px}
-  .select-grid button,.choices button{min-height:50px;font-size:.95rem}
-  .select-grid button{text-align:left;justify-content:flex-start;padding-inline:12px}
-  .choices button{flex:1 1 124px}
-  .area-numbers button{flex:0 1 64px;min-width:48px}
+  .position-workbench.photo-step .surface{height:clamp(180px,29dvh,350px)}
+  .position-workbench.map-step .surface{height:clamp(230px,calc(100dvh - 470px),650px)}
+  .stage-blank{min-height:140px;padding:15px}
+  .panel-body{gap:12px}
+  .field input,.field select{min-height:51px}
+  .choices button{min-height:49px;flex:1 1 124px}
+  .area-numbers button{flex:0 1 64px}
   .capture-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .step-nav{position:fixed;inset:auto 0 0;z-index:7;border-radius:0;
-    padding:9px var(--gutter) calc(9px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px #2222}
-  .step-nav button{min-height:56px}
-  .keyboard-visible .step-nav{position:static;box-shadow:none}
+  .step-nav{position:fixed;inset:auto 0 0;z-index:7;border-radius:0;padding-inline:max(var(--gutter),calc((100vw - 1110px)/2))}
+  .keyboard-visible .step-nav{position:static}
   .keyboard-visible .position-workbench{padding-bottom:0}
-  .position-notice{display:grid;gap:14px}
-  .editor{gap:8px;grid-template-rows:auto auto minmax(0,1fr);
-    height:calc(100dvh - var(--top));min-height:650px;
-    padding-top:0;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
-  .editor .project-bar{margin-inline:calc(-1 * var(--gutter))}
-  .editor-heading h2{font-size:clamp(1.05rem,3.6vw,1.4rem);overflow-wrap:anywhere}
-  .editor-heading>div:first-child{min-width:0;flex:1 1 200px;flex-wrap:nowrap}
-  .editor-heading>div:first-child>div{min-width:0}
-  .editor-heading button{min-height:48px}
-  .editor-layout{min-height:0;grid-template-columns:minmax(0,1fr);
-    grid-template-areas:"image" "tools" "options" "symbols";grid-template-rows:minmax(230px,1fr) auto auto auto;gap:4px}
+  .editor{
+    gap:6px;grid-template-rows:auto auto minmax(0,1fr);height:calc(100dvh - var(--top));min-height:620px;
+    padding-bottom:max(8px,env(safe-area-inset-bottom,0px))
+  }
+  .editor-heading h2{font-size:clamp(1.05rem,3.6vw,1.4rem)}
+  .editor-layout{min-height:0;grid-template-columns:minmax(0,1fr);grid-template-areas:"image" "tools" "options" "symbols";grid-template-rows:minmax(225px,1fr) auto auto auto;gap:5px}
   .editor-layout .stage-card{align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
   .editor-layout .surface{height:100%;min-height:0}
-  .tools{display:flex;overflow-x:auto;padding:3px;scrollbar-width:thin}
-  .tools button{min-width:66px;min-height:52px;flex:none;justify-content:center;flex-direction:column;gap:3px;font-size:.74rem;white-space:nowrap}
+  .tools{display:flex;overflow-x:auto;padding:4px;scrollbar-width:thin}
+  .tools button{min-width:64px;min-height:50px;flex:none;justify-content:center;flex-direction:column;gap:2px;font-size:.74rem;white-space:nowrap}
   .editor-options>summary{padding:6px 10px;align-content:center}
   .editor-options[open] .editor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px}
   .editor-options .editor-actions h3{font-size:.86rem}
-  .editor-options .editor-actions button{min-height:44px}
-  .editor-options .editor-actions>p{margin-inline:4px;font-size:.85rem}
-  .editor-symbols h3{font-size:.9rem}
-  .symbols{padding-bottom:3px}
-  .symbols button{min-width:78px}
-  .symbols canvas{width:64px;height:45px}
-  .photo-meta summary{min-height:44px;align-content:center}
-  .dialog{width:min(calc(100vw - 24px),640px);max-height:calc(100dvh - 22px);overscroll-behavior:contain}
-  .dialog.wide{width:calc(100vw - 16px);max-width:980px}
-  .dialog.wide .surface{height:clamp(210px,calc(100dvh - 220px),980px)}
-  .dialog-content{padding:clamp(12px,2.6vw,22px)}
-  .dialog-actions button,.export-options button{min-height:52px}
-  .toast{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .editor-options .editor-actions>p{font-size:.85rem}
+  .dialog.wide .surface{height:clamp(220px,calc(100dvh - 246px),920px)}
   body:has(.step-nav) .toast{bottom:var(--bottom-bar)}
-  .table-page{height:calc(100dvh - var(--top));grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
-    padding-block:12px max(12px,env(safe-area-inset-bottom,0px))}
-  .table-heading{display:grid;gap:10px}
-  .table-scroll{max-height:none;min-height:0;overscroll-behavior:contain}
-  .table-scroll th,.table-scroll td{font-size:.92rem;padding:8px 10px}
-  .table-scroll td{height:48px}
-  .table-hint{display:block}
+  .table-scroll{max-height:calc(100dvh - 310px);min-height:150px}
 }
 @media(max-width:520px){
-  .header-status{font-size:.71rem}
+  .header-status{font-size:.7rem;padding-inline:7px;white-space:normal}
+  .home-heading{gap:12px;margin-bottom:16px}
+  .resume-card{flex-direction:column;gap:12px}
+  .resume-copy .primary{width:100%;justify-content:space-between}
+  .resume-plan{flex:none;height:110px;min-height:110px}
+  .project-tabs button{gap:3px;flex-direction:column;font-size:.73rem}
+  .project-tabs svg{width:17px;height:17px}
   .bar-actions button{padding-inline:8px}
-  .bar-actions button:last-child{font-size:0;gap:0;min-width:48px}
+  .bar-actions button:last-child{font-size:0;gap:0;min-width:46px}
   .bar-actions button:last-child svg{width:22px;height:22px}
-  .project-heading .actions{grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr))}
-  .project-heading .actions button{font-size:.83rem;padding-inline:6px}
+  .project-actions button:not(.icon){padding-inline:8px;font-size:.86rem}
+  .editor-heading>div:first-child{flex-basis:100%}
   .step-nav button{padding-inline:8px}
 }
 </style>
@@ -361,7 +410,10 @@ const ICONS = {
   select:'<path d="M5 3l14 10-7 1-3 7z"/>', arrow:'<path d="M4 20 20 4m-8 0h8v8"/>',
   distance:'<path d="m4 4 5 5m6 6 5 5M6 18 18 6M4 15l5 5m6-16 5 5"/>',
   text:'<path d="M4 6h16M12 6v14m-4 0h8"/>', undo:'<path d="M4 10h10a5 5 0 0 1 0 10M9 5l-5 5 5 5"/>',
-  fit:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><rect x="8" y="8" width="8" height="8" rx="1"/>'
+  fit:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
+  list:'<path d="M9 5h12M9 12h12M9 19h12"/><circle cx="4" cy="5" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="19" r="1"/>',
+  chevron:'<path d="m9 6 6 6-6 6"/>',
+  more:'<circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/>'
 };
 const $ = selector => document.querySelector(selector);
 const app = $('#app');
@@ -1191,14 +1243,15 @@ async function restoreBackup(file) {
 }
 /* App navigation and forms. A position is a draft until it contains survey data;
    leaving an empty draft releases just that draft's number. */
-const state = {page:'home',project:null,position:null,step:0,more:false,areaView:false,
-  saved:null,editor:null,tabletInstall:null};
+const state = {page:'home',project:null,projectTab:'positions',position:null,positionView:'new',step:0,more:false,
+  recentProject:null,saved:null,editor:null,tabletInstall:null};
 let projects = [];
 let cameraTarget = null;
 let formBusy = false;
 let gestureSurface = null;
-const toolsList = [['select','Auswahl','select'],['arrow','Pfeil','arrow'],['distance','Abstand','distance'],
-  ['text','Text','text'],['symbol','Symbol','monitor'],['free','Freihand','pencil'],['erase','Radierer','eraser']];
+const toolsList = [['select','Auswahl','select'],['free','Freihand','pencil'],['erase','Radierer','eraser'],
+  ['undo','Rückgängig','undo'],['arrow','Pfeil','arrow'],['distance','Abstand','distance'],
+  ['text','Text','text'],['symbol','Symbol','monitor']];
 function showDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
@@ -1208,31 +1261,36 @@ function localDateTime() {
   return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 function photosText(count) {return count+' '+(count===1 ? 'Foto' : 'Fotos');}
-function projectCard(project) {
+const positionsText = count => count+' '+(count===1 ? 'Position' : 'Positionen');
+function projectSummary(project) {
   const positions = project.positions.filter(pos => !emptyPosition(pos));
-  const incomplete = positions.some(pos => missing(project,pos).length);
-  return `<button type="button" class="card" data-act="open-project" data-value="${e(project.id)}">
-    <span class="cover">${project.plan ? `<img data-preview="${e(project.plan.id)}" alt="">` : icon('map')}</span>
-    <span class="card-body">
-      <small>Bhf-Nr. ${e(project.stationNo)} · ${e(showDate(project.visit))}</small>
-      <span class="row between"><strong style="font-size:1.35rem;overflow-wrap:anywhere">${e(project.station)}</strong>${icon('next')}</span>
-      <span class="card-footer row between">
-        <span>${positions.length} ${positions.length===1 ? 'Position' : 'Positionen'} · ${photosText(allPhotos(project).length)}</span>
-        ${incomplete ? '<span class="field-status"><i class="dot"></i> Unvollständig</span>' : ''}
-      </span>
-    </span>
+  return `${positionsText(positions.length)} · ${photosText(allPhotos(project).length)}`;
+}
+function projectCard(project) {
+  return `<button type="button" class="group-row" data-act="open-project" data-value="${e(project.id)}">
+    <span class="item-icon">${icon('map')}</span><span class="item-copy"><strong>${e(project.station)}</strong>
+      <small>${e(showDate(project.visit))} · ${projectSummary(project)}</small></span>${icon('chevron')}
   </button>`;
 }
 function homeHtml() {
+  const recent = projects.find(project => project.id===state.recentProject) || projects[0];
+  const others = projects.filter(project => project!==recent);
   return `<section class="home"><div class="home-heading">
-    <div><h1>Begehungsprojekte</h1><p>Bahnhöfe, ZIM-Positionen und Equipmentlisten.</p></div>
+    <h1>Begehungsprojekte</h1>
     <div class="row home-actions">
-      ${state.tabletInstall ? button('App installieren','install',{icon:'download'}) : ''}
+      ${button('Neues Projekt','new-project',{className:recent?'':'primary',icon:'plus'})}
       ${button('Sicherung laden','load-backup',{icon:'upload'})}
-      ${button('Neues Projekt','new-project',{className:'primary strong',icon:'plus'})}
+      ${state.tabletInstall ? button('App installieren','install',{icon:'download'}) : ''}
     </div>
   </div>
-  ${projects.length ? `<div class="grid">${projects.map(projectCard).join('')}</div>` :
+  ${recent ? `<section class="resume-card">
+    <div class="resume-copy"><p class="muted">Bhf-Nr. ${e(recent.stationNo)} · ${e(showDate(recent.visit))}</p>
+      <h2>${e(recent.station)}</h2><p class="muted">${projectSummary(recent)}</p>
+      ${button('Begehung fortsetzen','open-project',{className:'primary strong',icon:'next',value:recent.id})}
+    </div>
+    ${recent.plan ? `<div class="resume-plan"><img data-preview="${e(recent.plan.id)}" alt=""></div>` : ''}
+  </section>
+  ${others.length ? `<section class="project-group"><h2>Weitere Projekte</h2><div class="group-list">${others.map(projectCard).join('')}</div></section>` : ''}` :
     `<div class="empty-home"><div><div class="large-icon">${icon('map')}</div><h2>Noch keine Begehung</h2>
       <p class="muted">Lege einen Bahnhof an und hinterlege den Lageplan für die Begehung.</p></div></div>`}</section>`;
 }
@@ -1255,18 +1313,37 @@ function projectBar(project) {
   </nav>`;
 }
 function projectCommands() {
-  return button('Projekt bearbeiten','edit-project',{icon:'pencil'})+button('EL-Tabelle','table',{icon:'grid'})
+  return button('Projekt bearbeiten','edit-project',{icon:'pencil'})+button('Equipmentliste','project-tab',{icon:'grid',value:'table'})
     +button('Export','exports',{icon:'download'});
 }
+function projectTabs() {
+  const tab=state.projectTab==='photos' ? 'positions' : state.projectTab;
+  return `<nav class="project-tabs" aria-label="Projektansichten">${[
+    ['positions','Positionen','list'],['map','Lageplan','map'],['table','Equipmentliste','grid']
+  ].map(([value,label,glyph]) => button(label,'project-tab',{value,icon:glyph,attributes:tab===value?'aria-current="page"':''})).join('')}</nav>`;
+}
 function projectHtml(project) {
-  return `<section class="project ${state.position ? 'is-position' : ''}"><div class="project-heading">
-    <div class="project-title">${iconButton('Zur Projektübersicht','home','back')}<div><h1>${e(project.station)}</h1>
-      <small>Bhf-Nr. ${e(project.stationNo)} · ${e(showDate(project.visit))} · ${e(project.author)}</small></div></div>
-    ${state.position ? button('Projektmenü','project-menu',{className:'portrait-actions'}) : ''}
-    <div class="row actions">${projectCommands()}</div>
-  </div>${projectBar(project)}
-  <div class="view">${state.position ? positionHtml(project,state.position) :
-    state.areaView ? areaPhotosHtml(project) : overviewHtml(project)}</div></section>`;
+  const position=state.position;
+  const tab=state.projectTab;
+  const back=position ? iconButton('Zurück','position-back','back') : tab==='photos'
+    ? iconButton('Zu den Positionen','project-tab','back','positions')
+    : iconButton('Zur Projektübersicht','home','back');
+  let content;
+  if (position) content=state.positionView==='summary' ? positionSummaryHtml(project,position) : positionHtml(project,position);
+  else if (tab==='map') content=projectMapHtml(project);
+  else if (tab==='table') content=tableHtml(project);
+  else if (tab==='photos') content=areaPhotosHtml(project);
+  else content=overviewHtml(project);
+  return `<section class="project ${position ? 'is-position' : ''}"><div class="project-heading">
+    <div class="project-title">${back}<div><h1>${position ? 'Position '+position.no : e(project.station)}</h1>
+      <small>${position ? e(project.station)+' · '+e(fullArea(position.area,position.areaNo)) :
+        `Bhf-Nr. ${e(project.stationNo)} · ${e(showDate(project.visit))} · ${e(project.author)}`}</small></div></div>
+    <div class="row project-actions">
+      ${position ? '' : button('Export','exports',{icon:'download'})}
+      ${iconButton('Projektmenü','project-menu','more')}
+    </div>
+  </div>${position ? projectBar(project) : projectTabs()}
+  <div class="view">${content}</div></section>`;
 }
 function mapKey(area,number='') {
   return `<span class="map-key" style="--map-color:${MAP_COLORS[area]}"><i${number ? '' : ' aria-hidden="true"'}>${number}</i>${e(mapAreaLabel(area))}</span>`;
@@ -1279,17 +1356,51 @@ function currentMapKey(project,position) {
   return 'Lageplan-Nr. '+mapKey(area,position.mapNo || nextMapNumber(project,area));
 }
 function overviewHtml(project) {
-  if (state.saved) return `<div class="section-box position-notice"><h2>Position ${state.saved} gespeichert</h2><div class="row">
-    ${button('Nächste Position','new-position',{className:'primary strong',icon:'next'})}
-    ${button('Position öffnen','open-position',{value:state.saved})}</div></div>`;
-  return `<div class="workbench overview-workbench"><div class="stage-card"><div class="stage-title"><span>Lageplan</span>
-      ${project.plan ? button('Groß anzeigen','show-plan',{icon:'fit'}) : ''}</div>
-    ${project.plan ? '<canvas class="surface read-only" id="stage" tabindex="0" aria-label="Lageplan des Bahnhofs"></canvas>'+mapLegend(project)
-      : stageBlank('map','Kein Lageplan hinterlegt','Du kannst einen Lageplan in den Projektdaten hinzufügen.')}</div>
-    <section class="panel"><div class="panel-body"><h2>Begehung</h2>
-      <p>${project.positions.length} ${project.positions.length===1 ? 'Position' : 'Positionen'} · ${photosText(allPhotos(project).length)}</p>
-      ${button(project.positions.length ? 'Nächste Position' : 'Erste Position erfassen','new-position',{className:'primary strong',icon:'plus'})}
-    </div></section></div>`;
+  const rows=posSorted(project);
+  return `<section class="position-index">
+    ${state.saved ? `<p class="saved-notice">${icon('check')} Position ${state.saved} gespeichert</p>` : ''}
+    <div class="row between list-heading"><h2>${positionsText(rows.length)}</h2>
+      <div class="row">
+        ${button('Bereichsfotos','area-photos',{icon:'camera'})}
+        ${button(state.saved ? 'Nächste Position' : 'Position anlegen','new-position',{className:'primary strong',icon:'plus'})}
+      </div>
+    </div>
+    ${rows.length ? `<div class="group-list">${rows.map(pos => {
+      const needs=missing(project,pos).length;
+      return `<button type="button" class="group-row" data-act="open-position" data-value="${pos.no}"
+        aria-label="Position ${pos.no}, ${e(fullArea(pos.area,pos.areaNo))}, ${needs ? 'unvollständig' : 'vollständig'}">
+        <span class="item-icon position-number" aria-hidden="true">${pos.no}</span>
+        <span class="item-copy"><strong>${e(fullArea(pos.area,pos.areaNo))}</strong>
+          <small>${photosText(pos.photos.length)} · ${needs ? 'Unvollständig' : 'Vollständig'}</small></span>
+        ${needs ? '<i class="dot" aria-hidden="true"></i>' : ''}${icon('chevron')}
+      </button>`;
+    }).join('')}</div>` : stageBlank('pin','Noch keine Positionen','Lege die erste Position für diese Begehung an.')}
+  </section>`;
+}
+function projectMapHtml(project) {
+  if (!project.plan) return `<section class="section-box">
+    <h2>Kein Lageplan hinterlegt</h2>${button('Lageplan hinzufügen','edit-project',{icon:'upload'})}
+  </section>`;
+  return `<section class="stage-card project-map"><div class="stage-title">
+    ${button('Skizze speichern','save-sketch',{icon:'download'})}${button('Groß anzeigen','show-plan',{icon:'fit'})}
+    </div><canvas class="surface read-only" id="stage" tabindex="0" aria-label="Lageplan des Bahnhofs"></canvas>
+    ${mapLegend(project)}</section>`;
+}
+function positionSummaryHtml(project,position) {
+  const pending=missing(project,position);
+  const coord=project.plan ? position.pin ? 'Lageplan-Nr. '+position.mapNo : 'Markierung fehlt' : 'Kein Lageplan hinterlegt';
+  const front=position.photos.filter(photo => photo.front).length;
+  const extras=position.photos.length-front;
+  const fields=pending.filter(([,step]) => step===3).length;
+  const summaries=[fullArea(position.area,position.areaNo),coord,front ? photosText(front) : 'Foto fehlt',
+    fields ? fields+' '+(fields===1?'Angabe fehlt':'Angaben fehlen') : 'Vollständig',extras ? photosText(extras) : 'Optional'];
+  return `<section class="position-summary">
+    <div class="group-list" aria-label="Angaben zur Position">${STEPS.map((label,step) => `<button type="button" class="group-row"
+      data-act="step" data-value="${step}"><span class="item-icon">${icon(['list','map','camera','distance','image'][step])}</span>
+      <span class="item-copy"><strong>${e(label)}</strong><small>${e(summaries[step])}</small></span>${icon('chevron')}
+    </button>`).join('')}</div>
+    ${pending.length ? button('Erfassung fortsetzen','step',{value:pending[0][1],icon:'next',className:'primary strong'}) : ''}
+  </section>`;
 }
 function stageBlank(glyph,title,description) {
   return `<div class="stage-blank"><div><div class="large-icon">${icon(glyph)}</div><h2>${e(title)}</h2><p>${e(description)}</p></div></div>`;
@@ -1318,7 +1429,7 @@ function stepStates(project,position) {
 }
 function stepHtml(project,position) {
   const states = stepStates(project,position);
-  return STEPS.map((name,index) => `<button type="button" data-act="step" data-value="${index}" ${state.step===index ? 'aria-current="step"' : ''}
+  return STEPS.map((name,index) => `<button type="button" class="${states[index]?'is-complete':''}" data-act="step" data-value="${index}" ${state.step===index ? 'aria-current="step"' : ''}
     aria-label="Schritt ${index+1}: ${e(name)}${states[index] ? ', erledigt' : ''}">
     <span class="step-icon">${states[index] ? '✓' : index+1}</span><span class="step-long">${e(name)}</span><span class="step-short">${SHORT_STEPS[index]}</span></button>`).join('');
 }
@@ -1344,7 +1455,7 @@ function positionHtml(project,position) {
   const layout = step===1 ? 'map-step' : showPhoto ? 'photo-step' : 'form-step';
   return `<nav class="steps" id="steps" aria-label="Erfassungsschritte">${stepHtml(project,position)}</nav>
     <div class="workbench position-workbench ${layout}"><section class="stage-card ${hasSurface ? '' : 'empty'}">
-      <div class="stage-title"><span>${e(stage)}${step===1 ? '' : ' · Pos. '+position.no}</span>
+      <div class="stage-title"><span>${e(stage)}</span>
         ${hasSurface ? (showPhoto ? button('Foto bearbeiten','edit-photo',{icon:'pencil',value:photo.id}) :
           button('Groß anzeigen','show-plan',{icon:'fit'})) : ''}</div>
       ${hasSurface ? `<canvas class="surface ${showPhoto || step!==1 ? 'read-only' : ''}" id="stage" tabindex="0"
@@ -1361,7 +1472,8 @@ function positionHtml(project,position) {
 }
 function areaChoices(active,action) {
   return '<div class="select-grid">'+Object.entries(AREAS).map(([key,[label]]) =>
-    button(label,action,{value:key,attributes:`aria-pressed="${active===key}"`})).join('')+'</div>';
+    button(label.replace(/^Personen/,'Personen\u00ad'),action,{value:key,
+      attributes:`aria-label="${e(label)}" aria-pressed="${active===key}"`})).join('')+'</div>';
 }
 const compactInput = (key,label,value,options={}) => `<label class="field"><span>${e(label)}${options.missing ? ' <i class="dot" title="Pflichtangabe fehlt"></i>' : ''}</span>
   <input type="${options.type || 'text'}" ${options.form ? 'name' : 'data-field'}="${e(key)}"
@@ -1369,7 +1481,7 @@ const compactInput = (key,label,value,options={}) => `<label class="field"><span
 function areaPanel(position) {
   const presets = [...new Set(['1','2','3','4','5','6',...state.project.positions.filter(pos =>
     pos.area==='Bstg' && has(pos.areaNo) && pos.areaNo.length<=4).map(pos => pos.areaNo)])].slice(0,12);
-  return `<div class="panel-intro"><h2>Planungsbereich wählen</h2><p class="muted">Position ${position.no}</p></div>
+  return `<div class="panel-intro"><h2>Planungsbereich wählen</h2></div>
     ${areaChoices(position.area,'set-area')}
     ${position.area ? `<fieldset><legend>${position.area==='Bstg' ? 'Bahnsteig-Nummer' : 'Bereichsnummer (optional)'}</legend>
       ${position.area==='Bstg' ? `<div class="choices area-numbers">${presets.map(num => button(num,'area-number',{value:num,
@@ -1451,7 +1563,7 @@ function equipmentPanel(position) {
 function tableHtml(project) {
   const rows = posSorted(project);
   return `<section class="table-page"><div class="row between table-heading">
-    <div class="row">${iconButton('Zur Begehung','project-view','back')}<div><h2>EL-Tabelle</h2><p class="muted">${e(project.station)} · ${rows.length} Zeilen</p></div></div>
+    <div><h2>Equipmentliste</h2><p class="muted">${rows.length} ${rows.length===1?'Zeile':'Zeilen'}</p></div>
     <div class="row table-actions">${button('Zeilen kopieren','copy-rows',{icon:'grid',attributes:rows.length?'':'disabled'})}
       ${button('Excel speichern','excel',{className:'primary strong',icon:'download'})}</div></div>
     <small class="table-hint">${rows.length ? 'Für weitere Spalten seitlich wischen.' : ''}</small>
@@ -1506,10 +1618,18 @@ function render({preserve = false} = {}) {
   gestureSurface?.destroy();
   gestureSurface = null;
   if (state.page==='home') app.innerHTML = homeHtml();
-  else if (state.page==='table') app.innerHTML = tableHtml(state.project);
   else if (state.page==='editor') app.innerHTML = editorHtml(state.editor);
   else app.innerHTML = projectHtml(state.project);
-  if (positionScroll && $('#position-list')) $('#position-list').scrollLeft = positionScroll;
+  const positions=$('#position-list');
+  if (positions) {
+    positions.scrollLeft=positionScroll;
+    const active=positions.querySelector('[aria-pressed=true]');
+    if (active && !preserve) {
+      const strip=positions.getBoundingClientRect(), selected=active.getBoundingClientRect();
+      if (selected.right>strip.right) positions.scrollLeft+=selected.right-strip.right+3;
+      else if (selected.left<strip.left) positions.scrollLeft+=selected.left-strip.left-3;
+    }
+  }
   if (stepsScroll && $('#steps')) $('#steps').scrollLeft = stepsScroll;
   if (scroll && $('.panel-body')) $('.panel-body').scrollTop = scroll;
   const activeStep = $('#steps [aria-current="step"]');
@@ -1549,6 +1669,7 @@ async function leavePosition() {
   const project = state.project;
   if (project && releaseEmpty(project,state.position)) await saveProject(project);
   state.position = null;
+  state.positionView = 'new';
   state.step = 0;
   state.more = false;
 }
@@ -1557,7 +1678,10 @@ async function openProject(project) {
   state.project = project;
   state.position = null;
   state.step = 0;
-  state.areaView = false;
+  state.positionView = 'new';
+  state.projectTab = 'positions';
+  state.recentProject = project.id;
+  try {window.localStorage?.setItem('zim-recent-project',project.id);} catch {}
   state.saved = null;
   state.page = 'project';
   let changed = false;
@@ -1574,7 +1698,8 @@ async function startPosition() {
   try {await saveProject(project);}
   catch (error) {releaseEmpty(project,position);throw error;}
   state.position = position;
-  state.areaView = false;
+  state.projectTab = 'positions';
+  state.editor = null;
   state.saved = null;
   state.page = 'project';
   window.scrollTo(0,0);
@@ -1586,8 +1711,20 @@ async function openPosition(no) {
     state.position = state.project.positions.find(pos => pos.no===no) || null;
   }
   state.saved = null;
-  state.areaView = false;
+  state.projectTab = 'positions';
+  state.positionView = 'summary';
+  state.editor = null;
   state.page = 'project';
+  window.scrollTo(0,0);
+  render();
+}
+async function openProjectTab(tab) {
+  if (dialog.open) dialog.close();
+  await leavePosition();
+  state.projectTab=tab;
+  state.page='project';
+  state.saved=null;
+  state.editor=null;
   window.scrollTo(0,0);
   render();
 }
@@ -1607,6 +1744,7 @@ function setArea(key) {
   render({preserve:true});
 }
 function enterStep(step,autoCamera = false) {
+  if (state.positionView==='summary') state.positionView='edit';
   state.step = step;
   if (autoCamera && step===2 && !state.position.photos.some(photo => photo.front)) pickPhoto('camera','front');
   render();
@@ -1643,7 +1781,7 @@ async function attachPhotos(files,target) {
     throw error;
   }
   if (dialog.open) dialog.close();
-  if (slot==='front' && state.page==='project' && state.position===position && state.step===2) {
+  if (slot==='front' && state.page==='project' && state.position===position && state.positionView!=='summary' && state.step===2) {
     openEditor(refs[0].id,'free');
     return;
   }
@@ -2151,8 +2289,9 @@ function editorHtml(editor) {
   </section>`;
 }
 function editorTools(editor) {
-  return toolsList.map(([key,label,glyph]) => button(label,'tool',{value:key,icon:glyph,attributes:`aria-pressed="${editor.tool===key}"`})).join('')
-    +button('Rückgängig','undo',{icon:'undo',attributes:editor.history.length ? '' : 'disabled'});
+  return toolsList.map(([key,label,glyph]) => key==='undo'
+    ? button(label,'undo',{icon:glyph,attributes:editor.history.length?'':'disabled'})
+    : button(label,'tool',{value:key,icon:glyph,attributes:`aria-pressed="${editor.tool===key}"`})).join('');
 }
 function editorActions(editor) {
   const selected=editor.photo.objects[editor.selected];
@@ -2270,10 +2409,11 @@ function drawSymbolTiles() {
 /* Dialogs use browser focus management without native alert, prompt or confirm. */
 let modalSurface=null;
 let sharedFile=null;
-function openDialog(title,content,wide=false) {
+function openDialog(title,content,{wide=false,sheet=false}={}) {
   modalSurface?.destroy();
   modalSurface=null;
   dialog.classList.toggle('wide',wide);
+  dialog.classList.toggle('sheet',sheet);
   dialog.innerHTML=`<div class="dialog-content"><div class="dialog-head"><h2 id="dialog-title">${e(title)}</h2>
     ${iconButton('Fenster schließen','close-dialog','close')}</div>${content}</div>`;
   if (!dialog.open) dialog.showModal();
@@ -2297,7 +2437,7 @@ function showPlan() {
     <div class="dialog-tools">${button('Einpassen','modal-fit',{icon:'fit'})}
       ${button('Zoom +','modal-zoom',{value:1.35})}${button('Zoom −','modal-zoom',{value:.74})}
       ${button('Skizze speichern','save-sketch',{icon:'download'})}</div>
-    ${active ? `<small class="map-current">${currentMapKey(project,active)}</small><small>Tippen setzt die Nummer. Ziehen verschiebt sie.</small>` : ''}`,true);
+    ${active ? `<small class="map-current">${currentMapKey(project,active)}</small><small>Tippen setzt die Nummer. Ziehen verschiebt sie.</small>` : ''}`,{wide:true});
   modalSurface=createSurface($('#modal-plan'),{project,position:active,editable:Boolean(active)});
 }
 function projectDialog(project) {
@@ -2424,18 +2564,19 @@ async function finishPosition() {
   await saveProject(project);
   if (dialog.open) dialog.close();
   state.saved=empty?null:position.no;
+  window.scrollTo(0,0);
   render();
   if (empty) notify('Leere Position verworfen');
 }
 function exportDialog(project) {
-  openDialog('Export und Sicherung',`<div class="section-box export-options">
+  openDialog('Export und Sicherung',`<div class="export-options">
     ${button('Dropbox-ZIP speichern','dropbox',{className:'primary strong',icon:'download'})}
     ${typeof navigator.share==='function' && typeof navigator.canShare==='function' ?
       button('Dropbox-ZIP teilen','prepare-share',{icon:'upload'}) : ''}
     ${button('Nur Equipmentliste speichern','excel',{icon:'grid'})}
     ${project.plan?button('Lageplan-Skizze speichern','save-sketch',{icon:'map'}):''}
     ${button('Projekt sichern','backup',{icon:'download'})}
-    <p id="export-status" class="muted" role="status" hidden></p></div>`);
+    <p id="export-status" class="muted" role="status" hidden></p></div>`,{sheet:true});
 }
 async function runExport(label,fn) {
   if (formBusy) return;
@@ -2529,6 +2670,14 @@ async function activate(action,value,node) {
     }
     case 'new-position': await startPosition();break;
     case 'open-position': await openPosition(Number(value));break;
+    case 'project-tab': await openProjectTab(value);break;
+    case 'position-back':
+      if (state.positionView==='edit') {
+        state.positionView='summary';
+        window.scrollTo(0,0);
+        render();
+      } else await openProjectTab('positions');
+      break;
     case 'step': enterStep(Number(value));break;
     case 'continue': enterStep(Math.min(4,state.step+1),true);break;
     case 'previous-step': enterStep(Math.max(0,state.step-1));break;
@@ -2548,9 +2697,7 @@ async function activate(action,value,node) {
       break;
     }
     case 'area-photos':
-      await leavePosition();
-      state.page='project';state.areaView=true;state.saved=null;state.editor=null;
-      render();
+      await openProjectTab('photos');
       break;
     case 'add-area-photo': areaPhotoDialog();break;
     case 'photo-area': {
@@ -2616,17 +2763,6 @@ async function activate(action,value,node) {
     case 'finish-anyway': await finishPosition();break;
     case 'return-to-step': dialog.close();enterStep(Number(value));break;
     case 'close-dialog': if (!formBusy) dialog.close();break;
-    case 'table':
-      if (dialog.open) dialog.close();
-      await leavePosition();
-      state.page='table';
-      window.scrollTo(0,0);
-      render();
-      break;
-    case 'project-view':
-      state.page='project';
-      render();
-      break;
     case 'copy-rows': await clipboardRows(project);break;
     case 'exports': exportDialog(project);break;
     case 'excel': await runExport('Equipmentliste wird erstellt',async () => download(await makeWorkbook(project),excelName(project)));break;
@@ -2714,7 +2850,7 @@ async function activate(action,value,node) {
       break;
   }
 }
-const exclusiveActions=new Set(['home','open-project','new-position','open-position','area-photos','table','finish','finish-anyway',
+const exclusiveActions=new Set(['home','open-project','new-position','open-position','area-photos','project-tab','position-back','finish','finish-anyway',
   'confirm-delete-project','confirm-delete-position','confirm-delete-photo']);
 let navigationBusy=false;
 document.addEventListener('click',event => {
@@ -2778,6 +2914,7 @@ async function initialize() {
   try {
     database=await openDatabase();
     database.onversionchange=() => {database.close();report(new Error('Der lokale Speicher wurde aktualisiert. Lade die App neu.'));};
+    try {state.recentProject=window.localStorage?.getItem('zim-recent-project') || null;} catch {}
     await refreshProjectList();
     render();
   } catch (error) {
