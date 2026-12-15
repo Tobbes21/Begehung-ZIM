@@ -1913,6 +1913,15 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     const last=draft.points.at(-1);
     if (Math.hypot(last[0]-next[0],last[1]-next[1])>=1/scale) draft.points.push(next);
   }
+  function startObjectMove(motion,index) {
+    editor.selected=index;
+    if (index>=0) {
+      motion.mode='object';
+      motion.index=index;
+      motion.snapshot=structuredClone(editor.photo.objects);
+    }
+    syncEditor();
+  }
   function down(event) {
     const penErase=editor && ['free','erase'].includes(editor.tool) && penEraserPressed(event);
     if (!image || (event.button!==0 && event.button!==1 && !penErase)) return;
@@ -1933,12 +1942,19 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     }
     const start = toImage(point);
     const motion = {id:event.pointerId,point,start,tx,ty,mode:'pan',moved:false};
+    const touchAfterPen=penSeen && event.pointerType==='touch';
     const selected=editor?.photo.objects[editor.selected];
     const corners=hasResizeHandles(selected) ? objectCorners(selected).map(corner => worldPoint(selected,corner)) : [];
-    const corner=corners.findIndex(candidate => {
+    let corner=-1, nearest=event.pointerType==='touch' ? 18 : 13;
+    // Keep the center draggable even when a symbol has been scaled down.
+    if (corners.length) nearest=Math.min(nearest,Math.hypot(corners[0].x-corners[2].x,corners[0].y-corners[2].y)*scale/3);
+    corners.forEach((candidate,index) => {
       const hit=toScreen(candidate);
-      return Math.hypot(hit.x-point.x,hit.y-point.y)<=(event.pointerType==='touch' ? 18 : 13);
+      const distance=Math.hypot(hit.x-point.x,hit.y-point.y);
+      if (distance<nearest) {nearest=distance;corner=index;}
     });
+    const touchSymbol=editor && touchAfterPen && editor.tool!=='erase' && inside(start)
+      ? editor.photo.objects.findLastIndex(object => object.type==='symbol' && hitObject(object,start,8/scale)) : -1;
     if (project && editable && position && event.button===0) {
       const active = position.pin && toScreen({x:position.pin.x*cellWidth,y:position.pin.y*cellHeight});
       if (active && Math.hypot(active.x-point.x,active.y-point.y)<radius()+7) {
@@ -1953,7 +1969,9 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       motion.anchor=anchor;
       motion.axis={x:handle.x-anchor.x,y:handle.y-anchor.y};
       motion.offset={x:start.x-handle.x,y:start.y-handle.y};
-    } else if (editor && (event.button===0 || penErase) && !(penSeen && event.pointerType==='touch')) {
+    } else if (touchSymbol>=0 && event.button===0) {
+      startObjectMove(motion,touchSymbol);
+    } else if (editor && (event.button===0 || penErase) && (!touchAfterPen || editor.tool==='erase')) {
       if (editor.tool==='select') {
         const objects=editor.photo.objects;
         const selected=objects[editor.selected];
@@ -1970,13 +1988,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
         } else {
           let index=objects.length-1;
           while (index>=0 && !hitObject(objects[index],start,12/scale)) index--;
-          editor.selected=index;
-          syncEditor();
-          if (index>=0) {
-            motion.mode='object';
-            motion.index=index;
-            motion.snapshot=structuredClone(objects);
-          }
+          startObjectMove(motion,index);
         }
       } else if (inside(start)) {
         motion.mode=editor.tool;
@@ -2061,10 +2073,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
         updateObjects(editor,objects => {
           editor.photo.objects=objects.filter(object => !motion.erased.has(object));
           editor.selected=-1;
-          if (draft) {
-            editor.photo.objects.push(draft);
-            editor.selected=editor.photo.objects.length-1;
-          }
+          if (draft) editor.photo.objects.push(draft);
         });
       } else if (draft && motion.moved) {
         if (draft.type==='distance') editObjectDialog(editor,draft,false);
@@ -2143,8 +2152,7 @@ function editorHtml(editor) {
 }
 function editorTools(editor) {
   return toolsList.map(([key,label,glyph]) => button(label,'tool',{value:key,icon:glyph,attributes:`aria-pressed="${editor.tool===key}"`})).join('')
-    +button('Rückgängig','undo',{icon:'undo',attributes:editor.history.length ? '' : 'disabled'})
-    +button('Einpassen','stage-fit',{icon:'fit'})+button('Zoom +','stage-zoom',{value:1.35})+button('Zoom −','stage-zoom',{value:.74});
+    +button('Rückgängig','undo',{icon:'undo',attributes:editor.history.length ? '' : 'disabled'});
 }
 function editorActions(editor) {
   const selected=editor.photo.objects[editor.selected];
