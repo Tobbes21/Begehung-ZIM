@@ -156,6 +156,12 @@ table button{font-size:.89rem}
 .editor-symbols h3{margin:0 0 4px 3px}
 .photo-meta summary{padding:6px 0;min-height:44px}
 .photo-meta p{padding-bottom:8px}
+.map-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 10px;background:var(--white);color:var(--ink);font-size:.84rem}
+.map-legend:empty{display:none}
+.map-key{display:inline-flex;align-items:center;gap:6px}
+.map-key i{display:inline-grid;place-items:center;flex:none;min-width:16px;height:16px;padding:0 3px;border-radius:20px;background:var(--map-color);color:#fff;font-style:normal;font-size:.75rem;font-weight:800}
+.map-current .map-key i{min-width:27px;height:27px;font-size:.9rem}
+.symbol-ghost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);z-index:10;border-radius:8px;background:#faf9f3dc;border:1px solid #a87d00;box-shadow:0 3px 12px #0004}
 .table-page,.table-scroll{min-width:0}
 .table-heading>div:first-child,.table-heading h2{min-width:0;overflow-wrap:anywhere}
 .table-hint{display:none}
@@ -303,6 +309,8 @@ const AREAS = {
   EG: ['Erdgeschoss', 'Erdgeschoss', 'Erdgeschoss'],
   OG: ['Obergeschoss', 'Obergeschoss', 'Obergeschoss']
 };
+const MAP_COLORS = {Bstg:'#1647b8',PU:'#7a2c94','PÜ':'#006e63',EH:'#b13e10',VP:'#a42f55',
+  Tunnel:'#414d78',UG:'#724723',EG:'#387330',OG:'#965700','':'#535963'};
 const EQUIPMENT = ['Restzeitanzeiger','Abfahrtstafel','Ankunftstafel','Digital Fahrplan Abfahrt','Infokiosk',
   'Gleisvoranzeiger','Laufweganzeiger','Zuganzeiger / Zugzielanzeiger','Digitaler Wagenreihungsplan',
   'Anschlusstafel','Multimodalanzeiger'];
@@ -376,10 +384,44 @@ const areaCode = (key,num,separator = ' ') => hasArea(key) ? key + (has(num) ? s
 const allPhotos = project => [...project.positions.flatMap(position => position.photos), ...project.areaPhotos];
 const posSorted = project => [...project.positions].sort((a,b) => a.no - b.no);
 const newProject = () => ({id:uid(), revision:0, stationNo:'', station:'', visit:'', author:'', plan:null,
-  lastArea:null, nextNo:1, recycled:[], positions:[], areaPhotos:[]});
+  lastArea:null, nextNo:1, recycled:[], nextMapNo:{}, positions:[], areaPhotos:[]});
 const newPosition = project => ({no:project.recycled.shift() ?? project.nextNo++,
   area:project.lastArea?.area || '', areaNo:project.lastArea?.areaNo || '', areaExplicit:false, pin:null, fields:{}, photos:[]});
 const emptyPosition = position => !position.pin && !position.photos.length && !Object.values(position.fields).some(has);
+const mapArea = position => hasArea(position.area) ? position.area : '';
+const mapAreaLabel = area => AREAS[area]?.[1] || 'Ohne Planungsbereich';
+const validMapNo = value => Number.isSafeInteger(value) && value>0 && value<Number.MAX_SAFE_INTEGER;
+const nextMapNumber = (project,area) => project.nextMapNo?.[area] || 1;
+function assignMapNumber(project,position) {
+  if (validMapNo(position.mapNo)) return;
+  const area=mapArea(position);
+  project.nextMapNo ??= {};
+  position.mapNo=nextMapNumber(project,area);
+  project.nextMapNo[area]=position.mapNo+1;
+}
+function initializeMapNumbers(project) {
+  // Old projects and backups only have the global position number.
+  const counters=Object.fromEntries(Object.keys(MAP_COLORS)
+    .filter(area => validMapNo(project.nextMapNo?.[area])).map(area => [area,project.nextMapNo[area]]));
+  const used=new Set();
+  const positions=posSorted(project);
+  for (const pos of positions) {
+    const area=mapArea(pos), key=area+':'+pos.mapNo;
+    if (!validMapNo(pos.mapNo) || used.has(key)) {
+      delete pos.mapNo;
+      continue;
+    }
+    used.add(key);
+    counters[area]=Math.max(counters[area] || 1,pos.mapNo+1);
+  }
+  project.nextMapNo=counters;
+  for (const pos of positions) if (pos.pin) assignMapNumber(project,pos);
+}
+function mapGroups(project,active) {
+  const used=new Set(project.positions.filter(pos => pos.pin).map(mapArea));
+  if (active) used.add(mapArea(active));
+  return Object.keys(MAP_COLORS).filter(area => used.has(area));
+}
 function missing(project,position) {
   const values = position.fields;
   const result = [];
@@ -690,7 +732,6 @@ function drawSymbol(ctx,key,color,label,showLabel = true) {
       rect('#727776',x+w*.79,y+h,w*.105,height-h);
       rect('#5f6463',x+w*.10,y+height-8,w*.795,8);
     } else if (layout === 'portrait') rect('#757977',x+w*.12,y+h,w*.76,height-h);
-    else rect('#838887',-5,y+h,10,Math.min(49,w*.33));
     rect('#1c2a52',x,y,w,h);
     rect('#2436d8',x+w*.041,y+h*.085,w*.918,h*.83);
     ctx.strokeStyle = color;
@@ -794,8 +835,9 @@ function drawObject(ctx,object) {
   }
   ctx.restore();
 }
-function drawPin(ctx,x,y,no,r,active=false) {
-  ctx.fillStyle = '#e5262a';
+function drawPin(ctx,x,y,position,r,active=false) {
+  const no=position.mapNo;
+  ctx.fillStyle = MAP_COLORS[mapArea(position)];
   ctx.beginPath();
   ctx.arc(x,y,r,0,Math.PI*2);
   ctx.fill();
@@ -840,14 +882,42 @@ async function renderSketch(project) {
   const asset = await readStore('assets',project.plan.id);
   if (!asset) throw new Error('Das Original des Lageplans fehlt.');
   const image = await loadImage(asset.original);
-  const canvas = makeCanvas(image.naturalWidth,image.naturalHeight);
+  const width=image.naturalWidth, height=image.naturalHeight;
+  const canvas = makeCanvas(width,height);
   const ctx = canvas.getContext('2d');
+  initializeMapNumbers(project);
+  const fontSize=Math.max(9,Math.min(40,Math.round(width*.023)));
+  const font=`600 ${fontSize}px system-ui, sans-serif`;
+  const pad=fontSize*.7, lineHeight=fontSize*1.65;
+  ctx.font=font;
+  const legend=[];
+  let x=pad, y=height+pad;
+  for (const area of mapGroups(project)) {
+    const label=mapAreaLabel(area);
+    const itemWidth=Math.min(width-2*pad,ctx.measureText(label).width+fontSize*2.7);
+    if (x>pad && x+itemWidth>width-pad) {x=pad;y+=lineHeight;}
+    legend.push({area,label,x,y,maxWidth:Math.max(1,itemWidth-fontSize*1.4)});
+    x+=itemWidth;
+  }
+  if (legend.length) canvas.height=Math.ceil(y+lineHeight+pad);
   ctx.fillStyle = '#fff';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(image,0,0);
-  const radius = Math.max(8,Math.min(canvas.width,canvas.height)*.023);
+  const radius = Math.max(8,Math.min(width,height)*.023);
   for (const position of posSorted(project)) {
-    if (position.pin) drawPin(ctx,position.pin.x*canvas.width,position.pin.y*canvas.height,position.no,radius);
+    if (position.pin) drawPin(ctx,position.pin.x*width,position.pin.y*height,position,radius);
+  }
+  ctx.font=font;
+  ctx.textAlign='left';
+  ctx.textBaseline='middle';
+  for (const item of legend) {
+    const center=item.y+lineHeight*.5;
+    ctx.fillStyle=MAP_COLORS[item.area];
+    ctx.beginPath();
+    ctx.arc(item.x+fontSize*.45,center,fontSize*.4,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle='#1b1c19';
+    ctx.fillText(item.label,item.x+fontSize*1.25,center,item.maxWidth);
   }
   return canvasBlob(canvas);
 }
@@ -893,14 +963,14 @@ class StoredZip {
     local.setUint32(18,blob.size,true);
     local.setUint32(22,blob.size,true);
     local.setUint16(26,path.length,true);
-    this.entries.push({path,crc,size:blob.size,offset:this.size});
+    this.entries.push({path,crc,size:blob.size,offset:this.size,folder:name.endsWith('/')});
     this.parts.push(local.buffer,path,blob);
     this.size += 30+path.length+blob.size;
   }
   finish(type = 'application/zip') {
     const directory = [];
     let length = 0;
-    for (const {path,crc,size,offset} of this.entries) {
+    for (const {path,crc,size,offset,folder} of this.entries) {
       const central = new DataView(new ArrayBuffer(46));
       central.setUint32(0,0x02014b50,true);
       central.setUint16(4,20,true);
@@ -911,6 +981,7 @@ class StoredZip {
       central.setUint32(20,size,true);
       central.setUint32(24,size,true);
       central.setUint16(28,path.length,true);
+      if (folder) central.setUint32(38,0x10,true);
       central.setUint32(42,offset,true);
       directory.push(central.buffer,path);
       length += 46+path.length;
@@ -1016,7 +1087,7 @@ function photoBase(position,photo,index) {
 async function makeDropboxZip(project) {
   const zip = new StoredZip();
   const root = projectName(project)+'/';
-  const occupied = new Set();
+  const occupied = new Set(), folders = new Set();
   await zip.add(root+excelName(project),await makeWorkbook(project));
   if (project.plan) await zip.add(root+'Lageplan_'+cleanName(project.station)+'_Skizze.jpg',await renderSketch(project));
   const jobs = posSorted(project).flatMap(position => position.photos.map((photo,index) => ({position,photo,index})));
@@ -1024,6 +1095,10 @@ async function makeDropboxZip(project) {
   for (const {position,photo,index} of jobs) {
     const asset = await getAsset(photo.id);
     const folder = root+cleanName(fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo))+'/';
+    if (!folders.has(folder)) {
+      folders.add(folder);
+      await zip.add(folder,new Uint8Array());
+    }
     const base = folder+cleanName(photoBase(position,photo,index));
     let path = base, version=2;
     while (occupied.has((path+'.'+photo.ext).toLowerCase()) ||
@@ -1070,7 +1145,7 @@ async function restoreBackup(file) {
     || !Number.isSafeInteger(original.nextNo) || original.nextNo<1) throw new Error('Die Projektdaten in der Sicherung sind ungültig.');
   const usedIds = new Set(), usedNumbers = new Set(), additions = [];
   const project = {...newProject(),stationNo:original.stationNo,station:original.station,visit:original.visit,
-    author:original.author,nextNo:original.nextNo};
+    author:original.author,nextNo:original.nextNo,nextMapNo:original.nextMapNo};
   async function restoreImage(source,isPhoto) {
     if (!source || typeof source.id !== 'string' || !/^[a-f\d-]{36}$/i.test(source.id)
       || usedIds.has(source.id) || typeof source.ext !== 'string' || !/^[a-z0-9]{1,6}$/.test(source.ext))
@@ -1095,6 +1170,7 @@ async function restoreBackup(file) {
     usedNumbers.add(no);
     const pos = {no,pin:pin ? {x:pin.x,y:pin.y} : null,area:hasArea(area) ? area : '',
       areaNo:typeof areaNo === 'string' ? areaNo : '',areaExplicit:source.areaExplicit === true,fields:{},photos:[]};
+    if (validMapNo(source.mapNo)) pos.mapNo=source.mapNo;
     for (const key of new Set([...COLUMNS.map(([,key]) => key).filter(Boolean),'track'])) {
       if (Object.hasOwn(fields,key) && typeof fields[key] === 'string') pos.fields[key] = fields[key];
     }
@@ -1109,6 +1185,7 @@ async function restoreBackup(file) {
   project.recycled = [...new Set(original.recycled.filter(no => Number.isSafeInteger(no) && no>0 && no<project.nextNo && !usedNumbers.has(no)))].sort((a,b) => a-b);
   if (hasArea(original.lastArea?.area)) project.lastArea = {area:original.lastArea.area,
     areaNo:typeof original.lastArea.areaNo === 'string' ? original.lastArea.areaNo : ''};
+  initializeMapNumbers(project);
   await saveProject(project,additions);
   return project;
 }
@@ -1191,13 +1268,23 @@ function projectHtml(project) {
   <div class="view">${state.position ? positionHtml(project,state.position) :
     state.areaView ? areaPhotosHtml(project) : overviewHtml(project)}</div></section>`;
 }
+function mapKey(area,number='') {
+  return `<span class="map-key" style="--map-color:${MAP_COLORS[area]}"><i${number ? '' : ' aria-hidden="true"'}>${number}</i>${e(mapAreaLabel(area))}</span>`;
+}
+function mapLegend(project,active) {
+  return `<div class="map-legend" aria-label="Lageplan-Legende">${mapGroups(project,active).map(area => mapKey(area)).join('')}</div>`;
+}
+function currentMapKey(project,position) {
+  const area=mapArea(position);
+  return 'Lageplan-Nr. '+mapKey(area,position.mapNo || nextMapNumber(project,area));
+}
 function overviewHtml(project) {
   if (state.saved) return `<div class="section-box position-notice"><h2>Position ${state.saved} gespeichert</h2><div class="row">
     ${button('Nächste Position','new-position',{className:'primary strong',icon:'next'})}
     ${button('Position öffnen','open-position',{value:state.saved})}</div></div>`;
   return `<div class="workbench overview-workbench"><div class="stage-card"><div class="stage-title"><span>Lageplan</span>
       ${project.plan ? button('Groß anzeigen','show-plan',{icon:'fit'}) : ''}</div>
-    ${project.plan ? '<canvas class="surface read-only" id="stage" tabindex="0" aria-label="Lageplan des Bahnhofs"></canvas>'
+    ${project.plan ? '<canvas class="surface read-only" id="stage" tabindex="0" aria-label="Lageplan des Bahnhofs"></canvas>'+mapLegend(project)
       : stageBlank('map','Kein Lageplan hinterlegt','Du kannst einen Lageplan in den Projektdaten hinzufügen.')}</div>
     <section class="panel"><div class="panel-body"><h2>Begehung</h2>
       <p>${project.positions.length} ${project.positions.length===1 ? 'Position' : 'Positionen'} · ${photosText(allPhotos(project).length)}</p>
@@ -1257,13 +1344,14 @@ function positionHtml(project,position) {
   const layout = step===1 ? 'map-step' : showPhoto ? 'photo-step' : 'form-step';
   return `<nav class="steps" id="steps" aria-label="Erfassungsschritte">${stepHtml(project,position)}</nav>
     <div class="workbench position-workbench ${layout}"><section class="stage-card ${hasSurface ? '' : 'empty'}">
-      <div class="stage-title"><span>${e(stage)} · Pos. ${position.no}</span>
+      <div class="stage-title"><span>${e(stage)}${step===1 ? '' : ' · Pos. '+position.no}</span>
         ${hasSurface ? (showPhoto ? button('Foto bearbeiten','edit-photo',{icon:'pencil',value:photo.id}) :
           button('Groß anzeigen','show-plan',{icon:'fit'})) : ''}</div>
       ${hasSurface ? `<canvas class="surface ${showPhoto || step!==1 ? 'read-only' : ''}" id="stage" tabindex="0"
           aria-label="${showPhoto ? 'Vorschau des Fotos' : 'Lageplan'}"></canvas>` :
         showPhoto ? stageBlank('camera','Noch kein Foto',step===2 ? 'Nimm ein Foto von vorne auf oder wähle es aus der Galerie.' : 'Hier erscheinen weitere Fotos dieser Position.')
         : stageBlank('map','Kein Lageplan hinterlegt','Du kannst den Lageplan später in den Projektdaten ergänzen.')}
+      ${step===1 && project.plan ? mapLegend(project,position) : ''}
     </section>
     <section class="panel"><div class="panel-body">${fields}</div><div class="step-nav">
       ${button('Zurück','previous-step',{icon:'back',attributes:step===0 ? 'disabled' : ''})}
@@ -1293,7 +1381,8 @@ function areaPanel(position) {
 }
 function planPanel(project,position) {
   return `<div class="panel-intro"><h2>Nummer setzen</h2>
-    <p class="muted">${project.plan ? 'Tippe auf die Stelle im Lageplan. Ziehe die rote Nummer, um sie zu verschieben. Mit zwei Fingern kannst du zoomen.'
+    ${project.plan ? `<p class="map-current" aria-live="polite">${currentMapKey(project,position)}</p>` : ''}
+    <p class="muted">${project.plan ? 'Tippe auf die Stelle im Lageplan. Ziehe die Nummer, um sie zu verschieben. Mit zwei Fingern kannst du zoomen.'
       : 'Für dieses Projekt ist kein Lageplan hinterlegt.'}</p></div>
     ${project.plan ? `<div class="row">${button('Einpassen','stage-fit',{icon:'fit'})}${button('Vergrößern','stage-zoom',{value:1.35})}
       ${button('Verkleinern','stage-zoom',{value:.74})}</div>` : button('Lageplan hinzufügen','edit-project',{icon:'upload'})}
@@ -1449,6 +1538,8 @@ function refreshProjectList() {
 }
 function releaseEmpty(project,position) {
   if (!position || !emptyPosition(position)) return false;
+  const area=mapArea(position);
+  if (position.mapNo && nextMapNumber(project,area)===position.mapNo+1) project.nextMapNo[area]=position.mapNo;
   project.positions = project.positions.filter(pos => pos!==position);
   project.recycled.push(position.no);
   project.recycled.sort((a,b) => a-b);
@@ -1462,6 +1553,7 @@ async function leavePosition() {
   state.more = false;
 }
 async function openProject(project) {
+  initializeMapNumbers(project);
   state.project = project;
   state.position = null;
   state.step = 0;
@@ -1503,10 +1595,15 @@ function updateLastArea(position) {
   if (hasArea(position.area)) state.project.lastArea = {area:position.area,areaNo:position.areaNo.trim()};
 }
 function setArea(key) {
-  if (state.position.area !== key) state.position.areaNo = '';
-  state.position.area = key;
-  updateLastArea(state.position);
-  persist(state.project);
+  const {project,position}=state;
+  if (position.area!==key) {
+    position.areaNo='';
+    position.area=key;
+    delete position.mapNo;
+    if (position.pin) assignMapNumber(project,position);
+  }
+  updateLastArea(position);
+  persist(project);
   render({preserve:true});
 }
 function enterStep(step,autoCamera = false) {
@@ -1581,11 +1678,10 @@ function segmentDistance([x,y],[ax,ay],[bx,by]) {
 }
 function objectBounds(object) {
   if (object.type==='symbol') {
-    const [w,h,layout] = SYMBOLS[object.symbol];
+    const [w,h] = SYMBOLS[object.symbol];
     const labelWidth = object.text.length*10+17;
     const half = Math.max(w,labelWidth)*.34;
-    const foot = ['list','split','wide'].includes(layout) ? Math.min(49,w*.33) : 0;
-    return [-half,(-h/2-31)*.68,half,(h/2+foot)*.68];
+    return [-half,(-h/2-31)*.68,half,h*.34];
   }
   if (object.type==='text') {
     const half = Math.min(435,Math.max(14,object.text.length*7.7));
@@ -1603,6 +1699,10 @@ function objectBounds(object) {
   }
   return [left-5,top-5,right+5,bottom+5];
 }
+function objectCorners(object) {
+  const [left,top,right,bottom]=objectBounds(object);
+  return [[left,top],[right,top],[right,bottom],[left,bottom]];
+}
 function hitObject(object,point,tolerance) {
   const local = localPoint(object,point), [x,y] = local, pad = tolerance/object.scale;
   const [left,top,right,bottom] = objectBounds(object);
@@ -1618,11 +1718,13 @@ function makeObject(editor,type,point) {
   return {type,x:point.x,y:point.y,color:editor.color,text:'',scale:1,rotation:0};
 }
 function writePin(project,position,value) {
+  if (value) assignMapNumber(project,position);
   position.pin = value;
   persist(project);
   refreshStatus();
   const remove = $('[data-act="remove-pin"]');
   if (remove) remove.disabled = !value;
+  for (const key of document.querySelectorAll('.map-current')) key.innerHTML=currentMapKey(project,position);
   modalSurface?.redraw();
   gestureSurface?.redraw();
 }
@@ -1643,6 +1745,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
   const inside = point => point.x>=0 && point.x<=cellWidth && point.y>=0 && point.y<=cellHeight;
   const normalized = point => ({x:clamp(point.x/cellWidth,0,1),y:clamp(point.y/cellHeight,0,1)});
   const radius = () => Math.max(12,Math.min(19,width*.026));
+  const hasResizeHandles = object => object?.type==='symbol' && ['select','symbol'].includes(editor.tool);
   function redraw() {
     if (!alive || !image || !width || !height) return;
     ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
@@ -1667,13 +1770,12 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       const positions = posSorted(project).sort((a,b) => Number(a===position)-Number(b===position));
       for (const pos of positions) {
         const pin = pos===position ? temporaryPin || pos.pin : pos.pin;
-        if (pin) drawPin(ctx,tx+pin.x*cellWidth*scale,ty+pin.y*cellHeight*scale,pos.no,radius(),pos===position);
+        if (pin) drawPin(ctx,tx+pin.x*cellWidth*scale,ty+pin.y*cellHeight*scale,pos,radius(),pos===position);
       }
     }
     const selected = editor && editor.photo.objects[editor.selected];
     if (selected && !manipulation?.erased?.has(selected)) {
-      const [l,t,r,b] = objectBounds(selected);
-      const outline = [[l,t],[r,t],[r,b],[l,b]].map(point => toScreen(worldPoint(selected,point)));
+      const outline = objectCorners(selected).map(point => toScreen(worldPoint(selected,point)));
       ctx.beginPath();
       outline.forEach(({x,y},index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
       ctx.closePath();
@@ -1685,6 +1787,15 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.setLineDash([]);
+      if (hasResizeHandles(selected)) {
+        ctx.fillStyle='#ffd400';
+        ctx.strokeStyle='#1b1c19';
+        ctx.lineWidth=2;
+        for (const {x,y} of outline) {
+          ctx.fillRect(x-6,y-6,12,12);
+          ctx.strokeRect(x-6,y-6,12,12);
+        }
+      }
       if (['arrow','distance'].includes(selected.type)) for (const endpoint of selected.points) {
         const {x,y} = toScreen(worldPoint(selected,endpoint));
         ctx.beginPath();
@@ -1822,12 +1933,26 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     }
     const start = toImage(point);
     const motion = {id:event.pointerId,point,start,tx,ty,mode:'pan',moved:false};
+    const selected=editor?.photo.objects[editor.selected];
+    const corners=hasResizeHandles(selected) ? objectCorners(selected).map(corner => worldPoint(selected,corner)) : [];
+    const corner=corners.findIndex(candidate => {
+      const hit=toScreen(candidate);
+      return Math.hypot(hit.x-point.x,hit.y-point.y)<=(event.pointerType==='touch' ? 18 : 13);
+    });
     if (project && editable && position && event.button===0) {
       const active = position.pin && toScreen({x:position.pin.x*cellWidth,y:position.pin.y*cellHeight});
       if (active && Math.hypot(active.x-point.x,active.y-point.y)<radius()+7) {
         motion.mode='pin';
         motion.offset={x:start.x-position.pin.x*cellWidth,y:start.y-position.pin.y*cellHeight};
       } else if (inside(start)) motion.mode='map-tap';
+    } else if (corner>=0 && event.button===0) {
+      const anchor=corners[(corner+2)%4], handle=corners[corner];
+      motion.mode='resize';
+      motion.index=editor.selected;
+      motion.snapshot=structuredClone(editor.photo.objects);
+      motion.anchor=anchor;
+      motion.axis={x:handle.x-anchor.x,y:handle.y-anchor.y};
+      motion.offset={x:start.x-handle.x,y:start.y-handle.y};
     } else if (editor && (event.button===0 || penErase) && !(penSeen && event.pointerType==='touch')) {
       if (editor.tool==='select') {
         const objects=editor.photo.objects;
@@ -1894,6 +2019,16 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     } else if (motion.mode==='endpoint' && motion.moved) {
       const object=editor.photo.objects[motion.index];
       object.points[motion.endpoint]=localPoint(object,current);
+    } else if (motion.mode==='resize' && motion.moved) {
+      const object=editor.photo.objects[motion.index], original=motion.snapshot[motion.index];
+      const {anchor,axis,offset}=motion;
+      // Uniform scaling along the original diagonal keeps the opposite corner fixed.
+      const projected=((current.x-offset.x-anchor.x)*axis.x+(current.y-offset.y-anchor.y)*axis.y)
+        /(axis.x*axis.x+axis.y*axis.y);
+      object.scale=clamp(original.scale*projected,.08,10);
+      const factor=object.scale/original.scale;
+      object.x=anchor.x+(original.x-anchor.x)*factor;
+      object.y=anchor.y+(original.y-anchor.y)*factor;
     } else if (motion.erased) {
       sweepFreehand(motion,event,current);
     } else if (draft) {
@@ -1919,7 +2054,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     if (!cancelled) {
       if (motion.mode==='pin' && motion.moved && temporaryPin) writePin(project,position,temporaryPin);
       if (motion.mode==='map-tap' && !motion.moved) writePin(project,position,normalized(motion.start));
-      if ((motion.mode==='endpoint' || motion.mode==='object') && motion.moved) commitObjects(editor,motion.snapshot);
+      if (['endpoint','object','resize'].includes(motion.mode) && motion.moved) commitObjects(editor,motion.snapshot);
       if (motion.mode==='symbol' && !motion.moved) insertSymbol(editor,editor.symbol,motion.start);
       if (motion.mode==='text' && !motion.moved) editObjectDialog(editor,makeObject(editor,'text',motion.start),false);
       if (motion.erased && (draft || motion.erased.size)) {
@@ -1962,8 +2097,12 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     if (event.key==='-') {event.preventDefault();zoomBy(.77);}
   });
   function dropSymbol(key,event) {
-    const point=toImage(screen(event));
-    if (editor && image && inside(point) && Object.hasOwn(SYMBOLS,key)) insertSymbol(editor,key,point);
+    if (!editor || !image || !Object.hasOwn(SYMBOLS,key)) return;
+    const screenPoint=screen(event), point=toImage(screenPoint);
+    if (screenPoint.x<0 || screenPoint.x>width || screenPoint.y<0 || screenPoint.y>height || !inside(point)) return;
+    editor.symbol=key;
+    editor.tool='select';
+    insertSymbol(editor,key,point);
   }
   canvas.addEventListener('dragover',event => {if (editor) event.preventDefault();});
   canvas.addEventListener('drop',event => {
@@ -1996,7 +2135,7 @@ function editorHtml(editor) {
       <details class="editor-options"><summary>Farbe und Markierung</summary>
         <div class="section-box editor-actions" id="editor-actions">${editorActions(editor)}</div>
       </details>
-      <div class="editor-symbols"><h3>Symbole</h3><div class="symbols" id="symbols" aria-label="ZIM- und Zubehörsymbole">${Object.keys(SYMBOLS).map(key =>
+      <div class="editor-symbols"><div class="row"><h3>Symbole</h3><small>Ins Foto ziehen</small></div><div class="symbols" id="symbols" aria-label="ZIM- und Zubehörsymbole">${Object.keys(SYMBOLS).map(key =>
         `<button type="button" draggable="true" data-act="symbol-choice" data-value="${e(key)}"
           aria-pressed="${editor.symbol===key}" aria-label="${e(key)}"><canvas width="152" height="108" data-symbol-preview="${e(key)}"></canvas><span>${e(key)}</span></button>`).join('')}</div></div>
     </div>
@@ -2069,51 +2208,56 @@ function drawSymbolTiles() {
     drawSymbol(ctx,canvas.dataset.symbolPreview,'#e5262a','',false);
   }
   const palette=$('#symbols');
-  let drag=null;
+  let drag=null, suppressClick=false;
   palette.addEventListener('dragstart',event => {
     const tile=event.target.closest('[data-act="symbol-choice"]');
     if (!tile) return;
-    state.editor.symbol=tile.dataset.value;
-    state.editor.tool='symbol';
-    syncEditor();
+    if (drag) {event.preventDefault();return;}
     event.dataTransfer.setData('text/plain',tile.dataset.value);
     event.dataTransfer.effectAllowed='copy';
   });
   palette.addEventListener('pointerdown',event => {
+    suppressClick=false;
     const tile=event.target.closest('[data-act="symbol-choice"]');
-    if (!tile || event.pointerType==='mouse') return;
-    drag={id:event.pointerId,key:tile.dataset.value,y:event.clientY,ghost:null};
+    if (!tile || drag || event.pointerType==='mouse' || event.button!==0) return;
+    drag={id:event.pointerId,tile,key:tile.dataset.value,y:event.clientY,ghost:null};
+    tile.draggable=false;
     tile.setPointerCapture(event.pointerId);
   });
   palette.addEventListener('pointermove',event => {
     if (!drag || drag.id!==event.pointerId) return;
     if (!drag.ghost && Math.abs(event.clientY-drag.y)>10) {
-      drag.ghost=document.createElement('span');
-      drag.ghost.className='toast';
-      drag.ghost.textContent=drag.key;
-      Object.assign(drag.ghost.style,{pointerEvents:'none',bottom:'auto',zIndex:'25'});
+      const source=drag.tile.querySelector('canvas');
+      drag.ghost=makeCanvas(source.width,source.height);
+      drag.ghost.className='symbol-ghost';
+      drag.ghost.getContext('2d').drawImage(source,0,0);
       document.body.append(drag.ghost);
     }
     if (drag.ghost) {
       drag.ghost.style.left=event.clientX+'px';
-      drag.ghost.style.top=(event.clientY-45)+'px';
+      drag.ghost.style.top=event.clientY+'px';
     }
   });
   function finishDrag(event) {
     if (!drag || drag.id!==event.pointerId) return;
+    drag.tile.draggable=true;
     if (drag.ghost) {
+      suppressClick=true;
       drag.ghost.remove();
       if (event.type==='pointerup') {
-        state.editor.symbol=drag.key;
-        state.editor.tool='symbol';
         gestureSurface?.dropSymbol(drag.key,event);
-        syncEditor();
       }
     }
     drag=null;
   }
   palette.addEventListener('pointerup',finishDrag);
   palette.addEventListener('pointercancel',finishDrag);
+  palette.addEventListener('lostpointercapture',finishDrag);
+  palette.addEventListener('click',event => {
+    if (!suppressClick) return;
+    suppressClick=false;
+    event.stopPropagation();
+  },true);
 }
 /* Dialogs use browser focus management without native alert, prompt or confirm. */
 let modalSurface=null;
@@ -2140,11 +2284,12 @@ function showPlan() {
       <div class="dialog-actions">${button('Lageplan hinzufügen','edit-project',{icon:'upload',className:'primary'})}</div>`);
     return;
   }
-  openDialog('Lageplan · '+project.station,`<div class="stage-card"><canvas id="modal-plan" class="surface" tabindex="0" aria-label="Lageplan mit Positionsnummern"></canvas></div>
+  openDialog('Lageplan · '+project.station,`<div class="stage-card"><canvas id="modal-plan" class="surface" tabindex="0" aria-label="Lageplan mit Bereichsnummern"></canvas>
+    ${mapLegend(project,active)}</div>
     <div class="dialog-tools">${button('Einpassen','modal-fit',{icon:'fit'})}
       ${button('Zoom +','modal-zoom',{value:1.35})}${button('Zoom −','modal-zoom',{value:.74})}
       ${button('Skizze speichern','save-sketch',{icon:'download'})}</div>
-    ${active ? '<small>Tippen setzt die Nummer. Ziehen verschiebt sie.</small>' : ''}`,true);
+    ${active ? `<small class="map-current">${currentMapKey(project,active)}</small><small>Tippen setzt die Nummer. Ziehen verschiebt sie.</small>` : ''}`,true);
   modalSurface=createSurface($('#modal-plan'),{project,position:active,editable:Boolean(active)});
 }
 function projectDialog(project) {
