@@ -251,15 +251,18 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .editor-heading>div:first-child{min-width:0;flex:1 1 190px;flex-wrap:nowrap}
 .editor-heading>div:first-child>div{min-width:0;overflow-wrap:anywhere}
 .editor-layout{
-  display:grid;grid-template-columns:112px minmax(0,1fr) minmax(200px,255px);
-  grid-template-areas:"tools image options" "symbols symbols symbols";gap:8px;align-items:start
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,255px);
+  grid-template-areas:"image options" "tools tools" "symbols symbols";gap:8px;align-items:start
 }
 .editor-layout .stage-card{grid-area:image}
 .tools{
   grid-area:tools;display:grid;gap:5px;padding:5px;background:var(--white);border:1px solid var(--line);border-radius:14px
 }
-.tools button{justify-content:flex-start;font-size:.84rem;padding:7px}
-.tools svg{width:17px}
+.tools{grid-template-columns:repeat(9,minmax(0,1fr)) minmax(0,1.45fr);min-width:0;gap:4px;padding:4px}
+.tools button{min-width:0;min-height:50px;justify-content:center;flex-direction:column;gap:3px;font-size:clamp(.65rem,1.6vw,.8rem);padding:4px 1px;white-space:nowrap;overflow-wrap:normal}
+.tools button.tool-undo{background:var(--control);border-color:var(--blue-edge)}
+.tools button[aria-expanded=true]{background:var(--blue-soft);border-color:var(--blue-edge);color:var(--blue-dark)}
+.tools svg{width:19px;height:19px}
 .colors{display:flex;flex-wrap:wrap;gap:5px}
 .colors button{width:46px;padding:0}
 .paint-color{height:20px;width:20px;border-radius:50%;border:1px solid #6f7885}
@@ -344,11 +347,9 @@ tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
     padding-bottom:max(8px,env(safe-area-inset-bottom,0px))
   }
   .editor-heading h2{font-size:clamp(1.05rem,3.6vw,1.4rem)}
-  .editor-layout{min-height:0;grid-template-columns:minmax(0,1fr);grid-template-areas:"image" "tools" "options" "symbols";grid-template-rows:minmax(225px,1fr) auto auto auto;gap:5px}
+  .editor-layout{min-height:0;grid-template-columns:minmax(0,1fr);grid-template-areas:"image" "tools" "symbols" "options";grid-template-rows:minmax(225px,1fr) auto auto auto;gap:5px}
   .editor-layout .stage-card{align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
   .editor-layout .surface{height:100%;min-height:0}
-  .tools{display:flex;overflow-x:auto;padding:4px;scrollbar-width:thin}
-  .tools button{min-width:64px;min-height:50px;flex:none;justify-content:center;flex-direction:column;gap:2px;font-size:.74rem;white-space:nowrap}
   .editor-options>summary{padding:6px 10px;align-content:center}
   .editor-options[open] .editor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px}
   .editor-options .editor-actions h3{font-size:.86rem}
@@ -356,6 +357,10 @@ tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
   .dialog.wide .surface{height:clamp(220px,calc(100dvh - 246px),920px)}
   body:has(.step-nav) .toast{bottom:var(--bottom-bar)}
   .table-scroll{max-height:calc(100dvh - 310px);min-height:150px}
+}
+@media(max-width:620px){
+  .tools{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.35fr)}
+  .tools button{font-size:.72rem}
 }
 @media(max-width:520px){
   .header-status{font-size:.7rem;padding-inline:7px;white-space:normal}
@@ -435,7 +440,7 @@ const MEASURES = ['a','b','c'];
 const LABELS = {area:'Planungsbereich', areaNo:'Bahnsteig-Nummer', pin:'Nummer auf dem Lageplan', photo:'Mindestens ein Foto',
   track:'Gleis', equipment:'Equipment', model:'Anzeiger neu', mount:'Befestigungstyp', a:'[a] Abstand Bahnsteigkante – Blindenstreifen',
   b:'[b] Breite Blindenstreifen', c:'[c] Abstand Blindenstreifen – Mast', height:'Durchgangshöhe', zhs:'ZHS vorhanden / zu planen',
-  clock:'Uhr vorhanden'};
+  clock:'Uhr vorhanden', gps:'GPS-Standort erfassen'};
 const SOLID_COLORS = [['Rot','#e5262a'],['Gelb','#ffd400'],['Blau','#326cff'],['Weiß','#ffffff'],['Schwarz','#161716']];
 const COLUMNS = [
   ['Lfd. Nummer','positionNo','digits'], ['Equipment','equipment'], ['Name','name'], ['Standort','location'], ['EQ.Nr.'],
@@ -456,6 +461,7 @@ const ICONS = {
   map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
   camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3"/>',
   image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',
+  mast:'<path d="M11 3h3v18h-3zM4 5h16v3H4z"/>',
   grid:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>',
   location:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',
   trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"/>',
@@ -583,6 +589,7 @@ function missing(project,position) {
     if (key === 'height' ? !measure(values[key]) : !has(values[key])) result.push([key,FRONT_STEP]);
   }
   if (position.area === 'Bstg') for (const key of MEASURES) if (!measure(values[key])) result.push([key,FRONT_STEP]);
+  if (!validGps(position.gps)) result.push(['gps',FRONT_STEP]);
   return result;
 }
 function rowValues(position) {
@@ -1559,8 +1566,9 @@ let cameraTarget = null;
 let formBusy = false;
 let gestureSurface = null;
 const toolsList = [['select','Auswahl','select'],['free','Freihand','pencil'],['erase','Radierer','eraser'],
-  ['undo','Rückgängig','undo'],['arrow','Pfeil','arrow'],['distance','Abstand','distance'],
-  ['text','Text','text'],['symbol','Symbol','monitor']];
+  ['arrow','Pfeil','arrow'],['distance','Abstand','distance'],['text','Text','text']];
+const SYMBOL_GROUPS = {zim:{label:'ZIM',icon:'monitor'},mast:{label:'Mast',icon:'mast'},other:{label:'Sonstiges',icon:'grid'}};
+const symbolGroup = key => isZimSymbol(key)?'zim':['Mast','Querbalken'].includes(key)?'mast':'other';
 function showDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
@@ -1884,8 +1892,8 @@ function positionDetails(position) {
 }
 function gpsPanelContent(position) {
   const gps=validGps(position.gps)?position.gps:null;
-  return `<div><h2>GPS-Standort</h2><p class="muted">Direkt am geplanten ZIM-Standort erfassen.</p></div>
-    ${gps ? `<p class="gps-saved">${icon('check')} GPS erfasst · ${e(gpsAccuracy(gps))}</p><small>${e(gpsText(gps))}</small>` : '<p class="muted">Noch kein Standort erfasst</p>'}
+  return `<div><h2>GPS-Standort ${gps?'':'<i class="dot" title="Pflichtangabe fehlt"></i>'}</h2><p class="muted">Direkt am geplanten ZIM-Standort auf den Button tippen. GPS wird während der Erfassung vorbereitet.</p></div>
+    ${gps ? `<p class="gps-saved">${icon('check')} GPS erfasst · ${e(gpsAccuracy(gps))}</p><small>${e(gpsText(gps))}</small>` : '<p class="muted">Pflichtangabe fehlt: Noch kein Standort erfasst</p>'}
     ${button(gps?'GPS-Standort neu erfassen':'GPS-Standort erfassen','capture-gps',{icon:'location',className:'primary strong'})}`;
 }
 function gpsPanel(position) {
@@ -2028,6 +2036,7 @@ function render({preserve = false} = {}) {
     gestureSurface = createSurface(stage,photo ? {photo} : {project:state.project,
       position:state.position,editable:state.step===1 && Boolean(state.position)});
   }
+  syncGpsTracker();
 }
 function refreshProjectList() {
   return writeQueue.then(async () => {
@@ -2043,6 +2052,8 @@ function releaseEmpty(project,position) {
   return true;
 }
 async function leavePosition() {
+  stopGps();
+  stopGpsTracker();
   const project = state.project;
   if (project && releaseEmpty(project,state.position)) await saveProject(project);
   state.position = null;
@@ -2051,6 +2062,8 @@ async function leavePosition() {
   state.more = false;
 }
 async function openProject(project) {
+  stopGps();
+  stopGpsTracker();
   let changed=normalizePositionNumbers(project);
   if (initializeMapNumbers(project)) changed=true;
   state.project = project;
@@ -2571,11 +2584,12 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     const motion = {id:event.pointerId,point,start,tx,ty,mode:editor?'idle':'pan',moved:false,previousSelection:editor?.selected};
     const touchAfterPen=penSeen && event.pointerType==='touch';
     const selected=editor?.photo.objects[editor.selected];
-    const canGrip=editor && !penErase && (event.pointerType==='touch' || ['select','symbol'].includes(editor.tool));
+    const directPointer=['touch','pen'].includes(event.pointerType);
+    const canGrip=editor && !penErase && (directPointer || ['select','symbol'].includes(editor.tool));
     const mastHandle=canGrip && hasResizeHandles(selected) && isMastPart(selected) ? mastHandles(selected)
       .find(handle=>Math.hypot(handle.point.x-point.x,handle.point.y-point.y)<=(handle.axis==='move'?22:19)) : null;
     const corners=canGrip && hasResizeHandles(selected) && !isMastPart(selected) ? objectCorners(selected).map(corner => worldPoint(selected,corner)) : [];
-    let corner=-1, nearest=event.pointerType==='touch' ? 18 : 13;
+    let corner=-1, nearest=directPointer ? 18 : 13;
     // Keep the center draggable even when a symbol has been scaled down.
     if (corners.length) nearest=Math.min(nearest,Math.hypot(corners[0].x-corners[2].x,corners[0].y-corners[2].y)*scale/3);
     corners.forEach((candidate,index) => {
@@ -2583,7 +2597,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       const distance=Math.hypot(hit.x-point.x,hit.y-point.y);
       if (distance<nearest) {nearest=distance;corner=index;}
     });
-    const touchSymbol=editor && event.pointerType==='touch' && editor.tool!=='erase' && inside(start)
+    const directSymbol=editor && directPointer && !penErase && editor.tool!=='erase' && inside(start)
       ? topAnnotationIndex(editor.photo.objects,object => object.type==='symbol' && hitObject(object,start,8/scale)) : -1;
     if (project && editable && position && event.button===0) {
       const active = position.pin && toScreen({x:position.pin.x*cellWidth,y:position.pin.y*cellHeight});
@@ -2610,13 +2624,13 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       motion.anchor=anchor;
       motion.axis={x:handle.x-anchor.x,y:handle.y-anchor.y};
       motion.offset={x:start.x-handle.x,y:start.y-handle.y};
-    } else if (touchSymbol>=0 && event.button===0) {
-      startObjectMove(motion,touchSymbol);
-    } else if (editor && event.pointerType==='touch' && selected?.type==='symbol' && editor.tool!=='erase') {
+    } else if (directSymbol>=0 && event.button===0) {
+      startObjectMove(motion,directSymbol);
+    } else if (editor && directPointer && !penErase && selected?.type==='symbol' && editor.tool!=='erase') {
       // The first deliberate tap outside the selected symbol clears it.
       // Delay until pointerup so the first finger of a pinch cannot deselect it.
       motion.mode='deselect';
-    } else if (editor && (event.button===0 || penErase) && (!touchAfterPen || ['erase','select'].includes(editor.tool))) {
+    } else if (editor && (event.button===0 || penErase) && (!touchAfterPen || ['erase','select','symbol'].includes(editor.tool))) {
       if (editor.tool==='select') {
         const objects=editor.photo.objects;
         const selected=objects[editor.selected];
@@ -2817,12 +2831,12 @@ function editorHtml(editor) {
       <section class="stage-card"><canvas id="stage" class="surface" tabindex="0" aria-label="Foto mit bearbeitbaren Markierungen"></canvas>
         <details class="photo-meta"><summary>Fotoinfos</summary><p>${e(photoInfo(project,position,photo))}</p></details></section>
       <nav class="tools" id="editor-tools" aria-label="Zeichenwerkzeuge">${editorTools(editor)}</nav>
+      <div class="editor-symbols" id="symbol-panel" ${editor.symbolGroup?'':'hidden'}><div class="row"><h3 id="symbol-heading">${e(SYMBOL_GROUPS[editor.symbolGroup]?.label || 'Symbole')}</h3><small>Ins Foto ziehen</small></div><div class="symbols" id="symbols" aria-labelledby="symbol-heading">${Object.keys(SYMBOLS).map(key =>
+        `<button type="button" draggable="true" data-act="symbol-choice" data-value="${e(key)}" ${editor.symbolGroup===symbolGroup(key)?'':'hidden'}
+          aria-pressed="${editor.tool==='symbol' && editor.symbol===key}" aria-label="${e(key)}"><canvas width="152" height="108" data-symbol-preview="${e(key)}"></canvas><span>${e(key)}</span></button>`).join('')}</div></div>
       <details class="editor-options"><summary>Farbe und Markierung</summary>
         <div class="section-box editor-actions" id="editor-actions">${editorActions(editor)}</div>
       </details>
-      <div class="editor-symbols"><div class="row"><h3>Symbole</h3><small>Ins Foto ziehen</small></div><div class="symbols" id="symbols" aria-label="ZIM- und Zubehörsymbole">${Object.keys(SYMBOLS).map(key =>
-        `<button type="button" draggable="true" data-act="symbol-choice" data-value="${e(key)}"
-          aria-pressed="${editor.symbol===key}" aria-label="${e(key)}"><canvas width="152" height="108" data-symbol-preview="${e(key)}"></canvas><span>${e(key)}</span></button>`).join('')}</div></div>
     </div>
   </section>${combined ? `<section class="project combined-details">
     ${positionDetails(position)}
@@ -2832,9 +2846,10 @@ function editorHtml(editor) {
   </section>` : ''}`;
 }
 function editorTools(editor) {
-  return toolsList.map(([key,label,glyph]) => key==='undo'
-    ? button(label,'undo',{icon:glyph,attributes:editor.history.length?'':'disabled'})
-    : button(label,'tool',{value:key,icon:glyph,attributes:`aria-pressed="${editor.tool===key}"`})).join('');
+  return toolsList.map(([key,label,glyph]) => button(label,'tool',{value:key,icon:glyph,attributes:`aria-pressed="${editor.tool===key}"`})).join('')
+    +Object.entries(SYMBOL_GROUPS).map(([key,{label,icon}])=>button(label,'symbol-group',{value:key,icon,
+      attributes:`aria-controls="symbol-panel" aria-expanded="${editor.symbolGroup===key}"`})).join('')
+    +button('Rückgängig','undo',{icon:'undo',className:'tool-undo',attributes:editor.history.length?'':'disabled'});
 }
 function editorActions(editor) {
   const selected=editor.photo.objects[editor.selected];
@@ -2853,14 +2868,22 @@ function syncEditor() {
   if (!editor || state.page!=='editor') return;
   $('#editor-tools').innerHTML=editorTools(editor);
   $('#editor-actions').innerHTML=editorActions(editor);
-  for (const option of document.querySelectorAll('[data-act="symbol-choice"]')) option.setAttribute('aria-pressed',String(option.dataset.value===editor.symbol));
+  const panel=$('#symbol-panel');
+  if (panel) {
+    panel.hidden=!editor.symbolGroup;
+    $('#symbol-heading').textContent=SYMBOL_GROUPS[editor.symbolGroup]?.label || 'Symbole';
+    for (const option of document.querySelectorAll('[data-act="symbol-choice"]')) {
+      option.hidden=editor.symbolGroup!==symbolGroup(option.dataset.value);
+      option.setAttribute('aria-pressed',String(editor.tool==='symbol' && option.dataset.value===editor.symbol));
+    }
+  }
   gestureSurface?.redraw();
 }
 function openEditor(id,tool='select') {
   const info=findPhoto(state.project,id);
   if (!info) return;
   state.editor={...info,project:state.project,selected:-1,history:[],color:SOLID_COLORS[0][1],
-    tool,symbol:modelSymbol(info.position?.fields.model)};
+    tool,symbol:modelSymbol(info.position?.fields.model),symbolGroup:null};
   state.page='editor';
   window.scrollTo(0,0);
   render();
@@ -2953,76 +2976,129 @@ function drawSymbolTiles() {
 let modalSurface=null;
 let sharedFile=null;
 let gpsSession=null;
+let gpsTracker=null;
+const GPS_OPTIONS={enableHighAccuracy:true,maximumAge:0,timeout:20000};
+// Warm up the location provider only while the current position is being
+// documented in the foreground. Pre-capture fixes are never retained.
 function stopGps(session=gpsSession) {
-  if (!session) return;
   if (gpsSession===session) gpsSession=null;
-  if (session.watch!==null) navigator.geolocation?.clearWatch(session.watch);
-  session.watch=null;
+}
+function stopGpsTracker() {
+  const tracker=gpsTracker;
+  gpsTracker=null;
+  if (tracker?.watch!=null) tracker.provider.clearWatch(tracker.watch);
+}
+function syncGpsTracker() {
+  const {project,position,positionView,page}=state;
+  const capturing=gpsSession?.position===position && gpsSession?.project===project;
+  const active=project && position && positionView!=='summary' && ['project','editor'].includes(page) && !document.hidden;
+  if (!active || (!capturing && validGps(position.gps))) {stopGpsTracker();return;}
+  ensureGpsTracker();
+}
+function ensureGpsTracker() {
+  const {project,position}=state;
+  if (!position || document.hidden || typeof navigator==='undefined' || !navigator.geolocation) return null;
+  if (gpsTracker?.project===project && gpsTracker?.position===position) return gpsTracker;
+  stopGpsTracker();
+  const tracker={project,position,provider:navigator.geolocation,watch:null};
+  gpsTracker=tracker;
+  try {
+    tracker.watch=tracker.provider.watchPosition(result=>{
+      if (gpsTracker!==tracker) return;
+      const session=gpsSession;
+      if (session?.project===tracker.project && session.position===tracker.position) receiveGps(session,result);
+    },error=>{
+      if (gpsTracker!==tracker) return;
+      const session=gpsSession;
+      if (session?.project===tracker.project && session.position===tracker.position) gpsError(session,error);
+    },GPS_OPTIONS);
+  } catch (error) {
+    stopGpsTracker();
+    return null;
+  }
+  return tracker;
 }
 function gpsQuality(gps) {
   return gps.accuracy<=3 ? ['good','Gute gemeldete Genauigkeit'] : gps.accuracy<=8 ? ['fair','Mittlere gemeldete Genauigkeit'] : ['poor','Geringe gemeldete Genauigkeit'];
 }
 function paintGps(session,message='') {
   if (gpsSession!==session || !dialog.open || !$('#gps-reading')) return;
-  const reading=$('#gps-reading'), accept=$('#accept-gps'), best=session.best;
-  if (best) {
-    const [style,label]=gpsQuality(best);
+  const reading=$('#gps-reading'), measurement=session.measurement;
+  if (measurement) {
+    const [style,label]=gpsQuality(measurement);
     reading.className='gps-quality '+style;
-    reading.innerHTML=`<strong>${e(gpsAccuracy(best))}</strong><span>${e(label)}</span><small>${e(gpsText(best))}</small>`;
+    reading.innerHTML=`<strong>${e(gpsAccuracy(measurement))}</strong><span>${e(label)}</span><small>${e(gpsText(measurement))}</small>`;
   } else {
     reading.className='gps-quality';
-    reading.textContent='GPS-Signal wird gesucht …';
+    reading.textContent='Aktuelle GPS-Messung wird gesucht …';
   }
-  $('#gps-message').textContent=message || (best?'Beste bisher gemeldete Messung. Bleibe am Standort stehen oder übernimm sie.':'Bitte bleibe am Standort stehen.');
-  accept.disabled=!best || session.saving;
+  $('#gps-message').textContent=message || 'Die nächste aktuelle Messung wird automatisch gespeichert.';
+}
+function gpsError(session,error) {
+  if (gpsSession!==session || session.saving || session.failed) return;
+  const message=error.code===1?'Standortzugriff verweigert. Erlaube der App den genauen Standort und versuche es erneut.':
+    error.code===3?'Noch kein GPS-Signal. Du kannst weiter warten oder abbrechen.':'Standort derzeit nicht verfügbar. Überprüfe die Standortdienste.';
+  paintGps(session,message);
+}
+function receiveGps(session,result) {
+  if (gpsSession!==session || session.saving || session.failed || document.hidden || state.position!==session.position || state.project!==session.project) return;
+  const gps={lat:result.coords.latitude,lon:result.coords.longitude,accuracy:result.coords.accuracy,timestamp:result.timestamp};
+  // The provider may return a cached or delayed fix despite a zero maximumAge.
+  // Reject pre-button timestamps, regardless of how accurate they look.
+  if (!validGps(gps) || gps.timestamp<session.requestedAt) return;
+  void acceptGps(session,gps).catch(report);
 }
 function openGpsDialog() {
   const {project,position}=state;
   if (!position || state.step!==FRONT_STEP || formBusy) return;
-  openDialog('GPS-Standort erfassen',`<p>Stelle dich direkt an die geplante ZIM-Position und bleibe kurz stehen.</p>
-    <div id="gps-reading" class="gps-quality" aria-live="polite">GPS-Signal wird gesucht …</div>
-    <p id="gps-message" class="muted gps-dialog-status" role="status">Bitte bleibe am Standort stehen.</p>
-    <div class="dialog-actions">${button('Abbrechen','close-dialog')}
-      ${button('Standort übernehmen','accept-gps',{className:'primary strong',icon:'check',attributes:'id="accept-gps" disabled'})}</div>`);
-  const session={project,position,watch:null,best:null,saving:false};
+  const requestedAt=Date.now();
+  openDialog('GPS-Standort erfassen',`<p>Bleibe direkt am geplanten ZIM-Standort stehen, bis der Standort gespeichert ist.</p>
+    <div id="gps-reading" class="gps-quality" aria-live="polite">Aktuelle GPS-Messung wird gesucht …</div>
+    <p id="gps-message" class="muted gps-dialog-status" role="status">Die nächste aktuelle Messung wird automatisch gespeichert.</p>
+    <div class="dialog-actions">${button('Abbrechen','close-dialog')}</div>`);
+  const session={project,position,requestedAt,measurement:null,saving:false,failed:false};
   gpsSession=session;
-  if (!navigator.geolocation) {paintGps(session,'GPS-Standortabfrage ist auf diesem Gerät nicht verfügbar.');return;}
-  try {
-    session.watch=navigator.geolocation.watchPosition(result=>{
-      if (gpsSession!==session || session.saving) return;
-      const gps={lat:result.coords.latitude,lon:result.coords.longitude,accuracy:result.coords.accuracy,timestamp:result.timestamp};
-      if (!validGps(gps)) return;
-      if (!session.best || gps.accuracy<=session.best.accuracy) session.best=gps;
-      paintGps(session);
-    },error=>{
-      if (gpsSession!==session || session.saving) return;
-      const message=error.code===1?'Standortzugriff verweigert. Erlaube der App den genauen Standort und versuche es erneut.':
-        error.code===3?'Noch kein GPS-Signal. Warte weiter oder versuche es im Freien erneut.':'Standort derzeit nicht verfügbar. Überprüfe die Standortdienste.';
-      paintGps(session,message);
-    },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
-  } catch (error) {paintGps(session,'GPS konnte nicht gestartet werden. Überprüfe die Standortberechtigung.');}
+  const provider=navigator.geolocation;
+  if (!provider) {paintGps(session,'GPS-Standortabfrage ist auf diesem Gerät nicht verfügbar.');return;}
+  // Keep the warmed watch and additionally request a single fresh fix. Some
+  // browsers stop emitting watch updates when the device is stationary.
+  ensureGpsTracker();
+  try {provider.getCurrentPosition(result=>receiveGps(session,result),error=>gpsError(session,error),GPS_OPTIONS);}
+  catch (error) {paintGps(session,'GPS konnte nicht gestartet werden. Überprüfe die Standortberechtigung.');}
 }
-async function acceptGps() {
-  const session=gpsSession;
-  if (!session?.best || session.saving || state.position!==session.position || state.project!==session.project) return;
+async function acceptGps(session,gps) {
+  if (gpsSession!==session || session.saving || state.position!==session.position || state.project!==session.project) return;
   session.saving=true;
-  const gps={...session.best}, previous=session.position.gps;
+  session.measurement=gps;
+  const previous=session.position.gps;
   formBusy=true;
   paintGps(session,'Standort wird gespeichert …');
   session.position.gps=gps;
   try {
     await saveProject(session.project);
-    stopGps(session);dialog.close();
+    stopGps(session);
+    stopGpsTracker();
+    if (dialog.open) dialog.close();
     if ($('#gps-panel')) $('#gps-panel').innerHTML=gpsPanelContent(session.position);
-    notify('GPS-Standort gespeichert');
+    refreshStatus();
+    notify('GPS-Standort gespeichert · '+gpsAccuracy(gps));
   } catch (error) {
     if (previous===undefined) delete session.position.gps;
     else session.position.gps=previous;
     session.saving=false;
-    paintGps(session,'Speichern fehlgeschlagen. Bitte erneut versuchen.');
+    session.failed=true;
+    paintGps(session,'Speichern fehlgeschlagen. Bitte abbrechen und erneut versuchen.');
     throw error;
   } finally {formBusy=false;}
 }
+// Do not watch in another tab, outside the app, or after leaving the position.
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) {
+    if (gpsSession && !gpsSession.saving) {stopGps();if (dialog.open) dialog.close();}
+    stopGpsTracker();
+  } else syncGpsTracker();
+});
+addEventListener('pagehide',()=>{stopGps();stopGpsTracker();});
 function openDialog(title,content,{wide=false,sheet=false}={}) {
   stopGps();
   modalSurface?.destroy();
@@ -3036,6 +3112,7 @@ function openDialog(title,content,{wide=false,sheet=false}={}) {
 dialog.addEventListener('close',() => {
   if (dialog.open) return;
   stopGps();
+  syncGpsTracker();
   modalSurface?.destroy();
   modalSurface=null;
   sharedFile=null;
@@ -3170,7 +3247,7 @@ function askFinish() {
   openDialog('Angaben fehlen',`<p>Position ${position.no} ist unvollständig.</p>
     <ul style="margin:0;padding-left:22px">${pending.map(([key]) => `<li>${e(LABELS[key])}</li>`).join('')}</ul>
     <div class="dialog-actions">${button('Trotzdem weiter','finish-anyway')}
-      ${button('Nachtragen','return-to-step',{className:'primary strong',value:pending[0][1]})}</div>`);
+      ${button('Nachtragen','return-to-step',{className:'primary strong',value:pending[0][1],attributes:`data-missing-key="${e(pending[0][0])}"`})}</div>`);
 }
 async function finishPosition() {
   const {project,position}=state;
@@ -3359,7 +3436,6 @@ async function activate(action,value,node) {
     case 'modal-zoom': modalSurface?.zoomBy(Number(value));break;
     case 'remove-pin': writePin(project,position,null);break;
     case 'capture-gps': openGpsDialog();break;
-    case 'accept-gps': await acceptGps();break;
     case 'capture': pickPhoto('camera',value);break;
     case 'gallery': pickPhoto('gallery',value);break;
     case 'edit-photo': openEditor(value);break;
@@ -3373,6 +3449,13 @@ async function activate(action,value,node) {
       state.editor=null;state.page='project';
       render();
       break;
+    case 'symbol-group': {
+      if (!editor || !Object.hasOwn(SYMBOL_GROUPS,value)) break;
+      editor.symbolGroup=editor.symbolGroup===value?null:value;
+      syncEditor();
+      if (editor.symbolGroup && $('#symbols')) $('#symbols').scrollLeft=0;
+      break;
+    }
     case 'tool':
       editor.tool=value;
       if (value!=='select') editor.selected=-1;
@@ -3416,8 +3499,11 @@ async function activate(action,value,node) {
       break;
     case 'finish': await askFinish();break;
     case 'finish-anyway': await finishPosition();break;
-    case 'return-to-step': dialog.close();enterStep(Number(value));break;
-    case 'close-dialog': if (!formBusy) {stopGps();dialog.close();}break;
+    case 'return-to-step':
+      dialog.close();enterStep(Number(value));
+      if (node?.dataset.missingKey==='gps') $('#gps-panel')?.scrollIntoView({block:'center'});
+      break;
+    case 'close-dialog': if (!formBusy) {stopGps();dialog.close();syncGpsTracker();}break;
     case 'copy-rows': await clipboardRows(project);break;
     case 'exports': exportDialog(project);break;
     case 'kmz': await runExport('KMZ wird erstellt',async () => download(await makeKmz(project),kmzName(project)));break;
