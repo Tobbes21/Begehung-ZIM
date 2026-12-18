@@ -2560,19 +2560,24 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       motion.index=index;
       motion.snapshot=structuredClone(editor.photo.objects);
     }
-    syncEditor();
+    // The selection outline is redrawn immediately, but the settings panel is
+    // updated after the gesture. Opening its controls during pointerdown can
+    // resize the canvas and move the symbol away from the pen mid-drag.
   }
   function down(event) {
     const penErase=editor && ['free','erase'].includes(editor.tool) && penEraserPressed(event);
-    if (!image || (event.button!==0 && event.button!==1 && !penErase)) return;
-    if (event.pointerType==='pen') {
-      penSeen=true;
-      for (const [id,point] of pointers) if (point.type==='touch') pointers.delete(id);
+    const primary=event.button===0 || (event.button<0 && Boolean(event.buttons&1 || (event.pointerType==='pen' && event.pressure>0)));
+    if (!image || (!primary && event.button!==1 && !penErase)) return;
+    if (event.pointerType==='pen' || event.pointerType==='mouse') {
+      if (event.pointerType==='pen') penSeen=true;
+      // A new physical pen/mouse contact supersedes incomplete contacts;
+      // palm events or a missed pointerup must not block later gestures.
+      pointers.clear();
       pinch=null;
       stopManipulation(true);
     } else if (penInUse()) return;
     event.preventDefault();
-    canvas.setPointerCapture(event.pointerId);
+    try {canvas.setPointerCapture(event.pointerId);} catch {} // document-level fallback below
     const point = screen(event);
     pointers.set(event.pointerId,{...point,type:event.pointerType});
     if (touchPoints().length>=2) {
@@ -2584,12 +2589,13 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     const motion = {id:event.pointerId,point,start,tx,ty,mode:editor?'idle':'pan',moved:false,previousSelection:editor?.selected};
     const touchAfterPen=penSeen && event.pointerType==='touch';
     const selected=editor?.photo.objects[editor.selected];
-    const directPointer=['touch','pen'].includes(event.pointerType);
-    const canGrip=editor && !penErase && (directPointer || ['select','symbol'].includes(editor.tool));
+    // Some devices report stylus contact as a mouse. Treat every primary input
+    // consistently for selecting and dragging existing symbols.
+    const canGrip=editor && !penErase && editor.tool!=='erase';
     const mastHandle=canGrip && hasResizeHandles(selected) && isMastPart(selected) ? mastHandles(selected)
       .find(handle=>Math.hypot(handle.point.x-point.x,handle.point.y-point.y)<=(handle.axis==='move'?22:19)) : null;
     const corners=canGrip && hasResizeHandles(selected) && !isMastPart(selected) ? objectCorners(selected).map(corner => worldPoint(selected,corner)) : [];
-    let corner=-1, nearest=directPointer ? 18 : 13;
+    let corner=-1, nearest=event.pointerType==='touch' ? 18 : 13;
     // Keep the center draggable even when a symbol has been scaled down.
     if (corners.length) nearest=Math.min(nearest,Math.hypot(corners[0].x-corners[2].x,corners[0].y-corners[2].y)*scale/3);
     corners.forEach((candidate,index) => {
@@ -2597,18 +2603,25 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       const distance=Math.hypot(hit.x-point.x,hit.y-point.y);
       if (distance<nearest) {nearest=distance;corner=index;}
     });
-    const directSymbol=editor && directPointer && !penErase && editor.tool!=='erase' && inside(start)
-      ? topAnnotationIndex(editor.photo.objects,object => object.type==='symbol' && hitObject(object,start,8/scale)) : -1;
-    if (project && editable && position && event.button===0) {
+    let directSymbol=-1;
+    if (editor && primary && !penErase && editor.tool!=='erase' && inside(start)) {
+      const objects=editor.photo.objects;
+      const symbolHit=(object,padding)=>object.type==='symbol' && hitObject(object,start,padding/scale);
+      // Prefer actual geometry rather than another symbol's expanded hit area.
+      directSymbol=topAnnotationIndex(objects,object=>symbolHit(object,0));
+      if (directSymbol<0 && selected?.type==='symbol' && symbolHit(selected,14)) directSymbol=editor.selected;
+      if (directSymbol<0) directSymbol=topAnnotationIndex(objects,object=>symbolHit(object,14));
+    }
+    if (project && editable && position && primary) {
       const active = position.pin && toScreen({x:position.pin.x*cellWidth,y:position.pin.y*cellHeight});
       if (active && Math.hypot(active.x-point.x,active.y-point.y)<pinHitRadius()) {
         motion.mode='pin';
         motion.offset={x:start.x-position.pin.x*cellWidth,y:start.y-position.pin.y*cellHeight};
       } else if (inside(start)) motion.mode='map-tap';
-    } else if (selected?.type==='symbol' && !penErase && event.button===0 && hitDeleteButton(selected,point)) {
+    } else if (selected?.type==='symbol' && !penErase && primary && hitDeleteButton(selected,point)) {
       motion.mode='delete-symbol';
       motion.index=editor.selected;
-    } else if (mastHandle && event.button===0) {
+    } else if (mastHandle && primary) {
       if (mastHandle.axis==='move') startObjectMove(motion,editor.selected);
       else {
         motion.mode='mast-resize';
@@ -2616,7 +2629,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
         motion.snapshot=structuredClone(editor.photo.objects);
         motion.handle=mastHandle;
       }
-    } else if (corner>=0 && event.button===0) {
+    } else if (corner>=0 && primary) {
       const anchor=corners[(corner+2)%4], handle=corners[corner];
       motion.mode='resize';
       motion.index=editor.selected;
@@ -2624,13 +2637,13 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       motion.anchor=anchor;
       motion.axis={x:handle.x-anchor.x,y:handle.y-anchor.y};
       motion.offset={x:start.x-handle.x,y:start.y-handle.y};
-    } else if (directSymbol>=0 && event.button===0) {
+    } else if (directSymbol>=0 && primary) {
       startObjectMove(motion,directSymbol);
-    } else if (editor && directPointer && !penErase && selected?.type==='symbol' && editor.tool!=='erase') {
+    } else if (editor && primary && !penErase && selected?.type==='symbol' && editor.tool!=='erase') {
       // The first deliberate tap outside the selected symbol clears it.
       // Delay until pointerup so the first finger of a pinch cannot deselect it.
       motion.mode='deselect';
-    } else if (editor && (event.button===0 || penErase) && (!touchAfterPen || ['erase','select','symbol'].includes(editor.tool))) {
+    } else if (editor && (primary || penErase) && (!touchAfterPen || ['erase','select','symbol'].includes(editor.tool))) {
       if (editor.tool==='select') {
         const objects=editor.photo.objects;
         const selected=objects[editor.selected];
@@ -2675,7 +2688,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     const motion=manipulation;
     if (motion?.id!==event.pointerId) return;
     const dx=point.x-motion.point.x,dy=point.y-motion.point.y;
-    if (Math.hypot(dx,dy)>3) motion.moved=true;
+    if (Math.hypot(dx,dy)>(event.pointerType==='touch'?3:2)) motion.moved=true;
     const current=toImage(point);
     if (motion.mode==='pan' || motion.mode==='map-tap' && motion.moved) {
       tx=motion.tx+dx;
@@ -2720,6 +2733,8 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
   }
   function end(event,cancelled=false) {
     if (!pointers.has(event.pointerId)) return;
+    // Fast S-Pen drags can deliver their final position only on pointerup.
+    if (!cancelled && !pinch && manipulation?.id===event.pointerId && ['object','resize','mast-resize','endpoint','pin'].includes(manipulation.mode)) move(event);
     pointers.delete(event.pointerId);
     if (pinch) {
       if (touchPoints().length>=2) startPinch();
@@ -2747,6 +2762,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       if (motion.mode==='pin' && motion.moved && temporaryPin) writePin(project,position,temporaryPin);
       if (motion.mode==='map-tap' && !motion.moved) writePin(project,position,normalized(motion.start));
       if (['endpoint','object','resize','mast-resize'].includes(motion.mode) && motion.moved) commitObjects(editor,motion.snapshot);
+      else if (motion.previousSelection!==undefined && editor.selected!==motion.previousSelection) syncEditor();
       if (motion.mode==='symbol' && !motion.moved) insertSymbol(editor,editor.symbol,motion.start);
       if (motion.mode==='text' && !motion.moved) editObjectDialog(editor,makeObject(editor,'text',motion.start),false);
       if (motion.erased && (draft || motion.erased.size)) {
@@ -2767,7 +2783,17 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
   canvas.addEventListener('pointermove',move);
   canvas.addEventListener('pointerup',end);
   canvas.addEventListener('pointercancel',event => end(event,true));
-  canvas.addEventListener('lostpointercapture',event => end(event,true));
+  // A capture loss alone is not a cancellation. Some stylus/browser
+  // combinations release capture during dragging. Follow the pointer on the
+  // document until real pointerup or pointercancel instead of reverting.
+  const outsideMove=event=>{if (alive && event.target!==canvas) move(event);};
+  const outsideUp=event=>{if (alive && event.target!==canvas) end(event);};
+  const outsideCancel=event=>{if (alive && event.target!==canvas) end(event,true);};
+  const cancelInput=()=>{pointers.clear();pinch=null;stopManipulation(true);redraw();};
+  window.addEventListener?.('pointermove',outsideMove);
+  window.addEventListener?.('pointerup',outsideUp);
+  window.addEventListener?.('pointercancel',outsideCancel);
+  window.addEventListener?.('blur',cancelInput);
   canvas.addEventListener('contextmenu',event => {
     if (editor && event.pointerType==='pen') event.preventDefault();
   });
@@ -2800,7 +2826,13 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     event.preventDefault();
     dropSymbol(event.dataTransfer.getData('text/plain'),event);
   });
-  return {fit,zoomBy,redraw,dropSymbol,destroy(){alive=false;resize.disconnect();pointers.clear();}};
+  return {fit,zoomBy,redraw,dropSymbol,destroy(){
+    alive=false;resize.disconnect();pointers.clear();
+    window.removeEventListener?.('pointermove',outsideMove);
+    window.removeEventListener?.('pointerup',outsideUp);
+    window.removeEventListener?.('pointercancel',outsideCancel);
+    window.removeEventListener?.('blur',cancelInput);
+  }};
 }
 
 function findPhoto(project,id) {
@@ -3023,7 +3055,7 @@ function gpsQuality(gps) {
 }
 function paintGps(session,message='') {
   if (gpsSession!==session || !dialog.open || !$('#gps-reading')) return;
-  const reading=$('#gps-reading'), measurement=session.measurement;
+  const reading=$('#gps-reading'), accept=$('#accept-gps'), measurement=session.measurement;
   if (measurement) {
     const [style,label]=gpsQuality(measurement);
     reading.className='gps-quality '+style;
@@ -3032,7 +3064,8 @@ function paintGps(session,message='') {
     reading.className='gps-quality';
     reading.textContent='Aktuelle GPS-Messung wird gesucht …';
   }
-  $('#gps-message').textContent=message || 'Die nächste aktuelle Messung wird automatisch gespeichert.';
+  $('#gps-message').textContent=message || (measurement?'Beste bisher gemeldete Genauigkeit. Du kannst direkt übernehmen oder auf eine bessere Messung warten.':'Warte auf die erste aktuelle Messung.');
+  accept.disabled=!measurement || session.saving || session.failed;
 }
 function gpsError(session,error) {
   if (gpsSession!==session || session.saving || session.failed) return;
@@ -3046,16 +3079,19 @@ function receiveGps(session,result) {
   // The provider may return a cached or delayed fix despite a zero maximumAge.
   // Reject pre-button timestamps, regardless of how accurate they look.
   if (!validGps(gps) || gps.timestamp<session.requestedAt) return;
-  void acceptGps(session,gps).catch(report);
+  // Keep the most accurate fix obtained while the user is standing at the ZIM.
+  if (!session.measurement || gps.accuracy<session.measurement.accuracy || (gps.accuracy===session.measurement.accuracy && gps.timestamp>=session.measurement.timestamp)) session.measurement=gps;
+  paintGps(session);
 }
 function openGpsDialog() {
   const {project,position}=state;
   if (!position || state.step!==FRONT_STEP || formBusy) return;
   const requestedAt=Date.now();
-  openDialog('GPS-Standort erfassen',`<p>Bleibe direkt am geplanten ZIM-Standort stehen, bis der Standort gespeichert ist.</p>
+  openDialog('GPS-Standort erfassen',`<p>Bleibe direkt am geplanten ZIM-Standort stehen und übernimm die Messung, sobald du bereit bist.</p>
     <div id="gps-reading" class="gps-quality" aria-live="polite">Aktuelle GPS-Messung wird gesucht …</div>
-    <p id="gps-message" class="muted gps-dialog-status" role="status">Die nächste aktuelle Messung wird automatisch gespeichert.</p>
-    <div class="dialog-actions">${button('Abbrechen','close-dialog')}</div>`);
+    <p id="gps-message" class="muted gps-dialog-status" role="status">Warte auf die erste aktuelle Messung.</p>
+    <div class="dialog-actions">${button('Abbrechen','close-dialog')}
+      ${button('Standort übernehmen','accept-gps',{className:'primary strong',icon:'check',attributes:'id="accept-gps" disabled'})}</div>`);
   const session={project,position,requestedAt,measurement:null,saving:false,failed:false};
   gpsSession=session;
   const provider=navigator.geolocation;
@@ -3066,10 +3102,10 @@ function openGpsDialog() {
   try {provider.getCurrentPosition(result=>receiveGps(session,result),error=>gpsError(session,error),GPS_OPTIONS);}
   catch (error) {paintGps(session,'GPS konnte nicht gestartet werden. Überprüfe die Standortberechtigung.');}
 }
-async function acceptGps(session,gps) {
-  if (gpsSession!==session || session.saving || state.position!==session.position || state.project!==session.project) return;
+async function acceptGps(session=gpsSession) {
+  if (!session?.measurement || gpsSession!==session || session.saving || session.failed || document.hidden || state.position!==session.position || state.project!==session.project) return;
+  const gps={...session.measurement};
   session.saving=true;
-  session.measurement=gps;
   const previous=session.position.gps;
   formBusy=true;
   paintGps(session,'Standort wird gespeichert …');
@@ -3099,6 +3135,7 @@ document.addEventListener('visibilitychange',()=>{
   } else syncGpsTracker();
 });
 addEventListener('pagehide',()=>{stopGps();stopGpsTracker();});
+addEventListener('pageshow',syncGpsTracker);
 function openDialog(title,content,{wide=false,sheet=false}={}) {
   stopGps();
   modalSurface?.destroy();
@@ -3436,6 +3473,7 @@ async function activate(action,value,node) {
     case 'modal-zoom': modalSurface?.zoomBy(Number(value));break;
     case 'remove-pin': writePin(project,position,null);break;
     case 'capture-gps': openGpsDialog();break;
+    case 'accept-gps': await acceptGps();break;
     case 'capture': pickPhoto('camera',value);break;
     case 'gallery': pickPhoto('gallery',value);break;
     case 'edit-photo': openEditor(value);break;
