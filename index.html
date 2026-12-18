@@ -111,6 +111,20 @@ small,.muted{color:var(--muted)}
 .item-copy strong{font-size:.97rem}
 .item-copy small{margin-top:4px;font-size:.82rem;font-weight:500;line-height:1.25}
 .group-row>svg{width:17px;color:var(--muted)}
+.position-edit-row{display:flex;padding:7px 8px;gap:8px;min-height:63px;font-weight:650;align-items:center}
+.position-edit-row:hover{background:var(--white)}
+.position-edit-toggle{color:var(--blue);background:transparent;border:0;padding:7px 10px}
+.position-edit-row .position-delete,.position-edit-row .position-drag{padding:0;width:44px;min-width:44px;min-height:44px;border:0;background:transparent;flex:none}
+.position-delete{color:#d82e35}
+.position-delete svg{width:23px;height:23px}
+.position-drag{color:var(--muted);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.position-drag svg{width:24px;height:24px}
+.position-edit-row.dragging{background:var(--blue-soft);box-shadow:inset 0 0 0 1px var(--blue-edge)}
+.position-edit-row.dragging .position-drag{cursor:grabbing}
+.position-order-list.is-dragging{user-select:none;-webkit-user-select:none}
+.position-edit-row .item-copy{min-width:0}
+.position-edit-heading{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.position-edit-row .item-copy small{line-height:1.35}
 .dot{width:9px;height:9px;background:var(--yellow);border-radius:50%;display:inline-block;flex:none}
 .saved-notice{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:12px;background:var(--green-soft);color:var(--green);font-weight:680}
 .project-heading{padding:20px var(--gutter) 14px;display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap}
@@ -194,10 +208,18 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .equipment-status{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(236px,100%),1fr));gap:10px}
 .status-card{padding:9px;border-radius:12px;background:var(--control);min-width:0}
 .status-card .choices button{flex:1 1 101px;min-height:45px;padding:6px;font-size:.86rem}
-.equipment-delete{justify-self:start}
 .combined-details{padding:16px var(--gutter) calc(16px + env(safe-area-inset-bottom,0px))}
 .combined-details .position-details{max-width:780px;margin:auto}
-.combined-details .combined-photo-list{max-width:780px;margin:12px auto}
+.combined-details .combined-photo-list,.combined-details .gps-panel{max-width:780px;margin:12px auto}
+.gps-panel{display:grid;gap:12px;border:1px solid var(--blue-edge);background:var(--white);border-radius:14px;padding:clamp(14px,3vw,20px)}
+.gps-panel .primary{width:100%;min-height:56px}
+.gps-saved{color:var(--green);font-weight:680;overflow-wrap:anywhere}
+.gps-quality{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--control);display:grid;gap:4px}
+.gps-quality strong{font-size:1.55rem;font-weight:760}
+.gps-quality.good{background:var(--green-soft);color:var(--green)}
+.gps-quality.fair{background:#fff5e2;color:#8a4c04}
+.gps-quality.poor{background:#fff1f1;color:#aa2026}
+.gps-dialog-status{min-height:2.9em}
 .combined-details .step-nav{max-width:780px;margin:auto;inset:auto;position:sticky;bottom:0;border:1px solid var(--line);border-radius:14px}
 .editor-heading .row{min-width:0}
 .editor-heading .photo-editor-actions{flex-wrap:nowrap}
@@ -210,6 +232,7 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .stage-card{min-width:0;border-radius:var(--radius);overflow:hidden;background:var(--stage);color:#fff;border:1px solid var(--stage-edge)}
 .stage-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--stage-edge);min-height:52px;font-weight:680}
 .stage-title button{background:#2f3d4f;border-color:#54647a;color:#fff}
+.stage-title button.danger{background:#442c36;border-color:#98616b;color:#ffd2d4}
 .stage-blank{display:grid;place-items:center;text-align:center;min-height:clamp(210px,42vh,430px);padding:22px}
 .stage-card .large-icon{color:#d8e6ff;background:#344357}
 .stage-card .stage-blank p{color:#e0e6f0}
@@ -415,7 +438,7 @@ const LABELS = {area:'Planungsbereich', areaNo:'Bahnsteig-Nummer', pin:'Nummer a
   clock:'Uhr vorhanden'};
 const SOLID_COLORS = [['Rot','#e5262a'],['Gelb','#ffd400'],['Blau','#326cff'],['Weiß','#ffffff'],['Schwarz','#161716']];
 const COLUMNS = [
-  ['Lfd. Nummer'], ['Equipment','equipment'], ['Name','name'], ['Standort','location'], ['EQ.Nr.'],
+  ['Lfd. Nummer','positionNo','digits'], ['Equipment','equipment'], ['Name','name'], ['Standort','location'], ['EQ.Nr.'],
   ['Planungsbereich','planArea'], ['Bahnsteig','platform','digits'], ['Gleis','planTrack','digits'], ['Bereich','subarea'],
   ['Nummer FIA - Alt','fiaNo'], ['Nummer ZIM - Neu'], ['Anzeigertyp Bestand','existing'], ['Anzeiger neu','model'],
   ['Kabel ITK'], ['SB (Bestand oder neu)','splice'], ['ZHS vorhanden / zu planen','zhs'], ['Kamera vorhanden','camera'],
@@ -434,6 +457,8 @@ const ICONS = {
   camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3"/>',
   image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',
   grid:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>',
+  location:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',
+  trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"/>',
   pencil:'<path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
   eraser:'<path d="m4 13 9-9a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3l-9 9H8l-4-4a2 2 0 0 1 0-3Zm5-5 7 7m-5 5h10"/>',
   check:'<path d="m4 12 5 5L20 6"/>', pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/>',
@@ -443,6 +468,8 @@ const ICONS = {
   fit:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
   list:'<path d="M9 5h12M9 12h12M9 19h12"/><circle cx="4" cy="5" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="19" r="1"/>',
   chevron:'<path d="m9 6 6 6-6 6"/>', down:'<path d="M12 5v14m-6-6 6 6 6-6"/>',
+  minusCircle:'<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M7.5 12h9" stroke="#fff" stroke-width="2"/>',
+  reorder:'<path d="M5 7h14M5 12h14M5 17h14"/>',
   more:'<circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/>'
 };
 const $ = selector => document.querySelector(selector);
@@ -453,6 +480,8 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&
 const e = escapeHtml;
 const button = (label, action, options = {}) => `<button type="button" class="${options.className || ''}" data-act="${action}"${options.value != null ? ` data-value="${e(options.value)}"` : ''}${options.attributes ? ' ' + options.attributes : ''}>${options.icon ? icon(options.icon) : ''}${e(label)}</button>`;
 const iconButton = (label, action, glyph, value) => button('',action,{icon:glyph,value,className:'icon',attributes:`aria-label="${e(label)}" title="${e(label)}"`});
+const frontDeleteButton = photo => button('','delete-photo',{className:'icon danger',icon:'trash',value:photo.id,
+  attributes:'aria-label="Frontfoto löschen" title="Frontfoto löschen"'});
 const has = value => String(value ?? '').trim() !== '';
 const measure = value => /^\d+(?:[,.]\d+)?$/.test(String(value ?? '').trim())
   && Number.isFinite(Number(String(value).replace(',','.')));
@@ -464,40 +493,78 @@ const hasArea = key => Object.hasOwn(AREAS,key);
 const fullArea = (key,num) => hasArea(key) ? AREAS[key][2] + (has(num) ? ' ' + String(num).trim() : '') : 'Ohne Planungsbereich';
 const areaCode = (key,num,separator = ' ') => hasArea(key) ? key + (has(num) ? separator + String(num).trim() : '') : 'Ohne_Bereich';
 const allPhotos = project => [...project.positions.flatMap(position => position.photos), ...project.areaPhotos];
-const posSorted = project => [...project.positions].sort((a,b) => a.no - b.no);
+function posSorted(project) {
+  const sorted=[...project.positions].sort((a,b)=>a.no-b.no);
+  if (!Array.isArray(project.positionOrder)) return sorted;
+  const remaining=new Map(sorted.map(pos=>[pos.no,pos]));
+  const ordered=[];
+  for (const no of project.positionOrder) {
+    if (!remaining.has(no)) continue;
+    ordered.push(remaining.get(no));
+    remaining.delete(no);
+  }
+  return [...ordered,...remaining.values()];
+}
+// Use the old sequence for migration, then give every row its new display
+// number. Photos stay attached by their own immutable asset IDs.
+function normalizePositionNumbers(project) {
+  const ordered=posSorted(project);
+  let changed=Object.hasOwn(project,'positionOrder') || project.nextNo!==ordered.length+1
+    || !Array.isArray(project.recycled) || project.recycled.length>0;
+  ordered.forEach((pos,i)=>{
+    if (pos.no!==i+1 || project.positions[i]!==pos) changed=true;
+    pos.no=i+1;
+  });
+  project.positions=ordered;
+  project.nextNo=ordered.length+1;
+  project.recycled=[];
+  delete project.positionOrder;
+  return changed;
+}
 const newProject = () => ({id:uid(), revision:0, stationNo:'', station:'', visit:'', author:'', plan:null,
   lastArea:null, nextNo:1, recycled:[], nextMapNo:{}, positions:[], areaPhotos:[]});
-const newPosition = project => ({no:project.recycled.shift() ?? project.nextNo++,
+const newPosition = project => ({no:project.nextNo++,
   area:project.lastArea?.area || '', areaNo:project.lastArea?.areaNo || '', areaExplicit:false, pin:null, fields:{}, photos:[]});
-const emptyPosition = position => !position.pin && !position.photos.length && !Object.values(position.fields).some(has);
+const validGps = gps => gps && Number.isFinite(gps.lat) && Math.abs(gps.lat)<=90
+  && Number.isFinite(gps.lon) && Math.abs(gps.lon)<=180
+  && Number.isFinite(gps.accuracy) && gps.accuracy>0
+  && Number.isFinite(gps.timestamp) && gps.timestamp>0 && gps.timestamp<=8640000000000000;
+const gpsText = gps => `${gps.lat.toFixed(6)}, ${gps.lon.toFixed(6)}`;
+const gpsAccuracy = gps => '± '+deNumber(Math.round(gps.accuracy*10)/10)+' m';
+const emptyPosition = position => !position.pin && !validGps(position.gps) && !position.photos.length && !Object.values(position.fields).some(has);
 const mapArea = position => hasArea(position.area) ? position.area : '';
 const mapAreaLabel = area => AREAS[area]?.[1] || 'Ohne Planungsbereich';
 const validMapNo = value => Number.isSafeInteger(value) && value>0 && value<Number.MAX_SAFE_INTEGER;
 const nextMapNumber = (project,area) => project.nextMapNo?.[area] || 1;
-function assignMapNumber(project,position) {
-  if (validMapNo(position.mapNo)) return;
-  const area=mapArea(position);
-  project.nextMapNo ??= {};
-  position.mapNo=nextMapNumber(project,area);
-  project.nextMapNo[area]=position.mapNo+1;
-}
 function initializeMapNumbers(project) {
-  // Old projects and backups only have the global position number.
-  const counters=Object.fromEntries(Object.keys(MAP_COLORS)
-    .filter(area => validMapNo(project.nextMapNo?.[area])).map(area => [area,project.nextMapNo[area]]));
-  const used=new Set();
-  const positions=posSorted(project);
-  for (const pos of positions) {
-    const area=mapArea(pos), key=area+':'+pos.mapNo;
-    if (!validMapNo(pos.mapNo) || used.has(key)) {
+  // Each plan-area color has its own sequence, following the position list.
+  const groups=new Map();
+  let changed=false;
+  const ordered=posSorted(project);
+  for (const pos of ordered) {
+    if (!pos.pin) {
+      if (Object.hasOwn(pos,'mapNo')) changed=true;
       delete pos.mapNo;
       continue;
     }
-    used.add(key);
-    counters[area]=Math.max(counters[area] || 1,pos.mapNo+1);
+    const area=mapArea(pos);
+    if (!groups.has(area)) groups.set(area,[]);
+    groups.get(area).push(pos);
   }
+  const counters={};
+  for (const [area,positions] of groups) {
+    positions.forEach((pos,index)=>{
+      const no=index+1;
+      if (pos.mapNo!==no) changed=true;
+      pos.mapNo=no;
+    });
+    counters[area]=positions.length+1;
+  }
+  const previous=project.nextMapNo || {};
+  if (Object.keys(previous).length!==groups.size
+    || Object.entries(counters).some(([area,no])=>previous[area]!==no)) changed=true;
   project.nextMapNo=counters;
-  for (const pos of positions) if (pos.pin) assignMapNumber(project,pos);
+  return changed;
 }
 function mapGroups(project,active) {
   const used=new Set(project.positions.filter(pos => pos.pin).map(mapArea));
@@ -520,6 +587,7 @@ function missing(project,position) {
 }
 function rowValues(position) {
   const values = {...position.fields,
+    positionNo:String(position.no),
     planArea:hasArea(position.area) ? AREAS[position.area][1] : '',
     platform:position.area === 'Bstg' ? position.areaNo.trim() : '–',
     planTrack:position.area === 'Bstg' ? (position.fields.track || '').trim() : '–'};
@@ -768,11 +836,34 @@ const SYMBOLS = {
   'ZIMvitrine32':[92,190,'vitrine',58], 'ZIMvitrine43':[120.2,190,'vitrine',74],
   'ZIMvitrine65':[165,190,'vitrine',100], 'ZIMvitrine65h':[92,190,'portrait',160],
   'ZHS':[28,27,'zhs'], 'Lautsprecher':[40,45,'speaker'], 'Uhr':[50,50,'clock'],
-  'TK-Schrank':[63,104,'cabinet'], 'Mast':[14,140,'pole']
+  'TK-Schrank':[63,104,'cabinet'], 'Mast':[14,140,'pole'], 'Querbalken':[140,14,'pole']
 };
 const modelSymbol = model => /^ZIM\s*vitrine65H/i.test(model || '') ? 'ZIMvitrine65h'
   : model?.match(/^ZIM\s*(vitrine\d+|ultrawide|wide|2x\d+|\d+)/)?.[1]?.replace(/^/,'ZIM') || 'ZIM32';
-const symbolLabel = (key,model) => model && key === modelSymbol(model) ? model : key;
+const isZimSymbol = key => key.startsWith('ZIM');
+const isMastPart = object => object?.type==='symbol' && ['Mast','Querbalken'].includes(object.symbol);
+const mastDimensions = object => [object.mastWidth ?? SYMBOLS[object.symbol][0],object.mastHeight ?? SYMBOLS[object.symbol][1]];
+function annotationLayer(object) {
+  if (object.type==='symbol') {
+    if (object.symbol==='Mast') return 0;
+    if (object.symbol==='Querbalken') return 1;
+    if (isZimSymbol(object.symbol)) return 3;
+  }
+  return 2;
+}
+const annotationsInLayerOrder = objects => [...objects].sort((a,b)=>annotationLayer(a)-annotationLayer(b));
+function topAnnotationIndex(objects,predicate) {
+  let index=-1,layer=-1;
+  for (let i=objects.length-1;i>=0;i--) {
+    const rank=annotationLayer(objects[i]);
+    if (rank>layer && predicate(objects[i])) {index=i;layer=rank;}
+  }
+  return index;
+}
+const formatSymbolLabel = label => isZimSymbol(label)
+  ? label.replace(/^ZIM\s*/,'ZIM ').replace(/^ZIM vitrine\s*(?=\d)/i,'ZIM Vitrine ').replace(/65h\b/,'65H')
+  : label;
+const symbolLabel = (key,model) => model && key === modelSymbol(model) ? model : formatSymbolLabel(key);
 function strokeColor(color) {return ['#161716','#326cff'].includes(color) ? '#fff' : '#171811';}
 function pathInk(ctx,color,width,trace) {
   ctx.beginPath();
@@ -802,41 +893,68 @@ function textInk(ctx,text,x,y,color,size = 22,width) {
     ctx.fillText(text,x,y);
   }
 }
-function drawSymbol(ctx,key,color,label,showLabel = true) {
+function drawMonitorLabel(ctx,label,x,y,width,height) {
+  const words = label.trim().split(/\s+/);
+  let fontSize = Math.min(height*.52,width*.38);
+  let lines;
+  for (;;) {
+    ctx.font = '700 '+fontSize+'px Roboto, system-ui, sans-serif';
+    lines = [];
+    let line = '';
+    for (const word of words) {
+      const next = line ? line+' '+word : word;
+      if (line && ctx.measureText(next).width>width) {
+        lines.push(line);
+        line = word;
+      } else line = next;
+    }
+    lines.push(line);
+    if (lines.length*fontSize*1.15<=height && lines.every(line => ctx.measureText(line).width<=width)) break;
+    fontSize *= .9;
+  }
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const lineHeight = fontSize*1.15;
+  lines.forEach((line,index) => ctx.fillText(line,x,y+(index-(lines.length-1)/2)*lineHeight));
+}
+function drawSymbol(ctx,key,color,label,showLabel = true,dimensions) {
   const shape = SYMBOLS[key];
   if (!shape) return;
-  const [width,height,layout,screenHeight] = shape;
+  const [width,height] = dimensions || shape;
+  const [, ,layout,screenHeight] = shape;
   const w = width, h = screenHeight || height, x = -w/2, y = -height/2;
   const rect = (fill,left,top,wide,tall) => {ctx.fillStyle = fill;ctx.fillRect(left,top,wide,tall);};
-  if (['list','split','wide','vitrine','portrait'].includes(layout)) {
+  ctx.save();
+  if (showLabel && (isZimSymbol(key) || layout==='pole')) ctx.globalAlpha *= .85;
+  if (isZimSymbol(key)) {
     if (layout === 'vitrine') {
       rect('#727776',x+w*.1,y+h,w*.105,height-h);
       rect('#727776',x+w*.79,y+h,w*.105,height-h);
       rect('#5f6463',x+w*.10,y+height-8,w*.795,8);
     } else if (layout === 'portrait') rect('#757977',x+w*.12,y+h,w*.76,height-h);
-    rect('#1c2a52',x,y,w,h);
-    rect('#2436d8',x+w*.041,y+h*.085,w*.918,h*.83);
+    const screenX=x+w*.041, screenY=y+h*.085, screenW=w*.918, screenH=h*.83;
+    // Keep the casing and the display disjoint so the photograph shows through once.
+    ctx.beginPath();
+    ctx.rect(x,y,w,h);
+    ctx.rect(screenX,screenY,screenW,screenH);
+    ctx.fillStyle='#1c2a52';
+    ctx.fill('evenodd');
+    rect('#2436d8',screenX,screenY,screenW,screenH);
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;
     ctx.strokeRect(x,y,w,h);
     const bar = (left,top,wide,tall) => rect('#fff',x+w*left,y+h*top,w*wide,h*tall);
-    if (layout === 'split') {
-      bar(.307,.085,.015,.83);
-      ctx.fillStyle = '#fff';
-      ctx.font = `700 ${h*.53}px system-ui,sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('4',x+w*.17,y+h*.52);
-      bar(.39,.25,.19,.085);
-      bar(.66,.25,.19,.085);
-      bar(.39,.47,.45,.12);
-      bar(.39,.70,.49,.068);
-    } else if (layout === 'wide') {
+    if (!showLabel && layout === 'split') {
+      bar(.14,.28,.62,.075);
+      bar(.14,.49,.72,.075);
+      bar(.14,.70,.48,.075);
+    } else if (!showLabel && layout === 'wide') {
       bar(.088,.25,.077,.29);
       bar(.224,.27,.39,.14);
       bar(.747,.20,.16,.09);
       bar(.224,.63,.61,.09);
-    } else {
+    } else if (!showLabel) {
       bar(.10,.18,.43,.075);
       for (let i=0;i<5;i++) {
         const top = .32+i*.105;
@@ -864,7 +982,10 @@ function drawSymbol(ctx,key,color,label,showLabel = true) {
     }
     if (layout === 'zhs') rect('#d0d2cf',-7,-3,14,6);
   }
-  if (showLabel) {
+  ctx.restore();
+  if (showLabel && isZimSymbol(key)) {
+    drawMonitorLabel(ctx,formatSymbolLabel(label || key),x+w*.5,y+h*.5,w*.82,h*.73);
+  } else if (showLabel && layout!=='pole') {
     ctx.font = '700 19px system-ui, sans-serif';
     const bw = ctx.measureText(label).width+14;
     const top = y-31;
@@ -888,7 +1009,7 @@ function drawObject(ctx,object) {
     textInk(ctx,text,0,0,color,25,870);
   } else if (type === 'symbol') {
     ctx.scale(.68,.68);
-    drawSymbol(ctx,symbol,color,text);
+    drawSymbol(ctx,symbol,color,text,true,isMastPart(object) ? mastDimensions(object) : undefined);
   } else if (type === 'free' && points.length) {
     pathInk(ctx,color,3.8,() => {
       ctx.moveTo(0,0);
@@ -939,16 +1060,17 @@ function photoInfo(project,position,photo) {
     `Gleis ${position?.area === 'Bstg' && has(position.fields.track) ? position.fields.track : '–'}`,
     position?.fields.model || 'Modell –',photo.date || 'Aufnahmedatum –',`GPS ${gps || '–'}`].join('  ·  ');
 }
-async function renderPhoto(project,position,photo,asset) {
+async function renderPhoto(project,position,photo,asset,maxEdge=Infinity) {
   const image = await loadImage(asset.original);
-  const canvas = makeCanvas(image.naturalWidth,image.naturalHeight);
+  const factor=Math.min(1,maxEdge/Math.max(image.naturalWidth,image.naturalHeight));
+  const canvas = makeCanvas(Math.max(1,Math.round(image.naturalWidth*factor)),Math.max(1,Math.round(image.naturalHeight*factor)));
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.drawImage(image,0,0);
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);
   ctx.save();
   ctx.scale(canvas.width/1000,canvas.width/1000);
-  for (const object of photo.objects) drawObject(ctx,object);
+  for (const object of annotationsInLayerOrder(photo.objects)) drawObject(ctx,object);
   ctx.restore();
   const barHeight = Math.max(12,Math.round(canvas.height*.039));
   ctx.fillStyle = '#1b1c19';
@@ -959,6 +1081,23 @@ async function renderPhoto(project,position,photo,asset) {
   const pad = Math.max(2,Math.round(canvas.width*.012));
   ctx.fillText(photoInfo(project,position,photo),pad,canvas.height-barHeight/2,Math.max(1,canvas.width-2*pad));
   return canvasBlob(canvas);
+}
+// Small circles keep the original drawing visible. Closely spaced positions
+// shrink a little further without changing their actual plan coordinates.
+function sketchMarkers(project,width,height) {
+  const base=Math.max(5,Math.min(width,height)*.0075);
+  const minimum=Math.max(4,base*.55);
+  const markers=posSorted(project).filter(pos=>pos.pin).map(position=>({
+    position,x:position.pin.x*width,y:position.pin.y*height,radius:base
+  }));
+  for (const marker of markers) {
+    let nearest=Infinity;
+    for (const other of markers) if (other!==marker) {
+      nearest=Math.min(nearest,Math.hypot(marker.x-other.x,marker.y-other.y));
+    }
+    marker.radius=clamp(nearest*.45,minimum,base);
+  }
+  return markers;
 }
 async function renderSketch(project) {
   const asset = await readStore('assets',project.plan.id);
@@ -985,9 +1124,8 @@ async function renderSketch(project) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(image,0,0);
-  const radius = Math.max(8,Math.min(width,height)*.023);
-  for (const position of posSorted(project)) {
-    if (position.pin) drawPin(ctx,position.pin.x*width,position.pin.y*height,position,radius);
+  for (const {position,x,y,radius} of sketchMarkers(project,width,height)) {
+    drawPin(ctx,x,y,position,radius);
   }
   ctx.font=font;
   ctx.textAlign='left';
@@ -1166,6 +1304,136 @@ function photoBase(position,photo,index) {
   if (position) return `${areaCode(position.area,position.areaNo,'_')}_Pos_${position.no} (${index+1})`;
   return areaCode(photo.area,photo.areaNo,'_')+'_'+cleanName(photo.name);
 }
+// DOCX: all pictures share a paragraph anchor, but each remains an individual
+// floating DrawingML object with a distinct z-order and transparent pixels.
+const WORD_MIME='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const WORD_NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const WP_NS='http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+const DRAW_NS='http://schemas.openxmlformats.org/drawingml/2006/main';
+const PIC_NS='http://schemas.openxmlformats.org/drawingml/2006/picture';
+function wordPicture(layer,id,emu,xOffset,yOffset) {
+  const x=Math.round(xOffset+layer.x*emu),y=Math.round(yOffset+layer.y*emu);
+  const cx=Math.max(1,Math.round(layer.width*emu)),cy=Math.max(1,Math.round(layer.height*emu));
+  const name=xml(layer.name),aspect=layer.unlocked?'0':'1';
+  return `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251658240+id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">
+    <wp:simplePos x="0" y="0"/>
+    <wp:positionH relativeFrom="column"><wp:posOffset>${x}</wp:posOffset></wp:positionH>
+    <wp:positionV relativeFrom="paragraph"><wp:posOffset>${y}</wp:posOffset></wp:positionV>
+    <wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>
+    <wp:docPr id="${id}" name="${name}" descr="${name}"/>
+    <wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="${aspect}"/></wp:cNvGraphicFramePr>
+    <a:graphic><a:graphicData uri="${PIC_NS}"><pic:pic>
+      <pic:nvPicPr><pic:cNvPr id="${id}" name="${name}"/><pic:cNvPicPr><a:picLocks noChangeAspect="${aspect}"/></pic:cNvPicPr></pic:nvPicPr>
+      <pic:blipFill><a:blip r:embed="rId${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>
+      <pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>
+    </pic:pic></a:graphicData></a:graphic>
+  </wp:anchor></w:drawing></w:r>`;
+}
+function wordObjectName(object,index) {
+  if (object.type==='symbol') return (object.text || formatSymbolLabel(object.symbol))+' – '+(index+1);
+  const labels={free:'Freihand',distance:'Maß',arrow:'Pfeil',text:'Text'};
+  return (labels[object.type] || 'Markierung')+' '+(index+1)+(object.text?' – '+object.text:'');
+}
+async function wordOverlay(canvas,object,index) {
+  const width=canvas.width,height=canvas.height,ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.clearRect(0,0,width,height);
+  ctx.save();
+  // Match the edited JPG, including the metadata bar obscuring the bottom edge.
+  const barHeight=Math.max(12,Math.round(height*.039));
+  ctx.beginPath();ctx.rect(0,0,width,height-barHeight);ctx.clip();
+  ctx.scale(width/1000,width/1000);drawObject(ctx,object);ctx.restore();
+  // Crop transparent space so clicking a Word object selects the symbol itself,
+  // rather than an invisible rectangle covering the entire photograph.
+  const data=ctx.getImageData(0,0,width,height).data;
+  let left=width,top=height,right=-1,bottom=-1;
+  for (let y=0;y<height;y++) {
+    for(let x=0,offset=(y*width)*4+3;x<width;x++,offset+=4) if (data[offset]) {
+      if(x<left)left=x;if(x>right)right=x;if(y<top)top=y;if(y>bottom)bottom=y;
+    }
+  }
+  if (right<left || bottom<top) return null;
+  left=Math.max(0,left-1);top=Math.max(0,top-1);right=Math.min(width-1,right+1);bottom=Math.min(height-1,bottom+1);
+  const w=right-left+1,h=bottom-top+1,crop=makeCanvas(w,h);
+  crop.getContext('2d').drawImage(canvas,left,top,w,h,0,0,w,h);
+  const blob=await canvasBlob(crop,'image/png');
+  crop.width=1;crop.height=1;
+  return {x:left,y:top,width:w,height:h,blob,ext:'png',unlocked:isMastPart(object),name:wordObjectName(object,index)};
+}
+async function makeWordPhoto(project,position,photo,asset) {
+  const zip=new StoredZip();
+  // Limit the extra Word copy's pixel size for field tablets; originals and JPGs
+  // are still exported separately in the usual resolution.
+  const maxEdge=2200,factor=Math.min(1,maxEdge/Math.max(photo.width,photo.height));
+  const width=Math.max(1,Math.round(photo.width*factor)),height=Math.max(1,Math.round(photo.height*factor));
+  const background=await renderPhoto(project,position,{...photo,objects:[]},asset,maxEdge);
+  const layers=[{x:0,y:0,width,height,blob:background,ext:'jpg',name:'Originalfoto mit Fotoinfos'}];
+  const canvas=makeCanvas(width,height);
+  try {
+    const ordered=annotationsInLayerOrder(photo.objects);
+    for(let i=0;i<ordered.length;i++){
+      const layer=await wordOverlay(canvas,ordered[i],i);
+      if(layer)layers.push(layer);
+    }
+  } finally {canvas.width=1;canvas.height=1;}
+  // A4 page matching the photo orientation, with all objects anchored to
+  // the same paragraph at the top of the usable page.
+  const landscape=width>height,pageW=landscape?16838:11906,pageH=landscape?11906:16838,margin=850;
+  const usableW=pageW-2*margin,usableH=pageH-2*margin-120;
+  const scale=Math.min(usableW/width,usableH/height),emu=scale*635;
+  const xOffset=(usableW-width*scale)*635/2;
+  const rels=[],drawings=[];
+  for(let i=0;i<layers.length;i++){
+    const layer=layers[i],id=i+1,name='layer-'+id+'.'+layer.ext;
+    await zip.add('word/media/'+name,layer.blob);
+    rels.push(`<Relationship Id="rId${id}" Type="${REL}/image" Target="media/${name}"/>`);
+    drawings.push(wordPicture(layer,id,emu,xOffset,0));
+  }
+  await zip.add('[Content_Types].xml',XML_HEADER+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+  await zip.add('_rels/.rels',XML_HEADER+`<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`);
+  await zip.add('word/_rels/document.xml.rels',XML_HEADER+`<Relationships xmlns="${PACKAGE_REL}">${rels.join('')}</Relationships>`);
+  await zip.add('word/document.xml',XML_HEADER+`<w:document xmlns:w="${WORD_NS}" xmlns:r="${REL}" xmlns:wp="${WP_NS}" xmlns:a="${DRAW_NS}" xmlns:pic="${PIC_NS}">
+    <w:body><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:lineRule="exact" w:line="20"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr>${drawings.join('')}</w:p>
+      <w:sectPr><w:pgSz w:w="${pageW}" w:h="${pageH}"${landscape?' w:orient="landscape"':''}/><w:pgMar w:top="${margin}" w:right="${margin}" w:bottom="${margin}" w:left="${margin}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>
+    </w:body></w:document>`);
+  return zip.finish(WORD_MIME);
+}
+const kmzName = project => cleanName(project.station)+'_ZIM.kmz';
+async function makeKmz(project) {
+  const zip=new StoredZip();
+  const valid=posSorted(project).filter(pos=>validGps(pos.gps));
+  if (!valid.length) throw new Error('Noch keine GPS-Standorte erfasst.');
+  const groups=new Map(), styles=[];
+  const omitted=project.positions.length-valid.length;
+  for (const pos of valid) {
+    const group=fullArea(pos.area,pos.areaNo), gps=pos.gps, fields=pos.fields;
+    if (!groups.has(group)) groups.set(group,[]);
+    const id='pos-'+pos.no, iconPath='symbole/'+id+'.png';
+    const canvas=makeCanvas(80,80);
+    drawPin(canvas.getContext('2d'),40,40,{...pos,mapNo:pos.no},33);
+    await zip.add(iconPath,await canvasBlob(canvas,'image/png'));
+    styles.push(`<Style id="${id}"><IconStyle><scale>0.8</scale><Icon><href>${iconPath}</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0.7</scale></LabelStyle></Style>`);
+    const photo=pos.photos.find(item=>item.front);
+    let picture='';
+    if (photo) {
+      const photoPath='fotos/'+id+'.jpg';
+      await zip.add(photoPath,await renderPhoto(project,pos,photo,await getAsset(photo.id),1200));
+      picture=`<p><img src="${photoPath}" width="360" alt="Bearbeitetes Frontfoto"/></p>`;
+    }
+    const rows=[
+      ['Bahnhof',project.station+' ('+project.stationNo+')'],['Position',pos.no],['Planungsbereich',group],
+      ['Lageplan-Nr.',pos.pin ? pos.mapNo : '–'],['Gleis',fields.track],['Anzeiger',fields.model],
+      ['Befestigung',fields.mount],['Kante bis Blindenstreifen',has(fields.a)?fields.a+' cm':''],
+      ['Breite Blindenstreifen',has(fields.b)?fields.b+' cm':''],['Blindenstreifen bis Mast',has(fields.c)?fields.c+' cm':''],
+      ['Durchgangshöhe',has(fields.height)?fields.height+' cm':''],['Erfasster ZIM-Standort',gpsText(gps)],
+      ['Gemeldete Genauigkeit',gpsAccuracy(gps)],['GPS erfasst',new Date(gps.timestamp).toISOString()],['Bemerkung',fields.comment]
+    ];
+    const description=`<h3>${e(project.station)} · Position ${pos.no}</h3><table>${rows.map(([label,val])=>`<tr><td><b>${e(label)}</b></td><td>${e(has(val)?val:'–')}</td></tr>`).join('')}</table>${picture}`;
+    groups.get(group).push(`<Placemark><name>Pos. ${pos.no}</name><styleUrl>#${id}</styleUrl><description>${xml(description)}</description><Point><altitudeMode>clampToGround</altitudeMode><coordinates>${gps.lon},${gps.lat},0</coordinates></Point></Placemark>`);
+  }
+  const doc=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(project.station+' – ZIM-Begehung')}</name><description>${xml(valid.length+' erfasste GPS-Standorte. '+omitted+' Position(en) ohne Standort nicht auf der Karte. Die gemeldete Genauigkeit ist keine Vermessung.')}</description>${styles.join('')}${[...groups].map(([group,marks])=>`<Folder><name>${xml(group)}</name>${marks.join('')}</Folder>`).join('')}</Document></kml>`;
+  await zip.add('doc.kml',doc);
+  return zip.finish('application/vnd.google-earth.kmz');
+}
 async function makeDropboxZip(project) {
   const zip = new StoredZip();
   const root = projectName(project)+'/';
@@ -1184,7 +1452,8 @@ async function makeDropboxZip(project) {
     const base = folder+cleanName(photoBase(position,photo,index));
     let path = base, version=2;
     while (occupied.has((path+'.'+photo.ext).toLowerCase()) ||
-      (photo.objects.length && occupied.has((path+'_bearbeitet.jpg').toLowerCase()))) {
+      (photo.objects.length && (occupied.has((path+'_bearbeitet.jpg').toLowerCase()) ||
+        occupied.has((path+'_bearbeitbar.docx').toLowerCase())))) {
       path = base+' ('+version+')';
       version++;
     }
@@ -1193,8 +1462,11 @@ async function makeDropboxZip(project) {
     if (photo.objects.length) {
       occupied.add((path+'_bearbeitet.jpg').toLowerCase());
       await zip.add(path+'_bearbeitet.jpg',await renderPhoto(project,position,photo,asset));
+      occupied.add((path+'_bearbeitbar.docx').toLowerCase());
+      await zip.add(path+'_bearbeitbar.docx',await makeWordPhoto(project,position,photo,asset));
     }
   }
+  if (project.positions.some(pos=>validGps(pos.gps))) await zip.add(root+kmzName(project),await makeKmz(project));
   return zip.finish();
 }
 function backupPath(ref) {return 'originale/'+ref.id+'.'+ref.ext;}
@@ -1210,7 +1482,8 @@ function validObject(object) {
   const {x,y,scale,rotation,color,text,points,symbol} = object;
   if (![x,y,scale,rotation].every(Number.isFinite) || scale < .05 || scale > 12
     || !SOLID_COLORS.some(([,value]) => value === color) || typeof text !== 'string' || text.length > 250) return false;
-  if (object.type === 'symbol') return Object.hasOwn(SYMBOLS,symbol);
+  if (object.type === 'symbol') return Object.hasOwn(SYMBOLS,symbol)
+    && (!isMastPart(object) || mastDimensions(object).every(value => Number.isFinite(value) && value>=2 && value<=2000));
   if (object.type === 'text') return true;
   return Array.isArray(points) && (object.type === 'free' ? points.length >= 1 : points.length === 2)
     && points.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite));
@@ -1253,7 +1526,11 @@ async function restoreBackup(file) {
     const pos = {no,pin:pin ? {x:pin.x,y:pin.y} : null,area:hasArea(area) ? area : '',
       areaNo:typeof areaNo === 'string' ? areaNo : '',areaExplicit:source.areaExplicit === true,fields:{},photos:[]};
     if (validMapNo(source.mapNo)) pos.mapNo=source.mapNo;
-    for (const key of new Set([...COLUMNS.map(([,key]) => key).filter(Boolean),'track'])) {
+    if (validGps(source.gps)) {
+      const {lat,lon,accuracy,timestamp}=source.gps;
+      pos.gps={lat,lon,accuracy,timestamp};
+    }
+    for (const key of new Set([...COLUMNS.map(([,key]) => key).filter(key=>key && key!=='positionNo'),'track'])) {
       if (Object.hasOwn(fields,key) && typeof fields[key] === 'string') pos.fields[key] = fields[key];
     }
     for (const photo of photos) pos.photos.push(await restoreImage(photo,true));
@@ -1267,6 +1544,8 @@ async function restoreBackup(file) {
   project.recycled = [...new Set(original.recycled.filter(no => Number.isSafeInteger(no) && no>0 && no<project.nextNo && !usedNumbers.has(no)))].sort((a,b) => a-b);
   if (hasArea(original.lastArea?.area)) project.lastArea = {area:original.lastArea.area,
     areaNo:typeof original.lastArea.areaNo === 'string' ? original.lastArea.areaNo : ''};
+  if (Array.isArray(original.positionOrder)) project.positionOrder=original.positionOrder;
+  normalizePositionNumbers(project);
   initializeMapNumbers(project);
   await saveProject(project,additions);
   return project;
@@ -1274,7 +1553,7 @@ async function restoreBackup(file) {
 /* App navigation and forms. A position is a draft until it contains survey data;
    leaving an empty draft releases just that draft's number. */
 const state = {page:'home',project:null,projectTab:'positions',position:null,positionView:'new',step:0,more:false,
-  recentProject:null,saved:null,editor:null,tabletInstall:null};
+  recentProject:null,saved:null,editor:null,tabletInstall:null,editPositions:false};
 let projects = [];
 let cameraTarget = null;
 let formBusy = false;
@@ -1387,22 +1666,31 @@ function currentMapKey(project,position) {
 }
 function overviewHtml(project) {
   const rows=posSorted(project);
+  const editing=state.editPositions && rows.length>0;
   return `<section class="position-index">
     ${state.saved ? `<p class="saved-notice">${icon('check')} Position ${state.saved} gespeichert</p>` : ''}
-    <div class="row between list-heading"><h2>${positionsText(rows.length)}</h2>
-      <div class="row">
+    <div class="row between list-heading">
+      <div class="position-edit-heading"><h2>${positionsText(rows.length)}</h2>
+        ${rows.length ? button(editing?'Fertig':'Bearbeiten','edit-positions',{className:'position-edit-toggle',attributes:`aria-pressed="${editing}"`}) : ''}
+      </div>
+      ${editing ? '' : `<div class="row">
         ${button('Bereichsfotos','area-photos',{icon:'camera'})}
         ${button(state.saved ? 'Nächste Position' : 'Position anlegen','new-position',{className:'primary strong',icon:'plus'})}
-      </div>
+      </div>`}
     </div>
-    ${rows.length ? `<div class="group-list">${rows.map(pos => {
+    ${rows.length ? `<div class="group-list position-order-list" aria-label="Positionen">${rows.map(pos => {
       const needs=missing(project,pos).length;
-      return `<button type="button" class="group-row" data-act="open-position" data-value="${pos.no}"
-        aria-label="Position ${pos.no}, ${e(fullArea(pos.area,pos.areaNo))}, ${needs ? 'unvollständig' : 'vollständig'}">
-        <span class="item-icon position-number" aria-hidden="true">${pos.no}</span>
+      const copy=`<span class="item-icon position-number" aria-hidden="true">${pos.no}</span>
         <span class="item-copy"><strong>${e(fullArea(pos.area,pos.areaNo))}</strong>
-          <small>${photosText(pos.photos.length)} · ${needs ? 'Unvollständig' : 'Vollständig'}</small></span>
-        ${needs ? '<i class="dot" aria-hidden="true"></i>' : ''}${icon('chevron')}
+          <small>${photosText(pos.photos.length)} · ${needs ? 'Unvollständig' : 'Vollständig'}${pos.pin ? ' · '+currentMapKey(project,pos) : ''}</small></span>
+        ${needs ? '<i class="dot" aria-hidden="true"></i>' : ''}`;
+      return editing ? `<div class="group-row position-edit-row" data-position-no="${pos.no}">
+        ${button('','delete-position',{className:'position-delete',icon:'minusCircle',value:pos.no,attributes:`aria-label="Position ${pos.no} löschen"`})}
+        ${copy}
+        ${button('','position-drag',{className:'position-drag',icon:'reorder',value:pos.no,attributes:`aria-label="Position ${pos.no} verschieben" title="Ziehen oder Pfeiltasten zum Verschieben"`})}
+      </div>` : `<button type="button" class="group-row" data-act="open-position" data-value="${pos.no}"
+        aria-label="Position ${pos.no}, ${e(fullArea(pos.area,pos.areaNo))}, ${needs ? 'unvollständig' : 'vollständig'}">
+        ${copy}${icon('chevron')}
       </button>`;
     }).join('')}</div>` : stageBlank('pin','Noch keine Positionen','Lege die erste Position für diese Begehung an.')}
   </section>`;
@@ -1490,13 +1778,14 @@ function positionHtml(project,position) {
   let fields;
   if (step === 0) fields = areaPanel(position);
   if (step === 1) fields = planPanel(project,position);
-  if (step===FRONT_STEP) fields=photosPanel(position,true)+positionDetails(position);
+  if (step===FRONT_STEP) fields=photosPanel(position,true)+positionDetails(position)+gpsPanel(position);
   if (step===EXTRA_STEP) fields=photosPanel(position,false);
   const layout = step===1 ? 'map-step' : showPhoto ? 'photo-step' : 'form-step';
   return `<nav class="steps" id="steps" aria-label="Erfassungsschritte">${stepHtml(project,position)}</nav>
     <div class="workbench position-workbench ${layout}"><section class="stage-card ${hasSurface ? '' : 'empty'}">
       <div class="stage-title"><span>${e(stage)}</span>
-        ${hasSurface ? (showPhoto ? button('Foto bearbeiten','edit-photo',{icon:'pencil',value:photo.id}) :
+        ${hasSurface ? (showPhoto ? `<div class="row">${button('Foto bearbeiten','edit-photo',{icon:'pencil',value:photo.id})}
+          ${step===FRONT_STEP ? frontDeleteButton(photo) : ''}</div>` :
           button('Groß anzeigen','show-plan',{icon:'fit'})) : ''}</div>
       ${hasSurface ? `<canvas class="surface ${showPhoto || step!==1 ? 'read-only' : ''}" id="stage" tabindex="0"
           aria-label="${showPhoto ? 'Vorschau des Fotos' : 'Lageplan'}"></canvas>` :
@@ -1593,6 +1882,15 @@ function positionDetails(position) {
     <div class="equipment-fields" id="equipment-fields">${equipmentPanel(position)}</div>
   </section>`;
 }
+function gpsPanelContent(position) {
+  const gps=validGps(position.gps)?position.gps:null;
+  return `<div><h2>GPS-Standort</h2><p class="muted">Direkt am geplanten ZIM-Standort erfassen.</p></div>
+    ${gps ? `<p class="gps-saved">${icon('check')} GPS erfasst · ${e(gpsAccuracy(gps))}</p><small>${e(gpsText(gps))}</small>` : '<p class="muted">Noch kein Standort erfasst</p>'}
+    ${button(gps?'GPS-Standort neu erfassen':'GPS-Standort erfassen','capture-gps',{icon:'location',className:'primary strong'})}`;
+}
+function gpsPanel(position) {
+  return `<section class="gps-panel" id="gps-panel" aria-label="GPS-Standort">${gpsPanelContent(position)}</section>`;
+}
 function equipmentPanel(position) {
   const f = position.fields;
   const platform = position.area === 'Bstg';
@@ -1627,8 +1925,7 @@ function equipmentPanel(position) {
         .map(([key,label]) => selectField(key,label,STATUS,f[key])).join('')}
       ${selectField('mast','Bemerkung Mast',MAST,f.mast)}
     </div></details>
-    </div>
-    ${button('Position löschen','delete-position',{className:'danger equipment-delete'})}`;
+    </div>`;
 }
 function refreshEquipmentFields(trigger) {
   const panel = $('#equipment-fields');
@@ -1695,6 +1992,7 @@ async function setThumbs(root) {
   }));
 }
 function render({preserve = false} = {}) {
+  if (positionDrag) finishPositionDrag(false,false);
   const scroll = preserve ? $('.panel-body')?.scrollTop : 0;
   const positionScroll = $('#position-list')?.scrollLeft || 0;
   const stepsScroll = preserve ? $('#steps')?.scrollLeft : 0;
@@ -1739,11 +2037,9 @@ function refreshProjectList() {
 }
 function releaseEmpty(project,position) {
   if (!position || !emptyPosition(position)) return false;
-  const area=mapArea(position);
-  if (position.mapNo && nextMapNumber(project,area)===position.mapNo+1) project.nextMapNo[area]=position.mapNo;
   project.positions = project.positions.filter(pos => pos!==position);
-  project.recycled.push(position.no);
-  project.recycled.sort((a,b) => a-b);
+  normalizePositionNumbers(project);
+  initializeMapNumbers(project);
   return true;
 }
 async function leavePosition() {
@@ -1755,8 +2051,10 @@ async function leavePosition() {
   state.more = false;
 }
 async function openProject(project) {
-  initializeMapNumbers(project);
+  let changed=normalizePositionNumbers(project);
+  if (initializeMapNumbers(project)) changed=true;
   state.project = project;
+  state.editPositions = false;
   state.position = null;
   state.step = 0;
   state.positionView = 'new';
@@ -1765,13 +2063,13 @@ async function openProject(project) {
   try {window.localStorage?.setItem('zim-recent-project',project.id);} catch {}
   state.saved = null;
   state.page = 'project';
-  let changed = false;
   for (const position of [...project.positions]) if (releaseEmpty(project,position)) changed = true;
   if (changed) await saveProject(project);
   window.scrollTo(0,0);
   render();
 }
 async function startPosition() {
+  state.editPositions=false;
   const project = state.project;
   await leavePosition();
   const position = newPosition(project);
@@ -1787,9 +2085,11 @@ async function startPosition() {
   render();
 }
 async function openPosition(no) {
+  state.editPositions=false;
   if (state.position?.no !== no) {
+    const target=state.project.positions.find(pos => pos.no===no);
     await leavePosition();
-    state.position = state.project.positions.find(pos => pos.no===no) || null;
+    state.position = state.project.positions.includes(target) ? target : null;
   }
   state.saved = null;
   state.projectTab = 'positions';
@@ -1800,6 +2100,7 @@ async function openPosition(no) {
   render();
 }
 async function openProjectTab(tab) {
+  state.editPositions=false;
   if (dialog.open) dialog.close();
   await leavePosition();
   state.projectTab=tab;
@@ -1818,7 +2119,7 @@ function setArea(key) {
     position.areaNo='';
     position.area=key;
     delete position.mapNo;
-    if (position.pin) assignMapNumber(project,position);
+    initializeMapNumbers(project);
   }
   updateLastArea(position);
   persist(project);
@@ -1904,7 +2205,8 @@ function segmentDistance([x,y],[ax,ay],[bx,by]) {
 }
 function objectBounds(object) {
   if (object.type==='symbol') {
-    const [w,h] = SYMBOLS[object.symbol];
+    const [w,h] = isMastPart(object) ? mastDimensions(object) : SYMBOLS[object.symbol];
+    if (isMastPart(object) || isZimSymbol(object.symbol)) return [-w*.34,-h*.34,w*.34,h*.34];
     const labelWidth = object.text.length*10+17;
     const half = Math.max(w,labelWidth)*.34;
     return [-half,(-h/2-31)*.68,half,h*.34];
@@ -1944,8 +2246,8 @@ function makeObject(editor,type,point) {
   return {type,x:point.x,y:point.y,color:editor.color,text:'',scale:1,rotation:0};
 }
 function writePin(project,position,value) {
-  if (value) assignMapNumber(project,position);
   position.pin = value;
+  initializeMapNumbers(project);
   persist(project);
   refreshStatus();
   const remove = $('[data-act="remove-pin"]');
@@ -1953,6 +2255,23 @@ function writePin(project,position,value) {
   for (const key of document.querySelectorAll('.map-current')) key.innerHTML=currentMapKey(project,position);
   modalSurface?.redraw();
   gestureSurface?.redraw();
+}
+// Position the small red trash icon outside the selected symbol, keeping a
+// full touch target clear of move/resize grips even near a viewport edge.
+function symbolDeletePoint(outline,grips,width,height) {
+  const x0=Math.min(...outline.map(p=>p.x)),x1=Math.max(...outline.map(p=>p.x));
+  const y0=Math.min(...outline.map(p=>p.y)),y1=Math.max(...outline.map(p=>p.y));
+  const cx=(x0+x1)/2,cy=(y0+y1)/2, gap=36,edge=23;
+  const candidates=[
+    [x1+gap,y0-gap],[x0-gap,y0-gap],[x1+gap,y1+gap],[x0-gap,y1+gap],
+    [cx,y0-gap-18],[cx,y1+gap+18],[x1+gap+18,cy],[x0-gap-18,cy],
+    [width-edge,edge],[edge,edge],[width-edge,height-edge],[edge,height-edge]
+  ].map(([x,y])=>({x:clamp(x,Math.min(edge,width/2),Math.max(width-edge,width/2)),
+    y:clamp(y,Math.min(edge,height/2),Math.max(height-edge,height/2))}));
+  const separation=p=>Math.min(Infinity,...grips.map(g=>Math.hypot(g.x-p.x,g.y-p.y)));
+  const outside=p=>Math.hypot(Math.max(x0-p.x,0,p.x-x1),Math.max(y0-p.y,0,p.y-y1));
+  return candidates.find(p=>separation(p)>=44 && outside(p)>=22)
+    || candidates.reduce((best,p)=>Math.min(separation(p),100)+Math.min(outside(p),25)>Math.min(separation(best),100)+Math.min(outside(best),25)?p:best);
 }
 function createSurface(canvas,{project,position,editable,photo,editor}) {
   const ctx = canvas.getContext('2d');
@@ -1970,8 +2289,83 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
   const fitScale = () => Math.min(width/cellWidth,height/cellHeight);
   const inside = point => point.x>=0 && point.x<=cellWidth && point.y>=0 && point.y<=cellHeight;
   const normalized = point => ({x:clamp(point.x/cellWidth,0,1),y:clamp(point.y/cellHeight,0,1)});
-  const radius = () => Math.max(12,Math.min(19,width*.026));
-  const hasResizeHandles = object => object?.type==='symbol' && ['select','symbol'].includes(editor.tool);
+  // The drawing has smaller markers, but the touch target stays large.
+  const radius = active => active ? Math.max(10,Math.min(14,width*.02)) : Math.max(6,Math.min(10,width*.013));
+  const pinHitRadius=()=>Math.max(22,Math.min(26,width*.026+7));
+  const hasResizeHandles = object => object?.type==='symbol';
+  function mastHandles(object) {
+    const [,,right,bottom]=objectBounds(object);
+    const unit=scale*object.scale;
+    // Keep grips physically separated even when the visible mast is only a few pixels wide.
+    const horizontal=Math.max(right+18/unit,44/unit);
+    const vertical=Math.max(bottom+18/unit,44/unit);
+    const handle=(axis,side,local) => ({
+      axis,side,point:toScreen(worldPoint(object,local))
+    });
+    const handles=[
+      handle('width',-1,[-horizontal,0]),
+      handle('width',1,[horizontal,0]),
+      handle('height',-1,[0,-vertical])
+    ];
+    const center=toScreen(worldPoint(object,[0,0]));
+    const offsets=[[horizontal,-44/unit],[-horizontal,-44/unit],[horizontal,44/unit],[-horizontal,44/unit]];
+    const move=offsets.map(local=>toScreen(worldPoint(object,local)))
+      .find(point=>point.x>=20 && point.x<=width-20 && point.y>=20 && point.y<=height-20) || center;
+    handles.push({axis:'move',point:move});
+    return handles;
+  }
+  function deletePoint(object) {
+    const outline=objectCorners(object).map(point=>toScreen(worldPoint(object,point)));
+    const grips=isMastPart(object) ? mastHandles(object).map(handle=>handle.point) : outline;
+    return symbolDeletePoint(outline,grips,width,height);
+  }
+  function drawDeleteButton(object) {
+    const {x,y}=deletePoint(object);
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);
+    ctx.fillStyle='#d82e35';ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.lineWidth=1.6;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();
+    ctx.moveTo(-7,-5);ctx.lineTo(7,-5);
+    ctx.moveTo(-3,-5);ctx.lineTo(-3,-8);ctx.lineTo(3,-8);ctx.lineTo(3,-5);
+    ctx.moveTo(-5,-5);ctx.lineTo(-4,7);ctx.lineTo(4,7);ctx.lineTo(5,-5);
+    ctx.moveTo(-1.5,-2);ctx.lineTo(-1.5,4);ctx.moveTo(1.5,-2);ctx.lineTo(1.5,4);
+    ctx.stroke();ctx.restore();
+  }
+  function hitDeleteButton(object,point) {
+    const target=deletePoint(object);
+    return Math.hypot(target.x-point.x,target.y-point.y)<=22;
+  }
+  function drawMastHandles(object) {
+    for (const {axis,point:{x,y}} of mastHandles(object)) {
+      ctx.beginPath();
+      ctx.arc(x,y,axis==='move'?16:10,0,Math.PI*2);
+      ctx.fillStyle=axis==='move'?'#0878e8':'#ffd400';
+      ctx.fill();
+      ctx.strokeStyle='#1b1c19';
+      ctx.lineWidth=2;
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(x,y);
+      if (axis!=='move') ctx.rotate(object.rotation+(axis==='height'?Math.PI/2:0));
+      ctx.strokeStyle=axis==='move'?'#fff':'#1b1c19';
+      ctx.lineWidth=1.6;
+      ctx.lineCap='round';
+      ctx.lineJoin='round';
+      const arrow=length=>{
+        ctx.beginPath();
+        ctx.moveTo(-length,0);ctx.lineTo(length,0);
+        ctx.moveTo(-length+3,-3);ctx.lineTo(-length,0);ctx.lineTo(-length+3,3);
+        ctx.moveTo(length-3,-3);ctx.lineTo(length,0);ctx.lineTo(length-3,3);
+        ctx.stroke();
+      };
+      arrow(axis==='move'?10:6);
+      if (axis==='move') {ctx.rotate(Math.PI/2);arrow(10);}
+      ctx.restore();
+    }
+  }
   function redraw() {
     if (!alive || !image || !width || !height) return;
     ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
@@ -1986,17 +2380,17 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     ctx.rect(0,0,cellWidth,cellHeight);
     ctx.clip();
     if (photo) {
-      for (const object of photo.objects) {
+      const annotations=draft ? [...photo.objects,draft] : photo.objects;
+      for (const object of annotationsInLayerOrder(annotations)) {
         if (!manipulation?.erased?.has(object)) drawObject(ctx,object);
       }
     }
-    if (draft) drawObject(ctx,draft);
     ctx.restore();
     if (project) {
       const positions = posSorted(project).sort((a,b) => Number(a===position)-Number(b===position));
       for (const pos of positions) {
         const pin = pos===position ? temporaryPin || pos.pin : pos.pin;
-        if (pin) drawPin(ctx,tx+pin.x*cellWidth*scale,ty+pin.y*cellHeight*scale,pos,radius(),pos===position);
+        if (pin) drawPin(ctx,tx+pin.x*cellWidth*scale,ty+pin.y*cellHeight*scale,pos,radius(pos===position),pos===position);
       }
     }
     const selected = editor && editor.photo.objects[editor.selected];
@@ -2005,23 +2399,24 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       ctx.beginPath();
       outline.forEach(({x,y},index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
       ctx.closePath();
-      ctx.strokeStyle = '#141611';
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
       ctx.stroke();
-      ctx.setLineDash([6,4]);
-      ctx.strokeStyle = '#ffd400';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#0878e8';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.setLineDash([]);
-      if (hasResizeHandles(selected)) {
-        ctx.fillStyle='#ffd400';
-        ctx.strokeStyle='#1b1c19';
-        ctx.lineWidth=2;
+      if (hasResizeHandles(selected) && isMastPart(selected)) {
+        drawMastHandles(selected);
+      } else if (hasResizeHandles(selected)) {
+        ctx.fillStyle='#ffffff';
+        ctx.strokeStyle='#0878e8';
+        ctx.lineWidth=1.5;
         for (const {x,y} of outline) {
           ctx.fillRect(x-6,y-6,12,12);
           ctx.strokeRect(x-6,y-6,12,12);
         }
       }
+      if (selected.type==='symbol') drawDeleteButton(selected);
       if (['arrow','distance'].includes(selected.type)) for (const endpoint of selected.points) {
         const {x,y} = toScreen(worldPoint(selected,endpoint));
         ctx.beginPath();
@@ -2080,7 +2475,13 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     fit();
   }).catch(error => {if (alive) report(error);});
   function stopManipulation(revert) {
-    if (manipulation?.snapshot && editor && revert) editor.photo.objects = manipulation.snapshot;
+    if (editor && revert && manipulation) {
+      if (manipulation.snapshot) editor.photo.objects=manipulation.snapshot;
+      if (manipulation.previousSelection!==undefined && editor.selected!==manipulation.previousSelection) {
+        editor.selected=manipulation.previousSelection;
+        syncEditor();
+      }
+    }
     manipulation=null;
     draft=null;
     temporaryPin=null;
@@ -2167,10 +2568,13 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       return;
     }
     const start = toImage(point);
-    const motion = {id:event.pointerId,point,start,tx,ty,mode:editor?'idle':'pan',moved:false};
+    const motion = {id:event.pointerId,point,start,tx,ty,mode:editor?'idle':'pan',moved:false,previousSelection:editor?.selected};
     const touchAfterPen=penSeen && event.pointerType==='touch';
     const selected=editor?.photo.objects[editor.selected];
-    const corners=hasResizeHandles(selected) ? objectCorners(selected).map(corner => worldPoint(selected,corner)) : [];
+    const canGrip=editor && !penErase && (event.pointerType==='touch' || ['select','symbol'].includes(editor.tool));
+    const mastHandle=canGrip && hasResizeHandles(selected) && isMastPart(selected) ? mastHandles(selected)
+      .find(handle=>Math.hypot(handle.point.x-point.x,handle.point.y-point.y)<=(handle.axis==='move'?22:19)) : null;
+    const corners=canGrip && hasResizeHandles(selected) && !isMastPart(selected) ? objectCorners(selected).map(corner => worldPoint(selected,corner)) : [];
     let corner=-1, nearest=event.pointerType==='touch' ? 18 : 13;
     // Keep the center draggable even when a symbol has been scaled down.
     if (corners.length) nearest=Math.min(nearest,Math.hypot(corners[0].x-corners[2].x,corners[0].y-corners[2].y)*scale/3);
@@ -2179,14 +2583,25 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       const distance=Math.hypot(hit.x-point.x,hit.y-point.y);
       if (distance<nearest) {nearest=distance;corner=index;}
     });
-    const touchSymbol=editor && touchAfterPen && editor.tool!=='erase' && inside(start)
-      ? editor.photo.objects.findLastIndex(object => object.type==='symbol' && hitObject(object,start,8/scale)) : -1;
+    const touchSymbol=editor && event.pointerType==='touch' && editor.tool!=='erase' && inside(start)
+      ? topAnnotationIndex(editor.photo.objects,object => object.type==='symbol' && hitObject(object,start,8/scale)) : -1;
     if (project && editable && position && event.button===0) {
       const active = position.pin && toScreen({x:position.pin.x*cellWidth,y:position.pin.y*cellHeight});
-      if (active && Math.hypot(active.x-point.x,active.y-point.y)<radius()+7) {
+      if (active && Math.hypot(active.x-point.x,active.y-point.y)<pinHitRadius()) {
         motion.mode='pin';
         motion.offset={x:start.x-position.pin.x*cellWidth,y:start.y-position.pin.y*cellHeight};
       } else if (inside(start)) motion.mode='map-tap';
+    } else if (selected?.type==='symbol' && !penErase && event.button===0 && hitDeleteButton(selected,point)) {
+      motion.mode='delete-symbol';
+      motion.index=editor.selected;
+    } else if (mastHandle && event.button===0) {
+      if (mastHandle.axis==='move') startObjectMove(motion,editor.selected);
+      else {
+        motion.mode='mast-resize';
+        motion.index=editor.selected;
+        motion.snapshot=structuredClone(editor.photo.objects);
+        motion.handle=mastHandle;
+      }
     } else if (corner>=0 && event.button===0) {
       const anchor=corners[(corner+2)%4], handle=corners[corner];
       motion.mode='resize';
@@ -2197,7 +2612,11 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       motion.offset={x:start.x-handle.x,y:start.y-handle.y};
     } else if (touchSymbol>=0 && event.button===0) {
       startObjectMove(motion,touchSymbol);
-    } else if (editor && (event.button===0 || penErase) && (!touchAfterPen || editor.tool==='erase')) {
+    } else if (editor && event.pointerType==='touch' && selected?.type==='symbol' && editor.tool!=='erase') {
+      // The first deliberate tap outside the selected symbol clears it.
+      // Delay until pointerup so the first finger of a pinch cannot deselect it.
+      motion.mode='deselect';
+    } else if (editor && (event.button===0 || penErase) && (!touchAfterPen || ['erase','select'].includes(editor.tool))) {
       if (editor.tool==='select') {
         const objects=editor.photo.objects;
         const selected=objects[editor.selected];
@@ -2212,13 +2631,13 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
           motion.endpoint=endpoint;
           motion.snapshot=structuredClone(objects);
         } else {
-          let index=objects.length-1;
-          while (index>=0 && !hitObject(objects[index],start,12/scale)) index--;
+          const index=topAnnotationIndex(objects,object=>hitObject(object,start,12/scale));
           startObjectMove(motion,index);
         }
       } else if (inside(start)) {
         motion.mode=editor.tool;
         if (motion.mode==='free' || motion.mode==='erase') {
+          if (editor.selected>=0) {editor.selected=-1;syncEditor();}
           motion.erased=new Set();
           sweepFreehand(motion,event,start);
         } else if (['arrow','distance'].includes(editor.tool)) {
@@ -2257,6 +2676,17 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     } else if (motion.mode==='endpoint' && motion.moved) {
       const object=editor.photo.objects[motion.index];
       object.points[motion.endpoint]=localPoint(object,current);
+    } else if (motion.mode==='mast-resize' && motion.moved) {
+      const object=editor.photo.objects[motion.index], original=motion.snapshot[motion.index];
+      const {axis,side}=motion.handle;
+      const index=axis==='width'?0:1;
+      const initial=mastDimensions(original)[index];
+      const delta=localPoint(original,current)[index]-localPoint(original,motion.start)[index];
+      const size=clamp(initial+side*delta/.68,2,2000);
+      object[axis==='width'?'mastWidth':'mastHeight']=size;
+      const offset=[0,0];
+      offset[index]=side*(size-initial)*.34;
+      Object.assign(object,worldPoint(original,offset));
     } else if (motion.mode==='resize' && motion.moved) {
       const object=editor.photo.objects[motion.index], original=motion.snapshot[motion.index];
       const {anchor,axis,offset}=motion;
@@ -2293,9 +2723,16 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     const motion=manipulation;
     if (motion?.id!==event.pointerId) return;
     if (!cancelled) {
+      if (motion.mode==='delete-symbol' && !motion.moved) {
+        const object=editor.photo.objects[motion.index];
+        if (object?.type==='symbol' && editor.selected===motion.index && hitDeleteButton(object,screen(event))) {
+          updateObjects(editor,objects=>{objects.splice(motion.index,1);editor.selected=-1;});
+        }
+      }
+      if (motion.mode==='deselect' && !motion.moved) {editor.selected=-1;syncEditor();}
       if (motion.mode==='pin' && motion.moved && temporaryPin) writePin(project,position,temporaryPin);
       if (motion.mode==='map-tap' && !motion.moved) writePin(project,position,normalized(motion.start));
-      if (['endpoint','object','resize'].includes(motion.mode) && motion.moved) commitObjects(editor,motion.snapshot);
+      if (['endpoint','object','resize','mast-resize'].includes(motion.mode) && motion.moved) commitObjects(editor,motion.snapshot);
       if (motion.mode==='symbol' && !motion.moved) insertSymbol(editor,editor.symbol,motion.start);
       if (motion.mode==='text' && !motion.moved) editObjectDialog(editor,makeObject(editor,'text',motion.start),false);
       if (motion.erased && (draft || motion.erased.size)) {
@@ -2373,6 +2810,7 @@ function editorHtml(editor) {
       : iconButton('Zurück zur Fotoübersicht','close-editor','back')}
       <div><h2>${e(title)}</h2><small>${position ? 'Pos. '+position.no+' · ' : ''}${e(fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo))}</small></div></div>
       ${combined ? `<div class="row photo-editor-actions">${iconButton('Bild speichern','save-image','download')}
+        ${frontDeleteButton(photo)}
         ${button('Angaben','photo-details',{className:'primary',icon:'down',attributes:'aria-label="Zu den Angaben"'})}</div>`
         : `<div class="row">${button('Bild speichern','save-image',{icon:'download'})}${button('Fertig','close-editor',{className:'primary',icon:'check'})}</div>`}</div>
     <div class="editor-layout">
@@ -2389,6 +2827,7 @@ function editorHtml(editor) {
   </section>${combined ? `<section class="project combined-details">
     ${positionDetails(position)}
     <details class="section-box combined-photo-list"><summary>Frontfotos</summary>${photosPanel(position,true,false)}</details>
+    ${gpsPanel(position)}
     ${stepNavigation(project,position)}
   </section>` : ''}`;
 }
@@ -2403,11 +2842,11 @@ function editorActions(editor) {
     `<button type="button" data-act="color" data-value="${value}" aria-label="${label}" title="${label}"
       aria-pressed="${editor.color===value}"><i class="paint-color" style="background:${value}"></i></button>`).join('')}</div></div>
     ${selected ? `<div><h3>Markierung</h3><div class="row" style="margin-top:5px">
-      ${button('Bearbeiten','edit-object',{attributes:['text','distance','symbol'].includes(selected.type)?'':'disabled'})}
+      ${button('Bearbeiten','edit-object',{attributes:!isMastPart(selected) && ['text','distance','symbol'].includes(selected.type)?'':'disabled'})}
       ${button('Kleiner','object-scale',{value:.84})}${button('Größer','object-scale',{value:1.19})}
       ${button('Drehen','object-rotate')}${button('Kopieren','object-copy')}${button('Löschen','object-delete')}</div></div>` :
       '<p class="muted">Markierung auswählen, um sie zu bearbeiten.</p>'}
-    ${button('Foto löschen','delete-photo',{className:'danger'})}`;
+    ${isCombinedEditor(editor) ? '' : button('Foto löschen','delete-photo',{className:'danger',icon:'trash',value:editor.photo.id})}`;
 }
 function syncEditor() {
   const editor=state.editor;
@@ -2448,7 +2887,7 @@ function insertSymbol(editor,key,point) {
   if (!Object.hasOwn(SYMBOLS,key)) return;
   const object=makeObject(editor,'symbol',point);
   object.symbol=key;
-  object.text=symbolLabel(key,editor.position?.fields.model);
+  object.text=isMastPart(object)?'':symbolLabel(key,editor.position?.fields.model);
   addObject(editor,object);
 }
 function drawSymbolTiles() {
@@ -2513,7 +2952,79 @@ function drawSymbolTiles() {
 /* Dialogs use browser focus management without native alert, prompt or confirm. */
 let modalSurface=null;
 let sharedFile=null;
+let gpsSession=null;
+function stopGps(session=gpsSession) {
+  if (!session) return;
+  if (gpsSession===session) gpsSession=null;
+  if (session.watch!==null) navigator.geolocation?.clearWatch(session.watch);
+  session.watch=null;
+}
+function gpsQuality(gps) {
+  return gps.accuracy<=3 ? ['good','Gute gemeldete Genauigkeit'] : gps.accuracy<=8 ? ['fair','Mittlere gemeldete Genauigkeit'] : ['poor','Geringe gemeldete Genauigkeit'];
+}
+function paintGps(session,message='') {
+  if (gpsSession!==session || !dialog.open || !$('#gps-reading')) return;
+  const reading=$('#gps-reading'), accept=$('#accept-gps'), best=session.best;
+  if (best) {
+    const [style,label]=gpsQuality(best);
+    reading.className='gps-quality '+style;
+    reading.innerHTML=`<strong>${e(gpsAccuracy(best))}</strong><span>${e(label)}</span><small>${e(gpsText(best))}</small>`;
+  } else {
+    reading.className='gps-quality';
+    reading.textContent='GPS-Signal wird gesucht …';
+  }
+  $('#gps-message').textContent=message || (best?'Beste bisher gemeldete Messung. Bleibe am Standort stehen oder übernimm sie.':'Bitte bleibe am Standort stehen.');
+  accept.disabled=!best || session.saving;
+}
+function openGpsDialog() {
+  const {project,position}=state;
+  if (!position || state.step!==FRONT_STEP || formBusy) return;
+  openDialog('GPS-Standort erfassen',`<p>Stelle dich direkt an die geplante ZIM-Position und bleibe kurz stehen.</p>
+    <div id="gps-reading" class="gps-quality" aria-live="polite">GPS-Signal wird gesucht …</div>
+    <p id="gps-message" class="muted gps-dialog-status" role="status">Bitte bleibe am Standort stehen.</p>
+    <div class="dialog-actions">${button('Abbrechen','close-dialog')}
+      ${button('Standort übernehmen','accept-gps',{className:'primary strong',icon:'check',attributes:'id="accept-gps" disabled'})}</div>`);
+  const session={project,position,watch:null,best:null,saving:false};
+  gpsSession=session;
+  if (!navigator.geolocation) {paintGps(session,'GPS-Standortabfrage ist auf diesem Gerät nicht verfügbar.');return;}
+  try {
+    session.watch=navigator.geolocation.watchPosition(result=>{
+      if (gpsSession!==session || session.saving) return;
+      const gps={lat:result.coords.latitude,lon:result.coords.longitude,accuracy:result.coords.accuracy,timestamp:result.timestamp};
+      if (!validGps(gps)) return;
+      if (!session.best || gps.accuracy<=session.best.accuracy) session.best=gps;
+      paintGps(session);
+    },error=>{
+      if (gpsSession!==session || session.saving) return;
+      const message=error.code===1?'Standortzugriff verweigert. Erlaube der App den genauen Standort und versuche es erneut.':
+        error.code===3?'Noch kein GPS-Signal. Warte weiter oder versuche es im Freien erneut.':'Standort derzeit nicht verfügbar. Überprüfe die Standortdienste.';
+      paintGps(session,message);
+    },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  } catch (error) {paintGps(session,'GPS konnte nicht gestartet werden. Überprüfe die Standortberechtigung.');}
+}
+async function acceptGps() {
+  const session=gpsSession;
+  if (!session?.best || session.saving || state.position!==session.position || state.project!==session.project) return;
+  session.saving=true;
+  const gps={...session.best}, previous=session.position.gps;
+  formBusy=true;
+  paintGps(session,'Standort wird gespeichert …');
+  session.position.gps=gps;
+  try {
+    await saveProject(session.project);
+    stopGps(session);dialog.close();
+    if ($('#gps-panel')) $('#gps-panel').innerHTML=gpsPanelContent(session.position);
+    notify('GPS-Standort gespeichert');
+  } catch (error) {
+    if (previous===undefined) delete session.position.gps;
+    else session.position.gps=previous;
+    session.saving=false;
+    paintGps(session,'Speichern fehlgeschlagen. Bitte erneut versuchen.');
+    throw error;
+  } finally {formBusy=false;}
+}
 function openDialog(title,content,{wide=false,sheet=false}={}) {
+  stopGps();
   modalSurface?.destroy();
   modalSurface=null;
   dialog.classList.toggle('wide',wide);
@@ -2524,6 +3035,7 @@ function openDialog(title,content,{wide=false,sheet=false}={}) {
 }
 dialog.addEventListener('close',() => {
   if (dialog.open) return;
+  stopGps();
   modalSurface?.destroy();
   modalSurface=null;
   sharedFile=null;
@@ -2647,9 +3159,9 @@ function editObjectDialog(editor,object,existing) {
   });
   form.elements.text.focus();
 }
-function verifyDialog(title,message,action,label) {
+function verifyDialog(title,message,action,label,value) {
   openDialog(title,`<p>${e(message)}</p><div class="dialog-actions">
-    ${button('Abbrechen','close-dialog')}${button(label,action,{className:'danger strong'})}</div>`);
+    ${button('Abbrechen','close-dialog')}${button(label,action,{className:'danger strong',value})}</div>`);
 }
 function askFinish() {
   const {project,position}=state;
@@ -2678,6 +3190,8 @@ function exportDialog(project) {
     ${typeof navigator.share==='function' && typeof navigator.canShare==='function' ?
       button('Dropbox-ZIP teilen','prepare-share',{icon:'upload'}) : ''}
     ${button('Nur Equipmentliste speichern','excel',{icon:'grid'})}
+    ${button('KMZ für Google Earth speichern','kmz',{icon:'location',attributes:project.positions.some(pos=>validGps(pos.gps))?'':'disabled'})}
+    <small class="muted">${project.positions.filter(pos=>validGps(pos.gps)).length} von ${project.positions.length} GPS-Standorten für KMZ erfasst</small>
     ${project.plan?button('Lageplan-Skizze speichern','save-sketch',{icon:'map'}):''}
     ${button('Projekt sichern','backup',{icon:'download'})}
     <p id="export-status" class="muted" role="status" hidden></p></div>`,{sheet:true});
@@ -2717,7 +3231,8 @@ async function clipboardRows(project) {
 function imageSaveDialog() {
   openDialog('Bild speichern',`<p>${state.editor.photo.objects.length ? 'Wähle die gewünschte Bildversion.' : 'Dieses Foto hat keine Markierungen.'}</p>
     <div class="dialog-actions">${button('Original speichern','save-original',{icon:'download',className:'strong'})}
-      ${state.editor.photo.objects.length ? button('Bearbeitet speichern','save-edited',{className:'primary strong',icon:'download'}) : ''}</div>`);
+      ${state.editor.photo.objects.length ? button('Bearbeitet speichern','save-edited',{className:'strong',icon:'download'}) : ''}
+      ${state.editor.photo.objects.length ? button('In Word bearbeitbar (.docx)','save-word-photo',{className:'primary strong',icon:'download'}) : ''}</div>`);
 }
 function changeField(node) {
   const {project,position}=state;
@@ -2785,6 +3300,7 @@ async function activate(action,value,node) {
       if (found) await openProject(found);
       break;
     }
+    case 'edit-positions': state.editPositions=!state.editPositions;state.saved=null;render();break;
     case 'new-position': await startPosition();break;
     case 'open-position': await openPosition(Number(value));break;
     case 'project-tab': await openProjectTab(value);break;
@@ -2842,6 +3358,8 @@ async function activate(action,value,node) {
     case 'modal-fit': modalSurface?.fit();break;
     case 'modal-zoom': modalSurface?.zoomBy(Number(value));break;
     case 'remove-pin': writePin(project,position,null);break;
+    case 'capture-gps': openGpsDialog();break;
+    case 'accept-gps': await acceptGps();break;
     case 'capture': pickPhoto('camera',value);break;
     case 'gallery': pickPhoto('gallery',value);break;
     case 'edit-photo': openEditor(value);break;
@@ -2891,7 +3409,7 @@ async function activate(action,value,node) {
       addObject(editor,copy);
       break;
     }
-    case 'object-delete': updateObjects(editor,objects => {objects.splice(editor.selected,1);editor.selected=-1;});break;
+    case 'object-delete': if (editor?.photo.objects[editor.selected]) updateObjects(editor,objects => {objects.splice(editor.selected,1);editor.selected=-1;});break;
     case 'measure-unit':
       $('#object-form').elements.unit.value=value;
       for (const control of dialog.querySelectorAll('[data-act="measure-unit"]')) control.setAttribute('aria-pressed',String(control.dataset.value===value));
@@ -2899,9 +3417,10 @@ async function activate(action,value,node) {
     case 'finish': await askFinish();break;
     case 'finish-anyway': await finishPosition();break;
     case 'return-to-step': dialog.close();enterStep(Number(value));break;
-    case 'close-dialog': if (!formBusy) dialog.close();break;
+    case 'close-dialog': if (!formBusy) {stopGps();dialog.close();}break;
     case 'copy-rows': await clipboardRows(project);break;
     case 'exports': exportDialog(project);break;
+    case 'kmz': await runExport('KMZ wird erstellt',async () => download(await makeKmz(project),kmzName(project)));break;
     case 'excel': await runExport('Equipmentliste wird erstellt',async () => download(await makeWorkbook(project),excelName(project)));break;
     case 'dropbox': await runExport('Dropbox-ZIP wird erstellt',async () => download(await makeDropboxZip(project),projectName(project)+'.zip'));break;
     case 'backup': await runExport('Projektsicherung wird erstellt',async () => download(await makeBackup(project),projectName(project)+'_Sicherung.zip'));break;
@@ -2932,6 +3451,14 @@ async function activate(action,value,node) {
       break;
     case 'save-shared': if (sharedFile) {download(sharedFile,sharedFile.name);dialog.close();}break;
     case 'save-image': imageSaveDialog();break;
+    case 'save-word-photo': {
+      if (!editor) break;
+      const index=editor.position?.photos.indexOf(editor.photo) ?? 0;
+      const base=cleanName(photoBase(editor.position,editor.photo,index));
+      await runExport('Bearbeitbares Word-Foto wird erstellt',async ()=>
+        download(await makeWordPhoto(project,editor.position,editor.photo,await getAsset(editor.photo.id)),base+'_bearbeitbar.docx'));
+      break;
+    }
     case 'save-original':
     case 'save-edited': {
       const edited=action==='save-edited';
@@ -2944,30 +3471,52 @@ async function activate(action,value,node) {
       });
       break;
     }
-    case 'delete-photo': verifyDialog('Foto löschen?','Das Original und alle Markierungen dieses Fotos werden gelöscht.','confirm-delete-photo','Foto löschen');break;
-    case 'confirm-delete-photo': {
-      const photos=editor.position?.photos || project.areaPhotos;
-      const index=photos.indexOf(editor.photo);
-      photos.splice(index,1);
-      try {await saveProject(project,[],[editor.photo.id]);}
-      catch (error) {photos.splice(index,0,editor.photo);throw error;}
-      dialog.close();
-      if (isCombinedEditor(editor)) enterStep(FRONT_STEP);
-      else {state.editor=null;state.page='project';render();}
-      notify('Foto gelöscht');
+    case 'delete-photo': {
+      const target=findPhoto(project,value || editor?.photo.id);
+      if (!target) break;
+      const front=target.photo.front;
+      verifyDialog(front?'Frontfoto löschen?':'Foto löschen?',
+        front?'Das Original und alle Markierungen dieses Frontfotos werden gelöscht. Die Position und ihre Maße bleiben erhalten. Du kannst danach ein neues Frontfoto aufnehmen.'
+          :'Das Original und alle Markierungen dieses Fotos werden gelöscht.',
+        'confirm-delete-photo',front?'Frontfoto löschen':'Foto löschen',target.photo.id);
       break;
     }
-    case 'delete-position':
-      verifyDialog('Position löschen?',`Position ${position.no} und ihre Fotos werden gelöscht. Die Positionsnummer bleibt frei.`,
-        'confirm-delete-position','Position löschen');
+    case 'confirm-delete-photo': {
+      const target=findPhoto(project,value || editor?.photo.id);
+      if (!target) break;
+      const photos=target.position?.photos || project.areaPhotos;
+      const index=photos.indexOf(target.photo);
+      const frontStep=target.photo.front && target.position===position && state.step===FRONT_STEP && state.positionView!=='summary';
+      formBusy=true;
+      photos.splice(index,1);
+      try {await saveProject(project,[],[target.photo.id]);}
+      catch (error) {photos.splice(index,0,target.photo);throw error;}
+      finally {formBusy=false;}
+      dialog.close();
+      if (frontStep) enterStep(FRONT_STEP);
+      else {state.editor=null;state.page='project';render();}
+      notify(frontStep?'Frontfoto gelöscht. Du kannst ein neues Foto aufnehmen.':'Foto gelöscht');
       break;
+    }
+    case 'delete-position': {
+      const target=value==null ? position : project.positions.find(item=>item.no===Number(value));
+      if (!target) break;
+      verifyDialog('Position löschen?',`Position ${target.no} und ihre Fotos werden gelöscht. Die verbleibenden Positionsnummern und Lageplan-Nummern werden neu vergeben.`,
+        'confirm-delete-position','Position löschen',target.no);
+      break;
+    }
     case 'confirm-delete-position': {
-      const previous=project.positions;
-      project.positions=previous.filter(item => item!==position);
-      try {await saveProject(project,[],position.photos.map(photo => photo.id));}
-      catch (error) {project.positions=previous;throw error;}
+      const target=value==null ? position : project.positions.find(item=>item.no===Number(value));
+      if (!target) break;
+      const updated={...project,positions:project.positions.filter(item => item!==target).map(item=>({...item}))};
+      normalizePositionNumbers(updated);
+      initializeMapNumbers(updated);
+      await saveProject(updated,[],target.photos.map(photo => photo.id));
+      Object.assign(project,{positions:updated.positions,nextMapNo:updated.nextMapNo,nextNo:updated.nextNo,recycled:updated.recycled});
+      delete project.positionOrder;
+      if (!project.positions.length) state.editPositions=false;
       dialog.close();state.position=null;state.saved=null;state.step=0;state.more=false;state.editor=null;state.page='project';
-      window.scrollTo(0,0);
+      if (position) window.scrollTo(0,0);
       render();notify('Position gelöscht');
       break;
     }
@@ -2993,11 +3542,95 @@ async function activate(action,value,node) {
   }
 }
 const exclusiveActions=new Set(['home','open-project','new-position','open-position','area-photos','project-tab','position-back','finish','finish-anyway',
-  'confirm-delete-project','confirm-delete-position','confirm-delete-photo']);
+  'confirm-delete-project','confirm-delete-position','confirm-delete-photo','edit-positions']);
 let navigationBusy=false;
+let positionDrag=null;
+function dragRows(list) {return [...list.querySelectorAll('[data-position-no]')];}
+async function savePositionOrder(order,focusNo=null) {
+  if (navigationBusy || formBusy || !state.editPositions || state.position) {render();return;}
+  const project=state.project;
+  const old=posSorted(project).map(pos=>pos.no);
+  if (order.length!==old.length || new Set(order).size!==old.length || order.some(no=>!old.includes(no)) || order.every((no,i)=>no===old[i])) {
+    render();return;
+  }
+  navigationBusy=true;
+  const newFocusNo=focusNo===null ? null : order.indexOf(focusNo)+1;
+  const updated={...project,positionOrder:order,positions:project.positions.map(pos=>({...pos}))};
+  normalizePositionNumbers(updated);
+  initializeMapNumbers(updated);
+  try {
+    await saveProject(updated);
+    Object.assign(project,{positions:updated.positions,nextMapNo:updated.nextMapNo,nextNo:updated.nextNo,recycled:updated.recycled});
+    delete project.positionOrder;
+    state.saved=null;
+    render();
+    if (newFocusNo!==null) app.querySelector(`[data-act="position-drag"][data-value="${newFocusNo}"]`)?.focus({preventScroll:true});
+  } catch (error) {render();report(error);}
+  finally {navigationBusy=false;}
+}
+function updatePositionDrag() {
+  const drag=positionDrag;
+  if (!drag || !drag.list.isConnected) return;
+  const rows=dragRows(drag.list).filter(row=>row!==drag.row);
+  // A move only crosses a neighboring row when the pointer reaches its center.
+  const before=rows.find(row=>{const rect=row.getBoundingClientRect();return drag.y<rect.top+rect.height/2;});
+  if (before) {if (drag.row.nextElementSibling!==before) drag.list.insertBefore(drag.row,before);}
+  else if (drag.row!==drag.list.lastElementChild) drag.list.append(drag.row);
+}
+function scrollPositionDrag() {
+  const drag=positionDrag;
+  if (!drag || !drag.list.isConnected) return;
+  const top=(document.querySelector('.app-header')?.getBoundingClientRect().bottom || 0)+65;
+  const bottom=window.innerHeight-65;
+  const speed=drag.y<top ? -Math.min(16,(top-drag.y)/4) : drag.y>bottom ? Math.min(16,(drag.y-bottom)/4) : 0;
+  if (speed && drag.moved) {window.scrollBy(0,speed);updatePositionDrag();}
+  drag.frame=requestAnimationFrame(scrollPositionDrag);
+}
+function finishPositionDrag(commit,redraw=true) {
+  const drag=positionDrag;
+  if (!drag) return;
+  positionDrag=null;
+  cancelAnimationFrame(drag.frame);
+  drag.row.classList.remove('dragging');
+  drag.list.classList.remove('is-dragging');
+  if (drag.list.hasPointerCapture?.(drag.id)) drag.list.releasePointerCapture(drag.id);
+  if (!redraw) return;
+  if (commit && drag.moved) void savePositionOrder(dragRows(drag.list).map(row=>Number(row.dataset.positionNo)));
+  else render();
+}
+app.addEventListener('pointerdown',event=>{
+  const handle=event.target.closest('[data-act="position-drag"]');
+  if (!handle || !event.isPrimary || event.button!==0 || navigationBusy || formBusy || positionDrag) return;
+  const row=handle.closest('[data-position-no]'),list=row.parentElement;
+  event.preventDefault();
+  positionDrag={id:event.pointerId,row,list,y:event.clientY,startY:event.clientY,moved:false,frame:0};
+  try {list.setPointerCapture(event.pointerId);} catch {}
+  row.classList.add('dragging');list.classList.add('is-dragging');
+  positionDrag.frame=requestAnimationFrame(scrollPositionDrag);
+});
+app.addEventListener('pointermove',event=>{
+  if (!positionDrag || event.pointerId!==positionDrag.id) return;
+  event.preventDefault();
+  positionDrag.y=event.clientY;
+  if (Math.abs(event.clientY-positionDrag.startY)>5) positionDrag.moved=true;
+  if (positionDrag.moved) updatePositionDrag();
+});
+app.addEventListener('pointerup',event=>{if (positionDrag?.id===event.pointerId) finishPositionDrag(true);});
+app.addEventListener('pointercancel',event=>{if (positionDrag?.id===event.pointerId) finishPositionDrag(false);});
+app.addEventListener('lostpointercapture',event=>{if (positionDrag?.id===event.pointerId) finishPositionDrag(false);});
+app.addEventListener('keydown',event=>{
+  const handle=event.target.closest('[data-act="position-drag"]');
+  if (!handle || !['ArrowUp','ArrowDown'].includes(event.key)) return;
+  event.preventDefault();
+  const no=Number(handle.dataset.value), order=posSorted(state.project).map(pos=>pos.no);
+  const index=order.indexOf(no), next=index+(event.key==='ArrowUp'?-1:1);
+  if (next<0 || next>=order.length) return;
+  [order[index],order[next]]=[order[next],order[index]];
+  void savePositionOrder(order,no);
+});
 document.addEventListener('click',event => {
   const control=event.target.closest('[data-act]');
-  if (!control || control.disabled) return;
+  if (!control || control.disabled || positionDrag || navigationBusy && state.editPositions) return;
   const action=control.dataset.act;
   if (exclusiveActions.has(action)) {
     if (navigationBusy || formBusy) return;
