@@ -295,6 +295,19 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .dialog-actions button,.export-options button{min-height:50px}
 .dialog-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px}
 .project-form,.export-options{display:grid;gap:10px}
+.air-planner{display:grid;gap:10px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--white)}
+.air-toggle{width:100%;color:var(--blue)}
+.air-panel{display:grid;gap:10px}
+.air-panel[hidden],.air-selected[hidden],#air-image[hidden]{display:none}
+.air-search,.air-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.air-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.air-results{display:grid;gap:5px}
+.air-result{text-align:left;justify-content:flex-start;white-space:normal;min-height:44px}
+.air-coords summary{padding:10px 0;cursor:pointer}
+#air-image{width:100%;height:auto;max-height:none;object-fit:contain;display:block;border-radius:12px;cursor:crosshair}
+.air-selected{color:#08765b;font-weight:600}
+.air-planner .field input,.air-planner .field select{min-width:0;width:100%}
+
 .export-options button{justify-content:flex-start;text-align:left}
 .toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);z-index:10;background:var(--ink);color:#fff;padding:10px 15px;border-radius:11px;max-width:min(95vw,580px);box-shadow:0 3px 14px #0002}
 .table-page,.table-scroll{min-width:0}
@@ -553,8 +566,76 @@ const GEO_CRS=new Set([4326,4258,3857,25832,25833,32632,32633]);
 function validGeo(geo) {
   return geo && GEO_CRS.has(geo.epsg) && Array.isArray(geo.matrix) && geo.matrix.length===6 &&
     geo.matrix.every(Number.isFinite) && Math.abs(geo.matrix[0]*geo.matrix[4]-geo.matrix[1]*geo.matrix[3])>1e-14 &&
-    ['tiff','manual'].includes(geo.source) && (geo.checkError==null ? geo.source==='tiff' : Number.isFinite(geo.checkError) && geo.checkError>=0);
+    ['tiff','manual','wms'].includes(geo.source) && (geo.checkError==null ? geo.source!=='manual' : Number.isFinite(geo.checkError) && geo.checkError>=0);
 }
+/* Official open-data WMS services. The requested BBOX describes the exact
+   outer edges of the downloaded raster; never infer coordinates from GPS. */
+const AIR_SOURCES={
+  'Rheinland-Pfalz':{url:'https://geo4.service24.rlp.de/wms/rp_dop20.fcgi',layer:'rp_dop20',credit:'©GeoBasis-DE / LVermGeoRP ({year}), dl-de/by-2-0, www.lvermgeo.rlp.de [Daten bearbeitet]'},
+  'Hessen':{url:'https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows',layer:'he_dop20_rgb',credit:'Geobasisdaten © Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), Datenlizenz Deutschland – Zero 2.0'},
+  'Baden-Württemberg':{url:'https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C',layer:'IMAGES_DOP_20_RGB',credit:'LGL-BW ({year}) Datenlizenz Deutschland – Namensnennung – Version 2.0, www.lgl-bw.de'},
+  'Saarland':{url:'https://geoportal.saarland.de/freewms/dop2025',layer:'sl_dop20_rgb',credit:'© GeoBasis DE/LVGL-SL (2025), dl-de/by-2.0'},
+  'Bayern':{url:'https://geoservices.bayern.de/od/wms/dop/v1/dop20',layer:'by_dop20c',credit:'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0'},
+  'Berlin':{url:'https://gdi.berlin.de/services/wms/oi_dop2026',layer:'OI.OrthoimageCoverage',credit:'© Geoportal Berlin, dl-de/zero-2-0 (TrueDOP 2026)'},
+  'Brandenburg':{url:'https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms',layer:'bebb_dop20c',version:'1.3.0',format:'png',credit:'© GeoBasis-DE/LGB, dl-de/by-2-0 (Daten geändert); © Geoportal Berlin, dl-de/by-2-0'},
+  'Bremen':{url:'https://geodienste.bremen.de/wms_dop_lb',layer:'dop10_2025_HB,dop10_2025_BHV',credit:'Landesamt GeoInformation Bremen, DOP10 2025, CC BY 4.0'},
+  'Hamburg':{url:'https://geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt',layer:'dop_zeitreihe_unbelaubt',version:'1.3.0',time:'2026',credit:'Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung (LGV), DOP 2026, dl-de/by-2-0'},
+  'Mecklenburg-Vorpommern':{url:'https://www.geodaten-mv.de/dienste/adv_dop',layer:'mv_dop',version:'1.3.0',format:'png',credit:'© GeoBasis-DE/M-V ({year}), CC BY 4.0, www.laiv-mv.de'},
+  'Niedersachsen':{url:'https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms',layer:'ni_dop20',version:'1.3.0',format:'png',credit:'LGLN ({year}) Creative Commons Namensnennung – 4.0 International (CC BY 4.0)'},
+  'Nordrhein-Westfalen':{url:'https://www.wms.nrw.de/geobasis/wms_nw_dop',layer:'nw_dop_rgb',credit:'Geobasis NRW, dl-de/zero-2-0'},
+  'Sachsen':{url:'https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest',layer:'sn_dop_020',version:'1.3.0',credit:'Landesamt für Geobasisinformation Sachsen (GeoSN), dl-de/by-2-0'},
+  'Sachsen-Anhalt':{url:'https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest',layer:'lsa_lvermgeo_dop20_2',credit:'© GeoBasis-DE / LVermGeo ST ({year}), DOP20, dl-de/by-2-0'},
+  'Schleswig-Holstein':{url:'https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD',layer:'sh_dop20_rgb',credit:'© GeoBasis-DE/LVermGeo SH/CC BY 4.0'},
+  'Thüringen':{url:'https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP20',layer:'th_dop',credit:'© GDI-Th, CC BY 4.0'}
+};
+function airCredit(plan){
+  const source=AIR_SOURCES[plan?.airSource];
+  return source?source.credit.replace('{year}',String(plan.airYear||'Datenbezugsjahr unbekannt')):'';
+}
+function airBounds(lat,lon,meters,portrait=false) {
+  if(![lat,lon,meters].every(Number.isFinite)||Math.abs(lat)>85||Math.abs(lon)>180||meters<100||meters>3000)throw new Error('Ungültiger Kartenausschnitt.');
+  const rad=Math.PI/180,x=6378137*lon*rad,y=6378137*Math.asinh(Math.tan(lat*rad));
+  const span=meters/Math.cos(lat*rad),w=span*(portrait?5/8:1),h=span*(portrait?1:5/8);
+  return [x-w/2,y-h/2,x+w/2,y+h/2];
+}
+function airGeo(bounds) {
+  const [left,bottom,right,top]=bounds;
+  return {source:'wms',epsg:3857,matrix:[right-left,0,left,0,bottom-top,top]};
+}
+function airRequest(source,bounds,width,height) {
+  const provider=AIR_SOURCES[source];
+  if(!provider)throw new Error('Für dieses Bundesland ist noch kein Luftbilddienst eingerichtet.');
+  const url=new URL(provider.url);
+  const version=provider.version||'1.1.1';
+  for(const [key,value] of Object.entries({SERVICE:'WMS',VERSION:version,REQUEST:'GetMap',LAYERS:provider.layer,STYLES:provider.layer.split(',').map(()=>'').join(','),[version==='1.3.0'?'CRS':'SRS']:'EPSG:3857',BBOX:bounds.join(','),WIDTH:width,HEIGHT:height,FORMAT:'image/'+(provider.format||'jpeg')}))url.searchParams.set(key,value);
+  if(provider.time)url.searchParams.set('TIME',provider.time);
+  return url.href;
+}
+async function downloadAir(source,bounds,width,height,signal) {
+  const response=await fetch(airRequest(source,bounds,width,height),{signal,credentials:'omit'});
+  if(!response.ok||!/^image\//i.test(response.headers.get('content-type')||''))throw new Error('Der Luftbilddienst liefert aktuell kein Bild. Bitte einen anderen Ausschnitt oder später erneut versuchen.');
+  const blob=await response.blob();
+  const image=await loadImage(blob);
+  if(image.naturalWidth!==width||image.naturalHeight!==height)throw new Error('Das Luftbild hat nicht die angeforderte Größe.');
+  const canvas=makeCanvas(32,32),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(image,0,0,32,32);
+  const bytes=ctx.getImageData(0,0,32,32).data;
+  let min=255,max=0;
+  for(let i=0;i<bytes.length;i+=4){const gray=(bytes[i]+bytes[i+1]+bytes[i+2])/3;min=Math.min(min,gray);max=Math.max(max,gray);}
+  if(max-min<8)throw new Error('Kein Luftbild in diesem Ausschnitt. Bitte Bundesland und Standort prüfen.');
+  return blob;
+}
+let stationDirectory;
+async function searchStations(query) {
+  if(!stationDirectory)stationDirectory=fetch('./stations.json').then(r=>{if(!r.ok)throw Error('Bahnhofsverzeichnis nicht verfügbar.');return r.json();}).catch(error=>{stationDirectory=null;throw error;});
+  const rows=await stationDirectory;
+  const normalize=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim();
+  const term=normalize(query);
+  if(!term)return [];
+  if(/^\d+$/.test(term))return rows.filter(r=>r[0]===Number(term)).slice(0,12);
+  return rows.filter(r=>normalize(r[1]+' '+r[5]).includes(term)).sort((a,b)=>Number(normalize(b[1])===term)-Number(normalize(a[1])===term)||Number(normalize(b[1]).startsWith(term))-Number(normalize(a[1]).startsWith(term))||a[1].length-b[1].length).slice(0,12);
+}
+
 function geoToWgs(epsg,x,y) {
   if (epsg===4326 || epsg===4258) return {lon:x,lat:y};
   if (epsg===3857) return {lon:x/6378137*180/Math.PI,lat:Math.atan(Math.sinh(y/6378137))*180/Math.PI};
@@ -704,11 +785,11 @@ async function decodePlanPdf(file) {
     return canvas;
   }finally{await doc.destroy();}
 }
-async function makePlanAsset(file) {
+async function makePlanAsset(file,maxPreview=1800) {
   const sig=new Uint8Array(await file.slice(0,8).arrayBuffer());
   const isTiff=(sig[0]===73&&sig[1]===73)||(sig[0]===77&&sig[1]===77);
   const isPdf=sig[0]===37&&sig[1]===80&&sig[2]===68&&sig[3]===70;
-  if(!isTiff&&!isPdf)return makeAsset(file);
+  if(!isTiff&&!isPdf)return makeAsset(file,uid(),maxPreview);
   const decoded=isTiff?await decodePlanTiff(file):{canvas:await decodePlanPdf(file),geo:null,warning:'PDF als Bild importiert. Georeferenzierung bei Bedarf manuell ergänzen.'};
   const {canvas,geo,warning}=decoded,id=uid(),width=canvas.width,height=canvas.height;
   const scale=Math.min(1,5000/Math.max(width,height)),display=makeCanvas(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)));
@@ -1002,10 +1083,10 @@ async function inspectImage(file) {
   else if (length >= 2 && asciiAt(view,0,2) === 'BM') ext = 'bmp';
   return {ext,date:data.date || '',coords:data.coords || null};
 }
-async function makeAsset(file,id = uid()) {
+async function makeAsset(file,id = uid(),maxPreview=1800) {
   const [image,metadata] = await Promise.all([loadImage(file),inspectImage(file)]);
   const width = image.naturalWidth, height = image.naturalHeight;
-  const scale = Math.min(1,1800/Math.max(width,height));
+  const scale = Math.min(1,maxPreview/Math.max(width,height));
   const canvas = makeCanvas(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)));
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
@@ -1308,7 +1389,8 @@ async function renderSketch(project) {
     legend.push({area,label,x,y,maxWidth:Math.max(1,itemWidth-fontSize*1.4)});
     x+=itemWidth;
   }
-  if (legend.length) canvas.height=Math.ceil(y+lineHeight+pad);
+  const credit=airCredit(project.plan),creditY=legend.length?y+lineHeight+pad:height+pad;
+  if (legend.length || credit) canvas.height=Math.ceil(credit?creditY+lineHeight:creditY);
   ctx.fillStyle = '#fff';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(image,0,0);
@@ -1327,6 +1409,7 @@ async function renderSketch(project) {
     ctx.fillStyle='#1b1c19';
     ctx.fillText(item.label,item.x+fontSize*1.25,center,item.maxWidth);
   }
+  if(credit){ctx.fillStyle='#414752';ctx.font=font;ctx.fillText(credit,pad,creditY+lineHeight*.3,width-2*pad);}
   return canvasBlob(canvas);
 }
 
@@ -1613,7 +1696,7 @@ async function makeKmz(project) {
       ['Befestigung',fields.mount],['Kante bis Blindenstreifen',has(fields.a)?fields.a+' cm':''],
       ['Breite Blindenstreifen',has(fields.b)?fields.b+' cm':''],['Blindenstreifen bis Mast',has(fields.c)?fields.c+' cm':''],
       ['Durchgangshöhe',has(fields.height)?fields.height+' cm':''],['Erfasster ZIM-Standort',gpsText(gps)],
-      ['Koordinatenquelle',gps.source==='map'?'Georeferenzierter Lageplan':'GPS'],['Gemeldete Genauigkeit',gps.source==='gps'?gpsAccuracy(gps):gps.checkError!=null?'Kontrollpunkt-Abweichung '+deNumber(gps.checkError.toFixed(2))+' m':'Nicht unabhängig geprüft'],['GPS erfasst',gps.source==='gps'?new Date(gps.timestamp).toISOString():'–'],['Bemerkung',fields.comment]
+      ['Koordinatenquelle',gps.source==='map'?'Georeferenzierter Lageplan':'GPS'],['Gemeldete Genauigkeit',gps.source==='gps'?gpsAccuracy(gps):gps.checkError!=null?'Kontrollpunkt-Abweichung '+deNumber(gps.checkError.toFixed(2))+' m':'Nicht unabhängig geprüft'],['GPS erfasst',gps.source==='gps'?new Date(gps.timestamp).toISOString():'–'],['Bemerkung',fields.comment],['Luftbildquelle',gps.source==='map'?airCredit(project.plan):'']
     ];
     const description=`<h3>${e(project.station)} · Position ${pos.no}</h3><table>${rows.map(([label,val])=>`<tr><td><b>${e(label)}</b></td><td>${e(has(val)?val:'–')}</td></tr>`).join('')}</table>${picture}`;
     groups.get(group).push(`<Placemark><name>Pos. ${pos.no}</name><styleUrl>#${id}</styleUrl><description>${xml(description)}</description><Point><altitudeMode>clampToGround</altitudeMode><coordinates>${gps.lon},${gps.lat},0</coordinates></Point></Placemark>`);
@@ -1696,9 +1779,9 @@ async function restoreBackup(file) {
     usedIds.add(source.id);
     const name = typeof source.filename === 'string' ? source.filename : 'Bild.'+source.ext;
     const file = new File([await get(backupPath(source))],name,{type:'image/'+(source.ext === 'jpg' ? 'jpeg' : source.ext)});
-    const {ref,asset} = await (isPhoto?makeAsset(file):makePlanAsset(file));
+    const {ref,asset} = await (isPhoto?makeAsset(file):makePlanAsset(file,Object.hasOwn(AIR_SOURCES,source.airSource)?5000:1800));
     additions.push(asset);
-    if (!isPhoto) return {...ref,geo:Object.hasOwn(source,'geo')?(validGeo(source.geo)?source.geo:null):ref.geo};
+    if (!isPhoto) return {...ref,geo:Object.hasOwn(source,'geo')?(validGeo(source.geo)?source.geo:null):ref.geo,...(Object.hasOwn(AIR_SOURCES,source.airSource)?{airSource:source.airSource,airYear:Number.isInteger(source.airYear)?source.airYear:null}:{})};
     if (!Array.isArray(source.objects) || !source.objects.every(validObject))
       throw new Error('Eine Markierung in der Sicherung ist ungültig.');
     return {...ref,objects:source.objects,front:source.front === true};
@@ -1982,7 +2065,7 @@ function positionHtml(project,position) {
           aria-label="${showPhoto ? 'Vorschau des Fotos' : 'Lageplan'}"></canvas>` :
         showPhoto ? stageBlank('camera','Noch kein Foto',step===FRONT_STEP ? 'Nimm ein Foto von vorne auf oder wähle es aus der Galerie.' : 'Hier erscheinen weitere Fotos dieser Position.')
         : stageBlank('map','Kein Lageplan hinterlegt','Du kannst den Lageplan später in den Projektdaten ergänzen.')}
-      ${step===1 && project.plan ? mapLegend(project,position) : ''}
+      ${step===1 && project.plan ? mapLegend(project,position)+(airCredit(project.plan)?'<small class="muted">'+e(airCredit(project.plan))+'</small>':'') : ''}
     </section>
     <section class="panel"><div class="panel-body">${fields}</div>${stepNavigation(project,position)}</section></div>`;
 }
@@ -3376,6 +3459,7 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('pagehide',()=>{stopGps();stopGpsTracker();});
 addEventListener('pageshow',syncGpsTracker);
 function openDialog(title,content,{wide=false,sheet=false}={}) {
+  airDraftCleanup?.();airDraftCleanup=null;
   stopGps();
   modalSurface?.destroy();
   modalSurface=null;
@@ -3388,6 +3472,7 @@ function openDialog(title,content,{wide=false,sheet=false}={}) {
 dialog.addEventListener('close',() => {
   if (dialog.open) return;
   geoDraft=null;
+  airDraftCleanup?.();airDraftCleanup=null;
   stopGps();
   syncGpsTracker();
   modalSurface?.destroy();
@@ -3398,10 +3483,10 @@ function geoStatus(plan) {
   const geo=plan?.geo;
   if (!validGeo(geo)) return plan?.geoWarning || 'Noch nicht georeferenziert.';
   if (Number.isFinite(geo.checkError)) return 'Kontrollpunkt-Abweichung: '+deNumber(geo.checkError.toFixed(2))+' m'+(geo.checkError>3?' · Koordinaten gesperrt':'');
-  return 'GeoTIFF · EPSG:'+geo.epsg+' · Lagegenauigkeit noch nicht unabhängig geprüft.';
+  return (geo.source==='wms'?'Amtliches Luftbild':'GeoTIFF')+' · EPSG:'+geo.epsg+' · Lagegenauigkeit noch nicht unabhängig geprüft.';
 }
 function geoControls(project) {
-  return project.plan ? '<div class="geo-status"><small>'+e(geoStatus(project.plan))+'</small><div class="row">'+
+  return project.plan ? '<div class="geo-status"><small>'+e(geoStatus(project.plan))+'</small>'+(airCredit(project.plan)?'<small>'+e(airCredit(project.plan))+'</small>':'')+'<div class="row">'+
     button('Georeferenzieren','geo-calibrate',{icon:'location'})+
     (validGeo(project.plan.geo)?button('Genauigkeit prüfen','geo-verify',{icon:'check'}):'')+'</div></div>' : '';
 }
@@ -3501,13 +3586,136 @@ function showPlan() {
     return;
   }
   openDialog('Lageplan · '+project.station,`<div class="stage-card"><canvas id="modal-plan" class="surface" tabindex="0" aria-label="Lageplan mit Bereichsnummern"></canvas>
-    ${mapLegend(project,active)}</div>
+    ${mapLegend(project,active)}${airCredit(project.plan)?'<small class="muted">'+e(airCredit(project.plan))+'</small>':''}</div>
     <div class="dialog-tools">${button('Einpassen','modal-fit',{icon:'fit'})}
       ${button('Zoom +','modal-zoom',{value:1.35})}${button('Zoom −','modal-zoom',{value:.74})}
       ${button('Skizze speichern','save-sketch',{icon:'download'})}</div>
     ${active ? `<small class="map-current">${currentMapKey(project,active)}</small><small>Tippen setzt die Nummer. Ziehen verschiebt sie.</small>` : ''}`,{wide:true});
   modalSurface=createSurface($('#modal-plan'),{project,position:active,editable:Boolean(active)});
 }
+let airDraftCleanup=null;
+function setupAirPlanner(form,existingProject){
+  const root=form.querySelector('#air-planner'),panel=root.querySelector('#air-panel');
+  const get=id=>root.querySelector('#air-'+id);
+  let generation=0,controller=null,preview=null,objectUrl=null,chosen=null,closed=false,searchGeneration=0;
+  const status=message=>{get('message').textContent=message;};
+  const discardPreview=()=>{
+    generation++;
+    controller?.abort();controller=null;
+    preview=null;get('use').disabled=true;get('image').hidden=true;get('credit').hidden=true;
+    if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;
+  };
+  const clean=()=>{closed=true;searchGeneration++;discardPreview();};
+  airDraftCleanup=clean;
+  const setCenter=(lat,lon)=>{get('lat').value=lat.toFixed(7);get('lon').value=lon.toFixed(7);};
+  const setProvider=key=>{get('source').value=Object.hasOwn(AIR_SOURCES,key)?key:'';};
+  async function search(){
+    const seq=++searchGeneration;
+    const q=get('query').value.trim();
+    if(!q){status('Bitte Bahnhofsname oder Bahnhofsnummer eingeben.');return;}
+    get('results').replaceChildren();status('Bahnhof wird gesucht …');
+    try{
+      const matches=await searchStations(q);
+      if(closed||seq!==searchGeneration)return;
+      for(const row of matches){
+        const b=document.createElement('button');b.type='button';b.className='air-result';
+        b.textContent=row[1]+' · '+String(row[0]).padStart(4,'0')+' · '+row[4];
+        b.onclick=()=>{
+          discardPreview();setCenter(row[2],row[3]);setProvider(row[4]);
+          get('query').value=row[1];get('results').replaceChildren();
+          if(!existingProject||!form.elements.stationNo.value)form.elements.stationNo.value=String(row[0]).padStart(4,'0');
+          if(!existingProject||!form.elements.station.value)form.elements.station.value=row[1];
+          status(Object.hasOwn(AIR_SOURCES,row[4])?'Bahnhof ausgewählt. Luftbild laden, dann Ausschnitt prüfen.':'Für '+row[4]+' ist noch kein Luftbilddienst verfügbar. Du kannst einen eigenen Lageplan importieren.');
+          if(Object.hasOwn(AIR_SOURCES,row[4]))loadPreview();
+        };
+        get('results').append(b);
+      }
+      status(matches.length?'Bahnhof antippen.':'Kein Bahnhof gefunden. Koordinaten können auch manuell eingegeben werden.');
+    }catch(error){if(!closed&&seq===searchGeneration)status(error.message);}
+  }
+  async function loadPreview(){
+    discardPreview();
+    const latText=get('lat').value.trim(),lonText=get('lon').value.trim(),source=get('source').value;
+    if(!latText||!lonText||!source){status('Bitte einen Bahnhof auswählen oder Koordinaten und Bundesland eingeben.');return;}
+    const lat=Number(latText.replace(',','.')),lon=Number(lonText.replace(',','.')),size=Number(get('size').value),portrait=get('shape').value==='portrait';
+    let bounds;
+    try{bounds=airBounds(lat,lon,size,portrait);}catch(error){status(error.message);return;}
+    const seq=generation,abort=new AbortController();controller=abort;
+    const timeout=setTimeout(()=>abort.abort(),35000);
+    status('Amtliches Luftbild wird geladen …');
+    try{
+      const blob=await downloadAir(source,bounds,portrait?600:960,portrait?960:600,abort.signal);
+      if(closed||generation!==seq)return;
+      objectUrl=URL.createObjectURL(blob);get('image').src=objectUrl;get('image').hidden=false;get('credit').hidden=false;get('credit').textContent=airCredit({airSource:source,airYear:new Date().getFullYear()});
+      preview={bounds,source,portrait};get('use').disabled=false;
+      status('Tippe im Luftbild auf die gewünschte Mitte. Ändere die Größe, falls nötig.');
+    }catch(error){if(!closed&&generation===seq)status(error.name==='AbortError'?'Zeitüberschreitung beim Luftbilddienst. Erneut versuchen.':error.message);}
+    finally{clearTimeout(timeout);if(controller===abort)controller=null;}
+  }
+  async function usePreview(){
+    if(!preview)return;
+    const selected=preview,seq=++generation,abort=new AbortController();controller=abort;
+    get('use').disabled=true;form.querySelector('button[type=submit]').disabled=true;status('Luftbild in hoher Auflösung wird geladen …');
+    const timeout=setTimeout(()=>abort.abort(),60000),width=selected.portrait?1500:2400,height=selected.portrait?2400:1500;
+    try{
+      const blob=await downloadAir(selected.source,selected.bounds,width,height,abort.signal);
+      if(closed||seq!==generation)return;
+      const ext=blob.type==='image/png'?'png':'jpg';
+      const file=new File([blob],'Luftbild_'+cleanName(form.elements.station.value||'Bahnhof')+'.'+ext,{type:blob.type});
+      const id=uid();
+      chosen={asset:{id,original:file,preview:file},ref:{id,filename:file.name,width,height,ext,geo:airGeo(selected.bounds),airSource:selected.source,airYear:new Date().getFullYear()}};
+      form.elements.planFile.value='';
+      if(form.elements.removePlan)form.elements.removePlan.checked=false;
+      get('selected').hidden=false;get('selected').textContent='✓ Luftbild ausgewählt · georeferenziert · nach Projektspeicherung offline verfügbar';
+      status('Ausschnitt übernommen. Speichere das Projekt.');panel.hidden=true;get('toggle').setAttribute('aria-expanded','false');
+    }catch(error){if(!closed&&seq===generation){status(error.name==='AbortError'?'Zeitüberschreitung. Bitte erneut versuchen.':error.message);get('use').disabled=false;}}
+    finally{clearTimeout(timeout);if(controller===abort)controller=null;if(!closed&&!formBusy)form.querySelector('button[type=submit]').disabled=false;}
+  }
+  get('toggle').onclick=()=>{
+    panel.hidden=!panel.hidden;get('toggle').setAttribute('aria-expanded',String(!panel.hidden));
+    if(!panel.hidden&&!get('query').value){get('query').value=form.elements.stationNo.value||form.elements.station.value;if(get('query').value)search();}
+    if(panel.hidden)discardPreview();
+  };
+  get('search').onclick=search;
+  get('query').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();search();}};
+  get('preview').onclick=loadPreview;
+  get('use').onclick=usePreview;
+  get('image').onclick=event=>{
+    if(!preview)return;
+    const rect=get('image').getBoundingClientRect(),[left,bottom,right,top]=preview.bounds;
+    const p=geoToWgs(3857,left+(right-left)*(event.clientX-rect.left)/rect.width,top+(bottom-top)*(event.clientY-rect.top)/rect.height);
+    setCenter(p.lat,p.lon);loadPreview();
+  };
+  for(const key of ['size','shape','source'])get(key).onchange=()=>{if(preview)loadPreview();else discardPreview();};
+  for(const key of ['lat','lon'])get(key).oninput=()=>{discardPreview();status('Koordinaten geändert. Vorschau neu laden.');};
+  form.elements.planFile.addEventListener('change',()=>{if(form.elements.planFile.files.length){chosen=null;get('selected').hidden=true;discardPreview();}});
+  if(form.elements.removePlan)form.elements.removePlan.addEventListener('change',()=>{if(form.elements.removePlan.checked){chosen=null;get('selected').hidden=true;discardPreview();}});
+  return ()=>chosen;
+}
+function airPlannerHtml(){
+  return `<section id="air-planner" class="air-planner">
+    <button id="air-toggle" type="button" class="strong air-toggle" aria-expanded="false">${icon('map')} Luftbild automatisch erstellen</button>
+    <p id="air-selected" class="air-selected" role="status" hidden></p>
+    <div id="air-panel" class="air-panel" hidden>
+      <label class="field"><span>Bahnhof suchen</span><div class="air-search"><input id="air-query" type="search" placeholder="z. B. 0776 oder Boppard"><button type="button" id="air-search">Suchen</button></div></label>
+      <div id="air-results" class="air-results"></div>
+      <small>Bahnhofsdaten: DB · CC BY 4.0 · <a href="./stations-LICENSE.txt" target="_blank" rel="noopener">Quelle</a></small>
+      <label class="field"><span>Amtlicher Luftbilddienst</span><select id="air-source"><option value="">Bundesland wählen</option>${Object.keys(AIR_SOURCES).sort((a,b)=>a.localeCompare(b,'de')).map(key=>`<option value="${e(key)}">${e(key)}</option>`).join('')}</select></label>
+      <div class="air-grid">
+        <label class="field"><span>Ausschnitt</span><select id="air-size"><option value="400">400 m</option><option value="800" selected>800 m</option><option value="1200">1,2 km</option><option value="2000">2 km</option></select></label>
+        <label class="field"><span>Format</span><select id="air-shape"><option value="landscape">Querformat</option><option value="portrait">Hochformat</option></select></label>
+      </div>
+      <details class="air-coords"><summary>Mitte / Koordinaten manuell ändern</summary><div class="air-grid"><label class="field"><span>Breitengrad</span><input id="air-lat" inputmode="decimal" placeholder="50.231413"></label><label class="field"><span>Längengrad</span><input id="air-lon" inputmode="decimal" placeholder="7.586102"></label></div></details>
+      <button id="air-preview" type="button">Vorschau laden</button>
+      <img id="air-image" alt="Luftbildvorschau – antippen, um den Ausschnitt zu zentrieren" hidden>
+      <small id="air-credit" hidden></small>
+      <p class="muted" id="air-message" role="status">Für das Herunterladen wird Internet benötigt. Das gespeicherte Luftbild funktioniert offline.</p>
+      <button id="air-use" type="button" class="primary strong" disabled>${icon('check')} Ausschnitt übernehmen</button>
+      <small>Die tatsächliche Lagegenauigkeit muss bei Bedarf an einem bekannten Kontrollpunkt geprüft werden (Ziel: höchstens 3 m). Unterführungen sind im Luftbild nicht sichtbar.</small>
+    </div>
+  </section>`;
+}
+
 function projectDialog(project) {
   const source=project || {stationNo:'',station:'',visit:localDateTime(),author:'',plan:null};
   openDialog(project ? 'Projekt bearbeiten' : 'Neues Projekt',`<form id="project-form" class="project-form">
@@ -3515,13 +3723,15 @@ function projectDialog(project) {
     ${compactInput('station','Ort / Bahnhof',source.station,{form:true,max:90,attributes:'required'})}
     ${compactInput('visit','Datum und Uhrzeit der Begehung',source.visit,{type:'datetime-local',form:true,attributes:'required'})}
     ${compactInput('author','Protokollant',source.author,{form:true,attributes:'required'})}
-    <label class="field"><span>${source.plan?'Lageplan austauschen':'Lageplan'}</span><input type="file" name="planFile" accept="image/*,.tif,.tiff,.pdf,application/pdf" aria-label="Lageplan"><small>GeoTIFF: 8-Bit RGB/Graustufen, EPSG:25832/25833, 4326 oder 3857; bis 40 Megapixel. PDF: eine Seite. Bilder: manuelle Georeferenzierung möglich.</small>
+    ${airPlannerHtml()}
+    <label class="field"><span>${source.plan?'Lageplan austauschen':'Eigenen Lageplan importieren'}</span><input type="file" name="planFile" accept="image/*,.tif,.tiff,.pdf,application/pdf" aria-label="Lageplan"><small>GeoTIFF: 8-Bit RGB/Graustufen, EPSG:25832/25833, 4326 oder 3857; bis 40 Megapixel. PDF: eine Seite. Bilder: manuelle Georeferenzierung möglich.</small>
       ${source.plan ? `<small>Aktuell: ${e(source.plan.filename)}. Bei einem Austausch müssen die Positionsnummern für neue Koordinaten erneut bestätigt werden.</small>` : ''}</label>
     ${source.plan ? '<label class="row"><input type="checkbox" name="removePlan"> Lageplan entfernen</label>' : ''}
     <div class="dialog-actions">${project?button('Projekt löschen','delete-project',{className:'danger'}):''}
       <button type="submit" class="primary strong">${project?'Änderungen speichern':'Projekt anlegen'}</button></div>
     <p class="muted" role="status" id="form-status" hidden></p>
   </form>`);
+  const getAirPlan=setupAirPlanner($('#project-form'),project);
   $('#project-form').addEventListener('submit',async event => {
     event.preventDefault();
     if (formBusy) return;
@@ -3542,7 +3752,7 @@ function projectDialog(project) {
     status.hidden=false;
     try {
       const file=data.get('planFile'), previous=target.plan;
-      const image=file?.size ? await makePlanAsset(file) : null;
+      const image=file?.size ? await makePlanAsset(file) : getAirPlan();
       const plan=image?.ref ?? (data.has('removePlan') ? null : previous);
       const review=target.positions.map(pos=>[pos,pos.pinNeedsReview]);
       Object.assign(target,values,{plan});
