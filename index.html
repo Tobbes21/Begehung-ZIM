@@ -1518,11 +1518,13 @@ async function readBackupZip(file) {
     at += 46+nameSize+extra+comment;
   }
   if (at !== length) throw new Error('Die ZIP-Sicherung ist unvollständig.');
-  return async name => {
+  const get = async name => {
     const item = files.get(name);
     if (!item || await crc32(item.blob) !== item.crc) throw new Error(`Die Sicherungsdatei „${name}“ fehlt oder ist beschädigt.`);
     return item.blob;
   };
+  get.names = [...files.keys()];
+  return get;
 }
 const xml = value => String(value).replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu,'')
   .replace(/[&<>"]/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[char]);
@@ -1586,7 +1588,7 @@ function wordPicture(layer,id,emu,xOffset,yOffset) {
   const x=Math.round(xOffset+layer.x*emu),y=Math.round(yOffset+layer.y*emu);
   const cx=Math.max(1,Math.round(layer.width*emu)),cy=Math.max(1,Math.round(layer.height*emu));
   const name=xml(layer.name),aspect=layer.unlocked?'0':'1';
-  return `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251658240+id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">
+  return `<w:r xmlns:a="${DRAW_NS}" xmlns:pic="${PIC_NS}"><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251658240+id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">
     <wp:simplePos x="0" y="0"/>
     <wp:positionH relativeFrom="column"><wp:posOffset>${x}</wp:posOffset></wp:positionH>
     <wp:positionV relativeFrom="paragraph"><wp:posOffset>${y}</wp:posOffset></wp:positionV>
@@ -1630,8 +1632,7 @@ async function wordOverlay(canvas,object,index) {
   crop.width=1;crop.height=1;
   return {x:left,y:top,width:w,height:h,blob,ext:'png',unlocked:isMastPart(object),name:wordObjectName(object,index)};
 }
-async function makeWordPhoto(project,position,photo,asset) {
-  const zip=new StoredZip();
+async function wordPhotoLayers(project,position,photo,asset) {
   // Limit the extra Word copy's pixel size for field tablets; originals and JPGs
   // are still exported separately in the usual resolution.
   const maxEdge=2200,factor=Math.min(1,maxEdge/Math.max(photo.width,photo.height));
@@ -1646,27 +1647,55 @@ async function makeWordPhoto(project,position,photo,asset) {
       if(layer)layers.push(layer);
     }
   } finally {canvas.width=1;canvas.height=1;}
-  // A4 page matching the photo orientation, with all objects anchored to
-  // the same paragraph at the top of the usable page.
-  const landscape=width>height,pageW=landscape?16838:11906,pageH=landscape?11906:16838,margin=850;
-  const usableW=pageW-2*margin,usableH=pageH-2*margin-120;
-  const scale=Math.min(usableW/width,usableH/height),emu=scale*635;
-  const xOffset=(usableW-width*scale)*635/2;
-  const rels=[],drawings=[];
-  for(let i=0;i<layers.length;i++){
-    const layer=layers[i],id=i+1,name='layer-'+id+'.'+layer.ext;
-    await zip.add('word/media/'+name,layer.blob);
-    rels.push(`<Relationship Id="rId${id}" Type="${REL}/image" Target="media/${name}"/>`);
-    drawings.push(wordPicture(layer,id,emu,xOffset,0));
+  return {width,height,layers};
+}
+function wordPhotoCaption(position,photo) {
+  const area=fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo);
+  const track=has(position?.fields?.track)?position.fields.track:'–';
+  const mapNo=position?.pin && has(position.mapNo)?position.mapNo:'–';
+  const model=has(position?.fields?.model)?position.fields.model:'–';
+  return `${area}; Gleis ${track}; Lageplan-Pos. ${mapNo}; ${model}`;
+}
+const wordDocumentName = project => 'Bildbearbeitung_ZIM-Prints_'+projectName(project)+'.docx';
+async function makeWordDocument(project,jobs) {
+  // The actual supplied two-page Word template is part of the offline shell.
+  const response=await fetch('./zim-word-template.docx');
+  if (!response.ok) throw new Error('Die Word-Vorlage fehlt. Bitte die App einmal online aktualisieren.');
+  const template=await readBackupZip(await response.blob());
+  const zip=new StoredZip(),pages=[],rels=[];
+  const docPath='word/document.xml',relPath='word/_rels/document.xml.rels',typesPath='[Content_Types].xml';
+  for(const name of template.names) {
+    if(![docPath,relPath,typesPath].includes(name)) await zip.add(name,await template(name));
   }
-  await zip.add('[Content_Types].xml',XML_HEADER+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
-  await zip.add('_rels/.rels',XML_HEADER+`<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`);
-  await zip.add('word/_rels/document.xml.rels',XML_HEADER+`<Relationships xmlns="${PACKAGE_REL}">${rels.join('')}</Relationships>`);
-  await zip.add('word/document.xml',XML_HEADER+`<w:document xmlns:w="${WORD_NS}" xmlns:r="${REL}" xmlns:wp="${WP_NS}" xmlns:a="${DRAW_NS}" xmlns:pic="${PIC_NS}">
-    <w:body><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:lineRule="exact" w:line="20"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr>${drawings.join('')}</w:p>
-      <w:sectPr><w:pgSz w:w="${pageW}" w:h="${pageH}"${landscape?' w:orient="landscape"':''}/><w:pgMar w:top="${margin}" w:right="${margin}" w:bottom="${margin}" w:left="${margin}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>
-    </w:body></w:document>`);
+  let id=10000;
+  for(const {position,photo,asset} of jobs) {
+    const {width,height,layers}=await wordPhotoLayers(project,position,photo,asset || await getAsset(photo.id));
+    // Preserve the template's portrait A4 and margins. Reserve caption space.
+    const usableW=9072,usableH=14287-1000;
+    const scale=Math.min(usableW/width,usableH/height),emu=scale*635;
+    const xOffset=(usableW-width*scale)*635/2,drawings=[];
+    for(const layer of layers) {
+      const current=id++,name='photo-layer-'+current+'.'+layer.ext;
+      await zip.add('word/media/'+name,layer.blob);
+      rels.push(`<Relationship Id="rId${current}" Type="${REL}/image" Target="media/${name}"/>`);
+      drawings.push(wordPicture(layer,current,emu,xOffset,0));
+    }
+    const caption=xml(wordPhotoCaption(position,photo));
+    pages.push(`<w:p><w:pPr><w:keepNext/><w:pageBreakBefore/><w:spacing w:before="0" w:after="120" w:lineRule="auto" w:line="240"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${caption}</w:t></w:r></w:p>
+      <w:p><w:pPr><w:spacing w:before="0" w:after="0" w:lineRule="exact" w:line="20"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr>${drawings.join('')}</w:p>`);
+  }
+  const doc=await (await template(docPath)).text();
+  const docRels=await (await template(relPath)).text();
+  const types=await (await template(typesPath)).text();
+  const section=doc.lastIndexOf('<w:sectPr');
+  if(section<0 || !docRels.includes('</Relationships>')) throw new Error('Die Word-Vorlage ist ungültig.');
+  await zip.add(docPath,doc.slice(0,section)+pages.join('')+doc.slice(section));
+  await zip.add(relPath,docRels.replace('</Relationships>',rels.join('')+'</Relationships>'));
+  await zip.add(typesPath,types.includes('Extension="jpg"')?types:types.replace('</Types>','<Default Extension="jpg" ContentType="image/jpeg"/></Types>'));
   return zip.finish(WORD_MIME);
+}
+async function makeWordPhoto(project,position,photo,asset) {
+  return makeWordDocument(project,[{position,photo,asset}]);
 }
 const kmzName = project => cleanName(project.station)+'_ZIM.kmz';
 async function makeKmz(project) {
@@ -1713,6 +1742,7 @@ async function makeDropboxZip(project) {
   if (project.plan) await zip.add(root+'Lageplan_'+cleanName(project.station)+'_Skizze.jpg',await renderSketch(project));
   const jobs = posSorted(project).flatMap(position => position.photos.map((photo,index) => ({position,photo,index})));
   jobs.push(...project.areaPhotos.map(photo => ({position:null,photo,index:0})));
+  const wordJobs=[];
   for (const {position,photo,index} of jobs) {
     const asset = await getAsset(photo.id);
     const folder = root+cleanName(fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo))+'/';
@@ -1723,8 +1753,7 @@ async function makeDropboxZip(project) {
     const base = folder+cleanName(photoBase(position,photo,index));
     let path = base, version=2;
     while (occupied.has((path+'.'+photo.ext).toLowerCase()) ||
-      (photo.objects.length && (occupied.has((path+'_bearbeitet.jpg').toLowerCase()) ||
-        occupied.has((path+'_bearbeitbar.docx').toLowerCase())))) {
+      (photo.objects.length && occupied.has((path+'_bearbeitet.jpg').toLowerCase()))) {
       path = base+' ('+version+')';
       version++;
     }
@@ -1733,10 +1762,10 @@ async function makeDropboxZip(project) {
     if (photo.objects.length) {
       occupied.add((path+'_bearbeitet.jpg').toLowerCase());
       await zip.add(path+'_bearbeitet.jpg',await renderPhoto(project,position,photo,asset));
-      occupied.add((path+'_bearbeitbar.docx').toLowerCase());
-      await zip.add(path+'_bearbeitbar.docx',await makeWordPhoto(project,position,photo,asset));
+      wordJobs.push({position,photo});
     }
   }
+  if (wordJobs.length) await zip.add(root+wordDocumentName(project),await makeWordDocument(project,wordJobs));
   if (project.positions.some(pos=>positionLocation(project,pos))) await zip.add(root+kmzName(project),await makeKmz(project));
   return zip.finish();
 }
@@ -3896,7 +3925,7 @@ function imageSaveDialog() {
   openDialog('Bild speichern',`<p>${state.editor.photo.objects.length ? 'Wähle die gewünschte Bildversion.' : 'Dieses Foto hat keine Markierungen.'}</p>
     <div class="dialog-actions">${button('Original speichern','save-original',{icon:'download',className:'strong'})}
       ${state.editor.photo.objects.length ? button('Bearbeitet speichern','save-edited',{className:'strong',icon:'download'}) : ''}
-      ${state.editor.photo.objects.length ? button('In Word bearbeitbar (.docx)','save-word-photo',{className:'primary strong',icon:'download'}) : ''}</div>`);
+      ${state.editor.photo.objects.length ? button('Word mit Vorlage (.docx)','save-word-photo',{className:'primary strong',icon:'download'}) : ''}</div>`);
 }
 function changeField(node) {
   const {project,position}=state;
@@ -4135,7 +4164,7 @@ async function activate(action,value,node) {
       if (!editor) break;
       const index=editor.position?.photos.indexOf(editor.photo) ?? 0;
       const base=cleanName(photoBase(editor.position,editor.photo,index));
-      await runExport('Bearbeitbares Word-Foto wird erstellt',async ()=>
+      await runExport('Word-Dokument mit Vorlage wird erstellt',async ()=>
         download(await makeWordPhoto(project,editor.position,editor.photo,await getAsset(editor.photo.id)),base+'_bearbeitbar.docx'));
       break;
     }
