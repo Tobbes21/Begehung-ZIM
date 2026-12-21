@@ -211,6 +211,7 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .combined-details{padding:16px var(--gutter) calc(16px + env(safe-area-inset-bottom,0px))}
 .combined-details .position-details{max-width:780px;margin:auto}
 .combined-details .combined-photo-list,.combined-details .gps-panel{max-width:780px;margin:12px auto}
+.header-controls{gap:7px;flex-shrink:0}.header-controls .icon{min-width:42px;width:42px;height:42px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}.setting-row small{display:block;color:var(--muted);margin-top:5px}.setting-row input{appearance:none;flex:none;width:50px;height:30px;border:0;border-radius:20px;background:#a5adb7;padding:3px;cursor:pointer}.setting-row input:before{content:'';display:block;width:24px;height:24px;background:white;border-radius:50%;box-shadow:0 1px 3px #0003;transition:transform .15s}.setting-row input:checked{background:#30b55b}.setting-row input:checked:before{transform:translateX(20px)}.setting-row input:disabled{opacity:.5}.geo-status{display:grid;gap:8px;padding:10px 0}.geo-status small{overflow-wrap:anywhere}#geo-stage{height:clamp(245px,44vh,520px)}
 .gps-panel{display:grid;gap:12px;border:1px solid var(--blue-edge);background:var(--white);border-radius:14px;padding:clamp(14px,3vw,20px)}
 .gps-panel .primary{width:100%;min-height:56px}
 .gps-saved{color:var(--green);font-weight:680;overflow-wrap:anywhere}
@@ -386,7 +387,7 @@ tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
     <button class="brand" data-act="home" aria-label="ZIM Begehung, zur Projektübersicht">
       <span class="brand-mark" id="brand-icon" aria-hidden="true"></span>ZIM Begehung
     </button>
-    <div id="offline" class="header-status" role="status"><i></i><span>Offline-Cache wird geladen</span></div>
+    <div class="row header-controls"><div id="offline" class="header-status" role="status"><i></i><span>Offline-Cache wird geladen</span></div><button id="settings-button" class="icon" data-act="settings" aria-label="Einstellungen" title="Einstellungen"></button></div>
   </div>
 </header>
 <div id="error" class="error-banner" role="alert" hidden></div>
@@ -454,6 +455,7 @@ const COLUMNS = [
   ['Sichtprüfung Verkabelung'], ['Unterverteilung'], ['Statik Variante'], ['Statik vorhanden'], ['Bemerkung','comment']
 ];
 const ICONS = {
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.7 3 2 .9 2.7-1.6 2 3.4-2.2 2.1v2.4l2.2 2.1-2 3.4-2.7-1.6-2 .9-.7 3h-4l-.7-3-2-.9-2.7 1.6-2-3.4 2.2-2.1V9.8L2.6 7.7l2-3.4 2.7 1.6 2-.9z"/>',
   monitor:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M8 21h8M6 8h2m2 0h8M6 12h2m2 0h8"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', back:'<path d="m12 5-7 7 7 7m-7-7h14"/>',
   next:'<path d="m12 5 7 7-7 7m7-7H5"/>', download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
@@ -537,6 +539,185 @@ const validGps = gps => gps && Number.isFinite(gps.lat) && Math.abs(gps.lat)<=90
   && Number.isFinite(gps.timestamp) && gps.timestamp>0 && gps.timestamp<=8640000000000000;
 const gpsText = gps => `${gps.lat.toFixed(6)}, ${gps.lon.toFixed(6)}`;
 const gpsAccuracy = gps => '± '+deNumber(Math.round(gps.accuracy*10)/10)+' m';
+/* Location sources: never confuse a map coordinate with a GPS uncertainty.
+   The transform uses normalized image edges, not the scaled preview. */
+const settings={gps:true,mapCoordinates:true,gpsWarmup:true};
+function loadSettings() {
+  try {
+    const saved=JSON.parse(window.localStorage?.getItem('zim-settings') || '{}');
+    for (const key of Object.keys(settings)) if (typeof saved?.[key]==='boolean') settings[key]=saved[key];
+  } catch {}
+}
+function saveSettings() {try {window.localStorage?.setItem('zim-settings',JSON.stringify(settings));} catch {}}
+const GEO_CRS=new Set([4326,4258,3857,25832,25833,32632,32633]);
+function validGeo(geo) {
+  return geo && GEO_CRS.has(geo.epsg) && Array.isArray(geo.matrix) && geo.matrix.length===6 &&
+    geo.matrix.every(Number.isFinite) && Math.abs(geo.matrix[0]*geo.matrix[4]-geo.matrix[1]*geo.matrix[3])>1e-14 &&
+    ['tiff','manual'].includes(geo.source) && (geo.checkError==null ? geo.source==='tiff' : Number.isFinite(geo.checkError) && geo.checkError>=0);
+}
+function geoToWgs(epsg,x,y) {
+  if (epsg===4326 || epsg===4258) return {lon:x,lat:y};
+  if (epsg===3857) return {lon:x/6378137*180/Math.PI,lat:Math.atan(Math.sinh(y/6378137))*180/Math.PI};
+  if (!GEO_CRS.has(epsg)) return null;
+  // Northern UTM zones 32/33, WGS84 or ETRS89/GRS80.
+  const a=6378137,f=1/(epsg<30000?298.257222101:298.257223563),e2=f*(2-f),ep=e2/(1-e2),k=.9996;
+  const m=y/k,mu=m/(a*(1-e2/4-3*e2**2/64-5*e2**3/256));
+  const e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+  const p=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1**2/16-55*e1**4/32)*Math.sin(4*mu)+151*e1**3/96*Math.sin(6*mu)+1097*e1**4/512*Math.sin(8*mu);
+  const c=Math.cos(p),t=Math.tan(p),n=a/Math.sqrt(1-e2*Math.sin(p)**2),r=a*(1-e2)/(1-e2*Math.sin(p)**2)**1.5,d=(x-500000)/(n*k),C=ep*c*c,T=t*t;
+  const lat=p-n*t/r*(d*d/2-(5+3*T+10*C-4*C*C-9*ep)*d**4/24+(61+90*T+298*C+45*T*T-252*ep-3*C*C)*d**6/720);
+  const lon=(epsg%100*6-183)*Math.PI/180+(d-(1+2*T+C)*d**3/6+(5-2*C+28*T-3*C*C+8*ep+24*T*T)*d**5/120)/c;
+  return {lat:lat*180/Math.PI,lon:lon*180/Math.PI};
+}
+function mapCoordinates(project,position) {
+  const geo=project?.plan?.geo,pin=position?.pin;
+  if (!settings.mapCoordinates || !validGeo(geo) || geo.checkError>3 || !pin || position.pinNeedsReview) return null;
+  const [a,b,c,d,h,f]=geo.matrix;
+  const result=geoToWgs(geo.epsg,a*pin.x+b*pin.y+c,d*pin.x+h*pin.y+f);
+  return result && Number.isFinite(result.lat) && Number.isFinite(result.lon) && Math.abs(result.lat)<=90 && Math.abs(result.lon)<=180 ?
+    {...result,source:'map',checkError:geo.checkError??null} : null;
+}
+function positionLocation(project,pos) {
+  return mapCoordinates(project,pos) || (validGps(pos.gps)?{...pos.gps,source:'gps'}:null);
+}
+function geoDistance(a,b) {
+  const rad=Math.PI/180,p=a.lat*rad,q=b.lat*rad;
+  const h=Math.sin((q-p)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin((b.lon-a.lon)*rad/2)**2;
+  return 6371008.8*2*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+function solve3(matrix,rhs) {
+  const m=matrix.map((row,i)=>[...row,rhs[i]]);
+  for(let i=0;i<3;i++){
+    let j=i;for(let k=i+1;k<3;k++)if(Math.abs(m[k][i])>Math.abs(m[j][i]))j=k;
+    [m[i],m[j]]=[m[j],m[i]];
+    const div=m[i][i];if(Math.abs(div)<1e-9)throw new Error('Referenzpunkte liegen zu dicht beieinander oder auf einer Linie.');
+    for(let k=i;k<4;k++)m[i][k]/=div;
+    for(let j=0;j<3;j++)if(j!==i){const f=m[j][i];for(let k=i;k<4;k++)m[j][k]-=f*m[i][k];}
+  }
+  return m.map(row=>row[3]);
+}
+function fitGeoref(points,checks) {
+  if(points.length<3 || !checks.length)throw new Error('Mindestens 3 Referenzpunkte und 1 unabhängiger Kontrollpunkt erforderlich.');
+  const all=[...points,...checks];
+  if(!all.every(p=>[p.x,p.y,p.lat,p.lon].every(Number.isFinite)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&Math.abs(p.lat)<85&&Math.abs(p.lon)<=180))throw new Error('Ungültige Koordinaten.');
+  // Fit in Web Mercator rather than directly interpolating angular coordinates.
+  const merc=p=>[6378137*p.lon*Math.PI/180,6378137*Math.asinh(Math.tan(p.lat*Math.PI/180))];
+  const base=merc(points[0]), rows=points.map(p=>[p.x,p.y,1]), xy=points.map(merc);
+  const n=Array.from({length:3},(_,i)=>Array.from({length:3},(_,j)=>rows.reduce((s,row)=>s+row[i]*row[j],0)));
+  const fit=k=>solve3(n,Array.from({length:3},(_,i)=>rows.reduce((s,row,j)=>s+row[i]*(xy[j][k]-base[k]),0)));
+  const ax=fit(0),ay=fit(1);ax[2]+=base[0];ay[2]+=base[1];
+  const matrix=[...ax,...ay];
+  const error=p=>geoDistance(p,geoToWgs(3857,ax[0]*p.x+ax[1]*p.y+ax[2],ay[0]*p.x+ay[1]*p.y+ay[2]));
+  const checkError=Math.max(...checks.map(error)), fitError=Math.max(...points.map(error));
+  return {source:'manual',epsg:3857,matrix,checkError,fitError,points,checks};
+}
+/* Minimal offline GeoTIFF reader for standard QGIS RGB / gray / palette
+   8-bit rasters (classic TIFF, strips or tiles; none/LZW/Deflate/PackBits). */
+function tiffLzw(input,limit) {
+  let bit=0,width=9,next=258,previous=null,table=[],out=new Uint8Array(limit),offset=0;
+  const reset=()=>{table=Array.from({length:256},(_,i)=>Uint8Array.of(i));next=258;width=9;previous=null;};
+  reset();
+  while(bit+width<=input.length*8){
+    let code=0;for(let i=0;i<width;i++,bit++)code=(code<<1)|((input[bit>>3]>>(7-(bit&7)))&1);
+    if(code===256){reset();continue;}if(code===257)break;
+    let entry=table[code];
+    if(!entry && code===next && previous){entry=new Uint8Array(previous.length+1);entry.set(previous);entry[previous.length]=previous[0];}
+    if(!entry || offset+entry.length>limit)throw new Error('Ungültiger TIFF-LZW-Datenblock.');
+    out.set(entry,offset);offset+=entry.length;
+    if(previous && next<4096){const n=new Uint8Array(previous.length+1);n.set(previous);n[previous.length]=entry[0];table[next++]=n;if(next===(1<<width)-1 && width<12)width++;}
+    previous=entry;if(offset===limit)break;
+  }
+  if(offset!==limit)throw new Error('Unvollständiger TIFF-Datenblock.');return out;
+}
+async function tiffBlock(bytes,compression,limit) {
+  if(compression===1){if(bytes.length<limit)throw new Error('Unvollständiger TIFF-Datenblock.');return bytes.subarray(0,limit);}
+  if(compression===5)return tiffLzw(bytes,limit);
+  if(compression===8 || compression===32946){
+    const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    const out=new Uint8Array(limit);let offset=0;
+    try{while(true){const {done,value}=await reader.read();if(done)break;if(offset+value.length>limit)throw new Error('TIFF-Datenblock ist zu groß.');out.set(value,offset);offset+=value.length;}}finally{await reader.cancel().catch(()=>{});}
+    if(offset!==limit)throw new Error('Unvollständiger TIFF-Datenblock.');return out;
+  }
+  if(compression===32773){let i=0,j=0;const out=new Uint8Array(limit);while(i<bytes.length&&j<limit){let n=bytes[i++];if(n>127)n-=256;if(n>=0){if(i+n+1>bytes.length||j+n+1>limit)throw new Error('Ungültiger TIFF-Block.');out.set(bytes.subarray(i,i+n+1),j);i+=n+1;j+=n+1;}else if(n!==-128){if(i>=bytes.length||j+1-n>limit)throw new Error('Ungültiger TIFF-Block.');out.fill(bytes[i++],j,j+1-n);j+=1-n;}}if(j!==limit)throw new Error('Unvollständiger TIFF-Datenblock.');return out;}
+  throw new Error('TIFF-Kompression nicht unterstützt. In QGIS als 8-Bit-GeoTIFF ohne Kompression oder mit LZW/DEFLATE exportieren.');
+}
+async function decodePlanTiff(file) {
+  if(file.size>250*1024*1024)throw new Error('GeoTIFF zu groß. Bitte in QGIS auf einen Bahnhofsausschnitt begrenzen.');
+  const buffer=await file.arrayBuffer(),v=new DataView(buffer);
+  if(v.byteLength<8)throw new Error('Ungültiges TIFF.');
+  const le=v.getUint16(0)===0x4949;
+  if(!le&&v.getUint16(0)!==0x4d4d)throw new Error('Ungültiges TIFF.');
+  const u16=i=>v.getUint16(i,le),u32=i=>v.getUint32(i,le);
+  if(u16(2)!==42)throw new Error('BigTIFF wird nicht unterstützt. Bitte als normales GeoTIFF exportieren.');
+  const start=u32(4),count=u16(start),tags=new Map(),types={1:1,2:1,3:2,4:4,11:4,12:8};
+  for(let i=0;i<count;i++){
+    const at=start+2+i*12,type=u16(at+2),n=u32(at+4),size=types[type];
+    if(!size||n>2000000)continue;
+    const pos=n*size<=4?at+8:u32(at+8);if(pos+n*size>v.byteLength)throw new Error('Ungültiges TIFF-Verzeichnis.');
+    const values=Array.from({length:n},(_,k)=>{const j=pos+k*size;return type===3?u16(j):type===4?u32(j):type===12?v.getFloat64(j,le):type===11?v.getFloat32(j,le):v.getUint8(j);});
+    tags.set(u16(at),values);
+  }
+  const arr=id=>tags.get(id)||[],get=(id,fallback)=>arr(id)[0]??fallback;
+  const width=get(256,0),height=get(257,0),samples=get(277,1),compression=get(259,1),photo=get(262,1),predictor=get(317,1);
+  if(!width||!height||width*height>40000000||width>16000||height>16000)throw new Error('GeoTIFF zu groß. Bitte auf den Bahnhofsausschnitt begrenzen (max. 40 Megapixel).');
+  if(get(274,1)!==1||get(258,1)!==8||arr(258).some(n=>n!==8)||arr(339).some(n=>n!==1)||get(284,1)!==1||![1,2].includes(predictor)||![0,1,2,3].includes(photo)||samples<1||samples>4||(photo===2&&samples<3))throw new Error('TIFF-Format nicht unterstützt. QGIS: 8-Bit RGB/RGBA oder Graustufen, zusammenhängende Farbkanäle.');
+  const tiled=arr(324).length>0,bw=tiled?get(322,0):width,bh=tiled?get(323,0):Math.min(height,get(278,height));
+  const offsets=arr(tiled?324:273),sizes=arr(tiled?325:279);
+  if(!bw||!bh||bw*bh*samples>160000000)throw new Error('Ungültige TIFF-Blockgröße.');
+  const nx=Math.ceil(width/bw),ny=Math.ceil(height/bh),color=arr(320);
+  if(offsets.length<nx*ny||sizes.length<nx*ny||photo===3&&color.length<768)throw new Error('Ungültige TIFF-Bilddaten.');
+  const canvas=makeCanvas(width,height),ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
+  for(let ty=0;ty<ny;ty++)for(let tx=0;tx<nx;tx++){
+    const i=ty*nx+tx,ox=tx*bw,oy=ty*bh,rh=tiled?bh:Math.min(bh,height-oy),w=Math.min(bw,width-ox),h=Math.min(rh,height-oy);
+    if(offsets[i]+sizes[i]>buffer.byteLength)throw new Error('Ungültiger TIFF-Datenblock.');
+    const bytes=await tiffBlock(new Uint8Array(buffer,offsets[i],sizes[i]),compression,bw*rh*samples);
+    if(predictor===2)for(let y=0;y<rh;y++){let start=y*bw*samples;for(let j=samples;j<bw*samples;j++)bytes[start+j]=(bytes[start+j]+bytes[start+j-samples])&255;}
+    const im=ctx.createImageData(w,h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const s=(y*bw+x)*samples,d=(y*w+x)*4,p=bytes[s];let r,g,b,alpha=255;
+      if(photo===2){r=p;g=bytes[s+1];b=bytes[s+2];if(samples===4)alpha=bytes[s+3];}
+      else if(photo===3){r=color[p]>>8;g=color[256+p]>>8;b=color[512+p]>>8;}
+      else {r=g=b=photo===0?255-p:p;if(samples===2)alpha=bytes[s+1];}
+      // Flatten transparent margins onto white for all downstream JPEGs.
+      im.data[d]=Math.round((r*alpha+255*(255-alpha))/255);im.data[d+1]=Math.round((g*alpha+255*(255-alpha))/255);im.data[d+2]=Math.round((b*alpha+255*(255-alpha))/255);im.data[d+3]=255;
+    }
+    ctx.putImageData(im,ox,oy);
+  }
+  const keys=arr(34735),map=new Map();for(let j=4;j+3<keys.length;j+=4)if(keys[j+1]===0&&keys[j+2]===1)map.set(keys[j],keys[j+3]);
+  const epsg=map.get(3072)||map.get(2048),tr=arr(34264),scale=arr(33550),tie=arr(33922),pixel=map.get(1025)===2?.5:0;
+  let matrix=null;
+  if(tr.length===16)matrix=[tr[0]*width,tr[1]*height,tr[3]-(tr[0]+tr[1])*pixel,tr[4]*width,tr[5]*height,tr[7]-(tr[4]+tr[5])*pixel];
+  else if(scale.length>=2&&tie.length>=6)matrix=[scale[0]*width,0,tie[3]-(tie[0]+pixel)*scale[0],0,-scale[1]*height,tie[4]+(tie[1]+pixel)*scale[1]];
+  const geo={source:'tiff',epsg,matrix};
+  return {canvas,geo:validGeo(geo)?geo:null,warning:validGeo(geo)?'':epsg?'Koordinatensystem EPSG:'+epsg+' nicht unterstützt oder Transformation fehlt. Bitte manuell referenzieren oder in QGIS nach EPSG:25832 / 4326 exportieren.':'Keine auswertbare Georeferenzierung im TIFF gefunden.'};
+}
+async function decodePlanPdf(file) {
+  const pdfjs=await import('./pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs';
+  const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true,disableFontFace:false});
+  const doc=await task.promise;
+  try {
+    if(doc.numPages!==1)throw new Error('Bitte den gewünschten Lageplan als einseitige PDF exportieren.');
+    const page=await doc.getPage(1),base=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(4,5000/Math.max(base.width,base.height))});
+    const canvas=makeCanvas(Math.max(1,Math.round(viewport.width)),Math.max(1,Math.round(viewport.height)));
+    await page.render({canvasContext:canvas.getContext('2d'),viewport,background:'#fff'}).promise;
+    return canvas;
+  }finally{await doc.destroy();}
+}
+async function makePlanAsset(file) {
+  const sig=new Uint8Array(await file.slice(0,8).arrayBuffer());
+  const isTiff=(sig[0]===73&&sig[1]===73)||(sig[0]===77&&sig[1]===77);
+  const isPdf=sig[0]===37&&sig[1]===80&&sig[2]===68&&sig[3]===70;
+  if(!isTiff&&!isPdf)return makeAsset(file);
+  const decoded=isTiff?await decodePlanTiff(file):{canvas:await decodePlanPdf(file),geo:null,warning:'PDF als Bild importiert. Georeferenzierung bei Bedarf manuell ergänzen.'};
+  const {canvas,geo,warning}=decoded,id=uid(),width=canvas.width,height=canvas.height;
+  const scale=Math.min(1,5000/Math.max(width,height)),display=makeCanvas(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)));
+  display.getContext('2d').drawImage(canvas,0,0,display.width,display.height);
+  const preview=await canvasBlob(display,'image/jpeg',.91);
+  canvas.width=1;canvas.height=1;
+  return {asset:{id,original:file,preview},ref:{id,filename:file.name,width,height,ext:isTiff?'tif':'pdf',geo,geoWarning:warning}};
+}
+
 const emptyPosition = position => !position.pin && !validGps(position.gps) && !position.photos.length && !Object.values(position.fields).some(has);
 const mapArea = position => hasArea(position.area) ? position.area : '';
 const mapAreaLabel = area => AREAS[area]?.[1] || 'Ohne Planungsbereich';
@@ -582,14 +763,14 @@ function missing(project,position) {
   const result = [];
   if (!hasArea(position.area)) result.push(['area',0]);
   if (position.area === 'Bstg' && !has(position.areaNo)) result.push(['areaNo',0]);
-  if (project.plan && !position.pin) result.push(['pin',1]);
+  if (project.plan && (!position.pin || position.pinNeedsReview)) result.push(['pin',1]);
   if (!position.photos.length) result.push(['photo',FRONT_STEP]);
   if (position.area === 'Bstg' && !has(values.track)) result.push(['track',FRONT_STEP]);
   for (const key of INFO_FIELDS) {
     if (key === 'height' ? !measure(values[key]) : !has(values[key])) result.push([key,FRONT_STEP]);
   }
   if (position.area === 'Bstg') for (const key of MEASURES) if (!measure(values[key])) result.push([key,FRONT_STEP]);
-  if (!validGps(position.gps)) result.push(['gps',FRONT_STEP]);
+  if (settings.gps && !positionLocation(project,position)) result.push(['gps',FRONT_STEP]);
   return result;
 }
 function rowValues(position) {
@@ -1109,7 +1290,7 @@ function sketchMarkers(project,width,height) {
 async function renderSketch(project) {
   const asset = await readStore('assets',project.plan.id);
   if (!asset) throw new Error('Das Original des Lageplans fehlt.');
-  const image = await loadImage(asset.original);
+  const image = await loadImage(['pdf','tif','tiff'].includes(project.plan.ext)?asset.preview:asset.original);
   const width=image.naturalWidth, height=image.naturalHeight;
   const canvas = makeCanvas(width,height);
   const ctx = canvas.getContext('2d');
@@ -1407,12 +1588,12 @@ async function makeWordPhoto(project,position,photo,asset) {
 const kmzName = project => cleanName(project.station)+'_ZIM.kmz';
 async function makeKmz(project) {
   const zip=new StoredZip();
-  const valid=posSorted(project).filter(pos=>validGps(pos.gps));
-  if (!valid.length) throw new Error('Noch keine GPS-Standorte erfasst.');
+  const valid=posSorted(project).filter(pos=>positionLocation(project,pos));
+  if (!valid.length) throw new Error('Noch keine nutzbaren Standortkoordinaten vorhanden.');
   const groups=new Map(), styles=[];
   const omitted=project.positions.length-valid.length;
   for (const pos of valid) {
-    const group=fullArea(pos.area,pos.areaNo), gps=pos.gps, fields=pos.fields;
+    const group=fullArea(pos.area,pos.areaNo), gps=positionLocation(project,pos), fields=pos.fields;
     if (!groups.has(group)) groups.set(group,[]);
     const id='pos-'+pos.no, iconPath='symbole/'+id+'.png';
     const canvas=makeCanvas(80,80);
@@ -1432,12 +1613,12 @@ async function makeKmz(project) {
       ['Befestigung',fields.mount],['Kante bis Blindenstreifen',has(fields.a)?fields.a+' cm':''],
       ['Breite Blindenstreifen',has(fields.b)?fields.b+' cm':''],['Blindenstreifen bis Mast',has(fields.c)?fields.c+' cm':''],
       ['Durchgangshöhe',has(fields.height)?fields.height+' cm':''],['Erfasster ZIM-Standort',gpsText(gps)],
-      ['Gemeldete Genauigkeit',gpsAccuracy(gps)],['GPS erfasst',new Date(gps.timestamp).toISOString()],['Bemerkung',fields.comment]
+      ['Koordinatenquelle',gps.source==='map'?'Georeferenzierter Lageplan':'GPS'],['Gemeldete Genauigkeit',gps.source==='gps'?gpsAccuracy(gps):gps.checkError!=null?'Kontrollpunkt-Abweichung '+deNumber(gps.checkError.toFixed(2))+' m':'Nicht unabhängig geprüft'],['GPS erfasst',gps.source==='gps'?new Date(gps.timestamp).toISOString():'–'],['Bemerkung',fields.comment]
     ];
     const description=`<h3>${e(project.station)} · Position ${pos.no}</h3><table>${rows.map(([label,val])=>`<tr><td><b>${e(label)}</b></td><td>${e(has(val)?val:'–')}</td></tr>`).join('')}</table>${picture}`;
     groups.get(group).push(`<Placemark><name>Pos. ${pos.no}</name><styleUrl>#${id}</styleUrl><description>${xml(description)}</description><Point><altitudeMode>clampToGround</altitudeMode><coordinates>${gps.lon},${gps.lat},0</coordinates></Point></Placemark>`);
   }
-  const doc=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(project.station+' – ZIM-Begehung')}</name><description>${xml(valid.length+' erfasste GPS-Standorte. '+omitted+' Position(en) ohne Standort nicht auf der Karte. Die gemeldete Genauigkeit ist keine Vermessung.')}</description>${styles.join('')}${[...groups].map(([group,marks])=>`<Folder><name>${xml(group)}</name>${marks.join('')}</Folder>`).join('')}</Document></kml>`;
+  const doc=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(project.station+' – ZIM-Begehung')}</name><description>${xml(valid.length+' Positionen mit Standortkoordinaten. '+omitted+' Position(en) ohne Standort nicht auf der Karte. Die gemeldete Genauigkeit ist keine Vermessung.')}</description>${styles.join('')}${[...groups].map(([group,marks])=>`<Folder><name>${xml(group)}</name>${marks.join('')}</Folder>`).join('')}</Document></kml>`;
   await zip.add('doc.kml',doc);
   return zip.finish('application/vnd.google-earth.kmz');
 }
@@ -1473,7 +1654,7 @@ async function makeDropboxZip(project) {
       await zip.add(path+'_bearbeitbar.docx',await makeWordPhoto(project,position,photo,asset));
     }
   }
-  if (project.positions.some(pos=>validGps(pos.gps))) await zip.add(root+kmzName(project),await makeKmz(project));
+  if (project.positions.some(pos=>positionLocation(project,pos))) await zip.add(root+kmzName(project),await makeKmz(project));
   return zip.finish();
 }
 function backupPath(ref) {return 'originale/'+ref.id+'.'+ref.ext;}
@@ -1515,9 +1696,9 @@ async function restoreBackup(file) {
     usedIds.add(source.id);
     const name = typeof source.filename === 'string' ? source.filename : 'Bild.'+source.ext;
     const file = new File([await get(backupPath(source))],name,{type:'image/'+(source.ext === 'jpg' ? 'jpeg' : source.ext)});
-    const {ref,asset} = await makeAsset(file);
+    const {ref,asset} = await (isPhoto?makeAsset(file):makePlanAsset(file));
     additions.push(asset);
-    if (!isPhoto) return ref;
+    if (!isPhoto) return {...ref,geo:Object.hasOwn(source,'geo')?(validGeo(source.geo)?source.geo:null):ref.geo};
     if (!Array.isArray(source.objects) || !source.objects.every(validObject))
       throw new Error('Eine Markierung in der Sicherung ist ungültig.');
     return {...ref,objects:source.objects,front:source.front === true};
@@ -1533,6 +1714,7 @@ async function restoreBackup(file) {
     const pos = {no,pin:pin ? {x:pin.x,y:pin.y} : null,area:hasArea(area) ? area : '',
       areaNo:typeof areaNo === 'string' ? areaNo : '',areaExplicit:source.areaExplicit === true,fields:{},photos:[]};
     if (validMapNo(source.mapNo)) pos.mapNo=source.mapNo;
+    if (source.pinNeedsReview===true && pos.pin) pos.pinNeedsReview=true;
     if (validGps(source.gps)) {
       const {lat,lon,accuracy,timestamp}=source.gps;
       pos.gps={lat,lon,accuracy,timestamp};
@@ -1670,7 +1852,8 @@ function mapLegend(project,active) {
 }
 function currentMapKey(project,position) {
   const area=mapArea(position);
-  return 'Lageplan-Nr. '+mapKey(area,position.mapNo || nextMapNumber(project,area));
+  const coord=mapCoordinates(project,position);
+  return 'Lageplan-Nr. '+mapKey(area,position.mapNo || nextMapNumber(project,area))+(coord?' · '+e(gpsText(coord)):position.pinNeedsReview?' · Markierung bitte neu bestätigen':'');
 }
 function overviewHtml(project) {
   const rows=posSorted(project);
@@ -1710,7 +1893,7 @@ function projectMapHtml(project) {
   return `<section class="stage-card project-map"><div class="stage-title">
     ${button('Skizze speichern','save-sketch',{icon:'download'})}${button('Groß anzeigen','show-plan',{icon:'fit'})}
     </div><canvas class="surface read-only" id="stage" tabindex="0" aria-label="Lageplan des Bahnhofs"></canvas>
-    ${mapLegend(project)}</section>`;
+    ${mapLegend(project)}${geoControls(project)}</section>`;
 }
 function positionSummaryHtml(project,position) {
   const pending=missing(project,position);
@@ -1748,7 +1931,7 @@ function stepStates(project,position) {
   const need = missing(project,position);
   return [
     !need.some(([,step]) => step===0),
-    Boolean(position.pin),
+    Boolean(position.pin && !position.pinNeedsReview),
     position.photos.some(photo => photo.front) && !need.some(([,step]) => step===FRONT_STEP),
     position.photos.some(photo => !photo.front)
   ];
@@ -1891,13 +2074,16 @@ function positionDetails(position) {
   </section>`;
 }
 function gpsPanelContent(position) {
+  const map=mapCoordinates(state.project,position);
+  if(map)return `<div><h2>ZIM-Standort</h2><p class="gps-saved">${icon('check')} Aus georeferenziertem Lageplan</p><small>${e(gpsText(map))}</small><p class="muted">${map.checkError==null?'Lagegenauigkeit nicht unabhängig geprüft.':'Kontrollpunkt-Abweichung '+e(deNumber(map.checkError.toFixed(2)))+' m (keine Garantie für jeden Punkt).'}</p></div>`;
+  if(!settings.gps)return settings.mapCoordinates && validGeo(state.project?.plan?.geo) && state.project.plan.geo.checkError>3 ? '<div><h2>ZIM-Standort</h2><p class="muted">Lageplan-Abweichung über 3 m. GPS-Erfassung deaktiviert. Bitte Georeferenzierung prüfen.</p></div>' : '';
   const gps=validGps(position.gps)?position.gps:null;
-  return `<div><h2>GPS-Standort ${gps?'':'<i class="dot" title="Pflichtangabe fehlt"></i>'}</h2><p class="muted">Direkt am geplanten ZIM-Standort auf den Button tippen. GPS wird während der Erfassung vorbereitet.</p></div>
+  return `<div><h2>GPS-Standort ${gps?'':'<i class="dot" title="Pflichtangabe fehlt"></i>'}</h2><p class="muted">Direkt am geplanten ZIM-Standort auf den Button tippen.</p></div>
     ${gps ? `<p class="gps-saved">${icon('check')} GPS erfasst · ${e(gpsAccuracy(gps))}</p><small>${e(gpsText(gps))}</small>` : '<p class="muted">Pflichtangabe fehlt: Noch kein Standort erfasst</p>'}
     ${button(gps?'GPS-Standort neu erfassen':'GPS-Standort erfassen','capture-gps',{icon:'location',className:'primary strong'})}`;
 }
 function gpsPanel(position) {
-  return `<section class="gps-panel" id="gps-panel" aria-label="GPS-Standort">${gpsPanelContent(position)}</section>`;
+  const content=gpsPanelContent(position);return content?`<section class="gps-panel" id="gps-panel" aria-label="ZIM-Standort">${content}</section>`:'';
 }
 function equipmentPanel(position) {
   const f = position.fields;
@@ -2260,12 +2446,15 @@ function makeObject(editor,type,point) {
 }
 function writePin(project,position,value) {
   position.pin = value;
+  delete position.pinNeedsReview;
   initializeMapNumbers(project);
   persist(project);
   refreshStatus();
   const remove = $('[data-act="remove-pin"]');
   if (remove) remove.disabled = !value;
   for (const key of document.querySelectorAll('.map-current')) key.innerHTML=currentMapKey(project,position);
+  if($('#gps-panel'))$('#gps-panel').innerHTML=gpsPanelContent(position);
+  syncGpsTracker();
   modalSurface?.redraw();
   gestureSurface?.redraw();
 }
@@ -2286,7 +2475,7 @@ function symbolDeletePoint(outline,grips,width,height) {
   return candidates.find(p=>separation(p)>=44 && outside(p)>=22)
     || candidates.reduce((best,p)=>Math.min(separation(p),100)+Math.min(outside(p),25)>Math.min(separation(best),100)+Math.min(outside(best),25)?p:best);
 }
-function createSurface(canvas,{project,position,editable,photo,editor}) {
+function createSurface(canvas,{project,position,editable,photo,editor,calibration,onCalibrationPin}) {
   const ctx = canvas.getContext('2d');
   const ref = photo || project?.plan;
   if (!ref) return null;
@@ -2347,9 +2536,9 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     ctx.moveTo(-1.5,-2);ctx.lineTo(-1.5,4);ctx.moveTo(1.5,-2);ctx.lineTo(1.5,4);
     ctx.stroke();ctx.restore();
   }
-  function hitDeleteButton(object,point) {
+  function hitDeleteButton(object,point,precise=false) {
     const target=deletePoint(object);
-    return Math.hypot(target.x-point.x,target.y-point.y)<=22;
+    return Math.hypot(target.x-point.x,target.y-point.y)<=(precise?16:22);
   }
   function drawMastHandles(object) {
     for (const {axis,point:{x,y}} of mastHandles(object)) {
@@ -2405,6 +2594,10 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
         const pin = pos===position ? temporaryPin || pos.pin : pos.pin;
         if (pin) drawPin(ctx,tx+pin.x*cellWidth*scale,ty+pin.y*cellHeight*scale,pos,radius(pos===position),pos===position);
       }
+    }
+    if(calibration){
+      const points=[...calibration.points.map((p,i)=>({...p,label:'R'+(i+1),color:'#0878e8'})),...calibration.checks.map((p,i)=>({...p,label:'K'+(i+1),color:'#15934c'})),...(calibration.pending?[{...calibration.pending,label:'+',color:'#d97706'}]:[])];
+      for(const p of points){const x=tx+p.x*cellWidth*scale,y=ty+p.y*cellHeight*scale;ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 10px sans-serif';ctx.fillText(p.label,x,y);}
     }
     const selected = editor && editor.photo.objects[editor.selected];
     if (selected && !manipulation?.erased?.has(selected)) {
@@ -2490,10 +2683,18 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
   function stopManipulation(revert) {
     if (editor && revert && manipulation) {
       if (manipulation.snapshot) editor.photo.objects=manipulation.snapshot;
-      if (manipulation.previousSelection!==undefined && editor.selected!==manipulation.previousSelection) {
+      // A pen has already deliberately dismissed the symbol at contact;
+      // pointercancel or a missing pointerup must never bring its frame back.
+      let changed=Boolean(manipulation.penDeselected);
+      if (!manipulation.penDeselected && manipulation.previousSelection!==undefined && editor.selected!==manipulation.previousSelection) {
         editor.selected=manipulation.previousSelection;
-        syncEditor();
+        changed=true;
       }
+      if (!manipulation.penDeselected && manipulation.previousTool!==undefined && editor.tool!==manipulation.previousTool) {
+        editor.tool=manipulation.previousTool;
+        changed=true;
+      }
+      if (changed) syncEditor();
     }
     manipulation=null;
     draft=null;
@@ -2586,16 +2787,17 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       return;
     }
     const start = toImage(point);
-    const motion = {id:event.pointerId,point,start,tx,ty,mode:editor?'idle':'pan',moved:false,previousSelection:editor?.selected};
+    const motion = {id:event.pointerId,point,start,tx,ty,mode:editor?'idle':'pan',moved:false,previousSelection:editor?.selected,previousTool:editor?.tool};
     const touchAfterPen=penSeen && event.pointerType==='touch';
     const selected=editor?.photo.objects[editor.selected];
+    const precise=event.pointerType==='pen' || event.pointerType==='mouse';
     // Some devices report stylus contact as a mouse. Treat every primary input
     // consistently for selecting and dragging existing symbols.
     const canGrip=editor && !penErase && editor.tool!=='erase';
     const mastHandle=canGrip && hasResizeHandles(selected) && isMastPart(selected) ? mastHandles(selected)
-      .find(handle=>Math.hypot(handle.point.x-point.x,handle.point.y-point.y)<=(handle.axis==='move'?22:19)) : null;
+      .find(handle=>Math.hypot(handle.point.x-point.x,handle.point.y-point.y)<=(precise?(handle.axis==='move'?17:11):(handle.axis==='move'?22:19))) : null;
     const corners=canGrip && hasResizeHandles(selected) && !isMastPart(selected) ? objectCorners(selected).map(corner => worldPoint(selected,corner)) : [];
-    let corner=-1, nearest=event.pointerType==='touch' ? 18 : 13;
+    let corner=-1, nearest=precise ? 9 : 18;
     // Keep the center draggable even when a symbol has been scaled down.
     if (corners.length) nearest=Math.min(nearest,Math.hypot(corners[0].x-corners[2].x,corners[0].y-corners[2].y)*scale/3);
     corners.forEach((candidate,index) => {
@@ -2609,17 +2811,24 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
       const symbolHit=(object,padding)=>object.type==='symbol' && hitObject(object,start,padding/scale);
       // Prefer actual geometry rather than another symbol's expanded hit area.
       directSymbol=topAnnotationIndex(objects,object=>symbolHit(object,0));
-      if (directSymbol<0 && selected?.type==='symbol' && symbolHit(selected,14)) directSymbol=editor.selected;
-      if (directSymbol<0) directSymbol=topAnnotationIndex(objects,object=>symbolHit(object,14));
+      // A precise pen tap on a free part of the picture must deselect an
+      // active symbol even inside its invisible, finger-sized grab padding.
+      // Keep that padding for selecting a currently unselected narrow mast.
+      if (!precise || selected?.type!=='symbol') {
+        if (directSymbol<0 && selected?.type==='symbol' && symbolHit(selected,14)) directSymbol=editor.selected;
+        if (directSymbol<0) directSymbol=topAnnotationIndex(objects,object=>symbolHit(object,14));
+      }
     }
-    if (project && editable && position && primary) {
+    if (calibration && primary && inside(start)) motion.mode='calibration-tap';
+    else if (project && editable && position && primary) {
       const active = position.pin && toScreen({x:position.pin.x*cellWidth,y:position.pin.y*cellHeight});
       if (active && Math.hypot(active.x-point.x,active.y-point.y)<pinHitRadius()) {
         motion.mode='pin';
         motion.offset={x:start.x-position.pin.x*cellWidth,y:start.y-position.pin.y*cellHeight};
       } else if (inside(start)) motion.mode='map-tap';
-    } else if (selected?.type==='symbol' && !penErase && primary && hitDeleteButton(selected,point)) {
+    } else if (selected?.type==='symbol' && !penErase && primary && hitDeleteButton(selected,point,precise)) {
       motion.mode='delete-symbol';
+      motion.precise=precise;
       motion.index=editor.selected;
     } else if (mastHandle && primary) {
       if (mastHandle.axis==='move') startObjectMove(motion,editor.selected);
@@ -2640,9 +2849,20 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     } else if (directSymbol>=0 && primary) {
       startObjectMove(motion,directSymbol);
     } else if (editor && primary && !penErase && selected?.type==='symbol' && editor.tool!=='erase') {
-      // The first deliberate tap outside the selected symbol clears it.
-      // Delay until pointerup so the first finger of a pinch cannot deselect it.
+      // Tap the photo to clear a symbol without creating a dot or changing
+      // the image view. If the pen actually starts drawing on the photo,
+      // resume freehand in this same gesture instead of discarding the stroke.
+      // For fingers, wait until release so a two-finger pinch cannot
+      // deselect. A pen (including mouse-compatible pen signals) does not
+      // trigger pinch: dismiss immediately, without relying on pointerup.
       motion.mode='deselect';
+      motion.resumeFreehand=inside(start) && ['free','select','symbol'].includes(editor.tool)
+        && (!touchAfterPen || event.pointerType!=='touch');
+      if (precise) {
+        editor.selected=-1;
+        if (['select','symbol'].includes(editor.tool)) editor.tool='free';
+        motion.penDeselected=true;
+      }
     } else if (editor && (primary || penErase) && (!touchAfterPen || ['erase','select','symbol'].includes(editor.tool))) {
       if (editor.tool==='select') {
         const objects=editor.photo.objects;
@@ -2690,7 +2910,17 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     const dx=point.x-motion.point.x,dy=point.y-motion.point.y;
     if (Math.hypot(dx,dy)>(event.pointerType==='touch'?3:2)) motion.moved=true;
     const current=toImage(point);
-    if (motion.mode==='pan' || motion.mode==='map-tap' && motion.moved) {
+    if (motion.mode==='deselect' && motion.resumeFreehand && Math.hypot(dx,dy)>6) {
+      editor.selected=-1;
+      editor.tool='free';
+      motion.mode='free';
+      motion.erased=new Set();
+      draft=makeObject(editor,'free',motion.start);
+      draft.points=[[0,0]];
+      // Short strokes may only have their final coordinate on pointerup.
+      if (event.type==='pointerup') draft.points.push([current.x-draft.x,current.y-draft.y]);
+    }
+    if (motion.mode==='pan' || (motion.mode==='map-tap'||motion.mode==='calibration-tap') && motion.moved) {
       tx=motion.tx+dx;
       ty=motion.ty+dy;
       constrain();
@@ -2734,7 +2964,7 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
   function end(event,cancelled=false) {
     if (!pointers.has(event.pointerId)) return;
     // Fast S-Pen drags can deliver their final position only on pointerup.
-    if (!cancelled && !pinch && manipulation?.id===event.pointerId && ['object','resize','mast-resize','endpoint','pin'].includes(manipulation.mode)) move(event);
+    if (!cancelled && !pinch && manipulation?.id===event.pointerId && ['object','resize','mast-resize','endpoint','pin','deselect'].includes(manipulation.mode)) move(event);
     pointers.delete(event.pointerId);
     if (pinch) {
       if (touchPoints().length>=2) startPinch();
@@ -2754,13 +2984,20 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     if (!cancelled) {
       if (motion.mode==='delete-symbol' && !motion.moved) {
         const object=editor.photo.objects[motion.index];
-        if (object?.type==='symbol' && editor.selected===motion.index && hitDeleteButton(object,screen(event))) {
+        if (object?.type==='symbol' && editor.selected===motion.index && hitDeleteButton(object,screen(event),motion.precise)) {
           updateObjects(editor,objects=>{objects.splice(motion.index,1);editor.selected=-1;});
         }
       }
-      if (motion.mode==='deselect' && !motion.moved) {editor.selected=-1;syncEditor();}
+      if (motion.mode==='deselect') {
+        // A little stylus jitter must not leave the editor stuck in selection.
+        editor.selected=-1;
+        if (['select','symbol'].includes(editor.tool)) editor.tool='free';
+        syncEditor();
+      }
       if (motion.mode==='pin' && motion.moved && temporaryPin) writePin(project,position,temporaryPin);
+      else if(motion.mode==='pin' && position.pinNeedsReview && !motion.moved) writePin(project,position,position.pin);
       if (motion.mode==='map-tap' && !motion.moved) writePin(project,position,normalized(motion.start));
+      if (motion.mode==='calibration-tap' && !motion.moved) onCalibrationPin?.(normalized(motion.start));
       if (['endpoint','object','resize','mast-resize'].includes(motion.mode) && motion.moved) commitObjects(editor,motion.snapshot);
       else if (motion.previousSelection!==undefined && editor.selected!==motion.previousSelection) syncEditor();
       if (motion.mode==='symbol' && !motion.moved) insertSymbol(editor,editor.symbol,motion.start);
@@ -2817,7 +3054,6 @@ function createSurface(canvas,{project,position,editable,photo,editor}) {
     const screenPoint=screen(event), point=toImage(screenPoint);
     if (screenPoint.x<0 || screenPoint.x>width || screenPoint.y<0 || screenPoint.y>height || !inside(point)) return;
     editor.symbol=key;
-    editor.tool='select';
     insertSymbol(editor,key,point);
   }
   canvas.addEventListener('dragover',event => {if (editor) event.preventDefault();});
@@ -2911,7 +3147,7 @@ function syncEditor() {
   }
   gestureSurface?.redraw();
 }
-function openEditor(id,tool='select') {
+function openEditor(id,tool='free') {
   const info=findPhoto(state.project,id);
   if (!info) return;
   state.editor={...info,project:state.project,selected:-1,history:[],color:SOLID_COLORS[0][1],
@@ -2943,6 +3179,9 @@ function insertSymbol(editor,key,point) {
   const object=makeObject(editor,'symbol',point);
   object.symbol=key;
   object.text=isMastPart(object)?'':symbolLabel(key,editor.position?.fields.model);
+  // Selection is independent of the drawing tool. A newly placed symbol is
+  // selected for resizing/moving, but freehand stays available after dismissal.
+  editor.tool='free';
   addObject(editor,object);
 }
 function drawSymbolTiles() {
@@ -3024,12 +3263,12 @@ function syncGpsTracker() {
   const {project,position,positionView,page}=state;
   const capturing=gpsSession?.position===position && gpsSession?.project===project;
   const active=project && position && positionView!=='summary' && ['project','editor'].includes(page) && !document.hidden;
-  if (!active || (!capturing && validGps(position.gps))) {stopGpsTracker();return;}
+  if (!settings.gps || !active || (!capturing && (!settings.gpsWarmup || positionLocation(project,position)))) {stopGpsTracker();return;}
   ensureGpsTracker();
 }
 function ensureGpsTracker() {
   const {project,position}=state;
-  if (!position || document.hidden || typeof navigator==='undefined' || !navigator.geolocation) return null;
+  if (!settings.gps || !position || document.hidden || typeof navigator==='undefined' || !navigator.geolocation) return null;
   if (gpsTracker?.project===project && gpsTracker?.position===position) return gpsTracker;
   stopGpsTracker();
   const tracker={project,position,provider:navigator.geolocation,watch:null};
@@ -3085,7 +3324,7 @@ function receiveGps(session,result) {
 }
 function openGpsDialog() {
   const {project,position}=state;
-  if (!position || state.step!==FRONT_STEP || formBusy) return;
+  if (!settings.gps || !position || state.step!==FRONT_STEP || formBusy) return;
   const requestedAt=Date.now();
   openDialog('GPS-Standort erfassen',`<p>Bleibe direkt am geplanten ZIM-Standort stehen und übernimm die Messung, sobald du bereit bist.</p>
     <div id="gps-reading" class="gps-quality" aria-live="polite">Aktuelle GPS-Messung wird gesucht …</div>
@@ -3148,12 +3387,111 @@ function openDialog(title,content,{wide=false,sheet=false}={}) {
 }
 dialog.addEventListener('close',() => {
   if (dialog.open) return;
+  geoDraft=null;
   stopGps();
   syncGpsTracker();
   modalSurface?.destroy();
   modalSurface=null;
   sharedFile=null;
 });
+function geoStatus(plan) {
+  const geo=plan?.geo;
+  if (!validGeo(geo)) return plan?.geoWarning || 'Noch nicht georeferenziert.';
+  if (Number.isFinite(geo.checkError)) return 'Kontrollpunkt-Abweichung: '+deNumber(geo.checkError.toFixed(2))+' m'+(geo.checkError>3?' · Koordinaten gesperrt':'');
+  return 'GeoTIFF · EPSG:'+geo.epsg+' · Lagegenauigkeit noch nicht unabhängig geprüft.';
+}
+function geoControls(project) {
+  return project.plan ? '<div class="geo-status"><small>'+e(geoStatus(project.plan))+'</small><div class="row">'+
+    button('Georeferenzieren','geo-calibrate',{icon:'location'})+
+    (validGeo(project.plan.geo)?button('Genauigkeit prüfen','geo-verify',{icon:'check'}):'')+'</div></div>' : '';
+}
+function settingsDialog() {
+  openDialog('Einstellungen',`<div class="settings-list">${[
+    ['gps','GPS-Erfassung','Standort am ZIM erfassen und als Pflichtangabe prüfen, wenn keine Lageplan-Koordinaten vorhanden sind.'],
+    ['mapCoordinates','Koordinaten aus Lageplan','Bei einem georeferenzierten Lageplan automatisch verwenden; Vorrang vor GPS.'],
+    ['gpsWarmup','GPS vorbereiten','Standortdienst während der Positionserfassung starten, damit die Messung schneller verfügbar ist.']
+    ].map(([key,title,description])=>`<label class="setting-row"><span><strong>${e(title)}</strong><small>${e(description)}</small></span><input type="checkbox" role="switch" data-setting="${key}" ${settings[key]?'checked':''} ${key==='gpsWarmup'&&!settings.gps?'disabled':''}></label>`).join('')}</div>
+    <p class="muted">Die Einstellungen gelten auf diesem Gerät. Bereits gespeicherte GPS-Messungen bleiben erhalten und können weiterhin exportiert werden.</p>
+    <div class="dialog-actions">${button('Fertig','close-dialog',{className:'primary'})}</div>`);
+}
+let geoDraft=null;
+function geoDialog(project,verify=false) {
+  if(!project?.plan)return;
+  const old=project.plan.geo;
+  geoDraft={project,plan:project.plan,verify,points:[],checks:[],pending:null};
+  if(!verify && old?.source==='manual' && Array.isArray(old.points)&&Array.isArray(old.checks)){
+    geoDraft.points=old.points.map(p=>({...p}));geoDraft.checks=old.checks.map(p=>({...p}));
+  }
+  openDialog(verify?'Lagegenauigkeit prüfen':'Lageplan georeferenzieren',`<p class="muted">${verify?'Wähle einen unabhängigen, bekannten Punkt aus dem Plan und gib seine tatsächlichen Koordinaten ein.':'Markiere mindestens drei weit auseinanderliegende Referenzpunkte, nicht auf einer Linie. Ergänze danach mindestens einen unabhängigen Kontrollpunkt. Verwende bekannte, verlässliche Koordinaten.'}</p>
+    <div class="stage-card"><canvas id="geo-stage" class="surface" tabindex="0" aria-label="Referenzpunkte im Lageplan auswählen"></canvas></div>
+    <div class="row">${button('Einpassen','modal-fit',{icon:'fit'})}${button('Zoom +','modal-zoom',{value:1.6})}${button('Zoom −','modal-zoom',{value:.625})}</div>
+    <form id="geo-point-form" class="project-form">
+      <small id="geo-selection" aria-live="polite">Tippe einen Punkt im Lageplan an.</small>
+      <label class="field"><span>Breitengrad (WGS84)</span><input name="lat" inputmode="decimal" placeholder="50.123456" required></label>
+      <label class="field"><span>Längengrad (WGS84)</span><input name="lon" inputmode="decimal" placeholder="7.123456" required></label>
+      ${verify?'':'<label class="field"><span>Punktart</span><select name="kind"><option value="ref">Referenzpunkt</option><option value="check">Kontrollpunkt (unabhängig)</option></select></label>'}
+      <button type="submit" class="strong" disabled id="geo-add">Punkt hinzufügen</button>
+    </form>
+    <div id="geo-points"></div><p id="geo-error" class="muted" role="status"></p>
+    <div class="dialog-actions">${!verify&&validGeo(old)?button('Georeferenzierung entfernen','geo-remove',{className:'danger'}):''}${button('Speichern','geo-save',{className:'primary strong'})}</div>`,{wide:true});
+  modalSurface=createSurface($('#geo-stage'),{project:{...project,positions:[]},calibration:geoDraft,onCalibrationPin:point=>{
+    geoDraft.pending=point;$('#geo-selection').textContent='Punkt markiert · Koordinaten eingeben';$('#geo-add').disabled=false;modalSurface?.redraw();
+  }});
+  $('#geo-point-form').addEventListener('submit',event=>{
+    event.preventDefault();const draft=geoDraft;
+    if(!draft?.pending)return;
+    const form=event.currentTarget,data=new FormData(form);
+    const parse=raw=>has(raw)?Number(String(raw).trim().replace(',','.')):NaN;
+    const lat=parse(data.get('lat')),lon=parse(data.get('lon'));
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>=85||Math.abs(lon)>180){$('#geo-error').textContent='Bitte gültige Dezimalkoordinaten eingeben.';return;}
+    const points=[...draft.points,...draft.checks,...(verify&&Array.isArray(old?.points)?old.points:[])];
+    if(points.some(p=>Math.hypot(p.x-draft.pending.x,p.y-draft.pending.y)<.0001)){ $('#geo-error').textContent='Dieser Punkt wurde bereits verwendet. Kontrollpunkte müssen unabhängig sein.';return;}
+    const group=verify||data.get('kind')==='check'?draft.checks:draft.points;
+    group.push({...draft.pending,lat,lon});draft.pending=null;
+    form.reset();if(!verify&&draft.points.length>=3)form.elements.kind.value='check';
+    $('#geo-selection').textContent='Nächsten Punkt im Lageplan auswählen.';$('#geo-add').disabled=true;$('#geo-error').textContent='';
+    refreshGeoPoints();modalSurface?.redraw();
+  });
+  refreshGeoPoints();
+}
+function refreshGeoPoints(){
+  if(!geoDraft||!$('#geo-points'))return;
+  const {points,checks,verify,plan}=geoDraft;
+  const groups=[['ref',points,'Referenzpunkte'],['check',checks,'Kontrollpunkte']];
+  $('#geo-points').innerHTML=groups.filter(([key])=>!verify||key==='check').map(([key,list,label])=>`<h3>${label} (${list.length})</h3>${list.map((p,i)=>`<div class="row between"><small>${i+1} · ${e(gpsText(p))}</small>${iconButton('Punkt entfernen','geo-point-remove','trash',key+':'+i)}</div>`).join('')}`).join('');
+  if(verify&&checks.length){
+    const g=plan.geo,[a,b,c,d,h,f]=g.matrix;
+    const error=Math.max(...checks.map(p=>geoDistance(p,geoToWgs(g.epsg,a*p.x+b*p.y+c,d*p.x+h*p.y+f))));
+    $('#geo-error').textContent='Größte Kontrollpunkt-Abweichung: '+deNumber(error.toFixed(2))+' m (keine Garantie für die gesamte Fläche).';
+  } else if(!verify&&points.length>=3&&checks.length){
+    try{const g=fitGeoref(points,checks);$('#geo-error').textContent='Kontrollpunkt-Abweichung: '+deNumber(g.checkError.toFixed(2))+' m · Referenzpunkte: '+deNumber(g.fitError.toFixed(2))+' m';}catch(error){$('#geo-error').textContent=error.message;}
+  }
+}
+async function saveGeoDraft(remove=false){
+  const draft=geoDraft;
+  if(!draft||draft.project.plan!==draft.plan||formBusy)return;
+  const old=draft.plan.geo;
+  try{
+    let next=null;
+    if(!remove){
+      if(draft.verify){
+        if(!draft.checks.length)throw new Error('Mindestens einen unabhängigen Kontrollpunkt hinzufügen.');
+        const g=draft.plan.geo,[a,b,c,d,h,f]=g.matrix;
+        next={...g,checkError:Math.max(...draft.checks.map(p=>geoDistance(p,geoToWgs(g.epsg,a*p.x+b*p.y+c,d*p.x+h*p.y+f))))};
+        // A failed check is retained and blocks map export; never label it verified.
+      } else {
+        next=fitGeoref(draft.points,draft.checks);
+        if(next.checkError>3||next.fitError>3||!validGeo(next))throw new Error('Die Abweichung ist größer als 3 m oder die Transformation ungültig. Bitte Referenz-/Kontrollpunkte korrigieren.');
+      }
+    }
+    formBusy=true;draft.plan.geo=next;
+    await saveProject(draft.project);
+    dialog.close();render({preserve:true});
+    notify(next?(next.checkError>3?'Kontrollpunkt-Abweichung über 3 m – Lageplan-Koordinaten gesperrt':'Georeferenzierung gespeichert'):'Georeferenzierung entfernt');
+  }catch(error){draft.plan.geo=old;if($('#geo-error'))$('#geo-error').textContent=error.message;else report(error);}
+  finally{formBusy=false;}
+}
+
 function showPlan() {
   const {project,position}=state;
   const active=state.page==='editor' ? state.editor.position : position;
@@ -3177,8 +3515,8 @@ function projectDialog(project) {
     ${compactInput('station','Ort / Bahnhof',source.station,{form:true,max:90,attributes:'required'})}
     ${compactInput('visit','Datum und Uhrzeit der Begehung',source.visit,{type:'datetime-local',form:true,attributes:'required'})}
     ${compactInput('author','Protokollant',source.author,{form:true,attributes:'required'})}
-    <label class="field"><span>${source.plan?'Lageplan austauschen':'Lageplan'}</span><input type="file" name="planFile" accept="image/*" aria-label="Lageplan">
-      ${source.plan ? `<small>Aktuell: ${e(source.plan.filename)}. Die Positionsnummern behalten ihre relative Lage.</small>` : ''}</label>
+    <label class="field"><span>${source.plan?'Lageplan austauschen':'Lageplan'}</span><input type="file" name="planFile" accept="image/*,.tif,.tiff,.pdf,application/pdf" aria-label="Lageplan"><small>GeoTIFF: 8-Bit RGB/Graustufen, EPSG:25832/25833, 4326 oder 3857; bis 40 Megapixel. PDF: eine Seite. Bilder: manuelle Georeferenzierung möglich.</small>
+      ${source.plan ? `<small>Aktuell: ${e(source.plan.filename)}. Bei einem Austausch müssen die Positionsnummern für neue Koordinaten erneut bestätigt werden.</small>` : ''}</label>
     ${source.plan ? '<label class="row"><input type="checkbox" name="removePlan"> Lageplan entfernen</label>' : ''}
     <div class="dialog-actions">${project?button('Projekt löschen','delete-project',{className:'danger'}):''}
       <button type="submit" class="primary strong">${project?'Änderungen speichern':'Projekt anlegen'}</button></div>
@@ -3204,10 +3542,12 @@ function projectDialog(project) {
     status.hidden=false;
     try {
       const file=data.get('planFile'), previous=target.plan;
-      const image=file?.size ? await makeAsset(file) : null;
+      const image=file?.size ? await makePlanAsset(file) : null;
       const plan=image?.ref ?? (data.has('removePlan') ? null : previous);
+      const review=target.positions.map(pos=>[pos,pos.pinNeedsReview]);
       Object.assign(target,values,{plan});
-      await saveProject(target,image?[image.asset]:[],previous && previous.id!==plan?.id ? [previous.id] : []);
+      if(previous && previous.id!==plan?.id) for(const pos of target.positions)if(pos.pin)pos.pinNeedsReview=true;
+      try{await saveProject(target,image?[image.asset]:[],previous && previous.id!==plan?.id ? [previous.id] : []);}catch(error){for(const [pos,old] of review){if(old===undefined)delete pos.pinNeedsReview;else pos.pinNeedsReview=old;}throw error;}
       dialog.close();
       if (project) {render({preserve:true});notify('Projekt aktualisiert');}
       else {
@@ -3304,8 +3644,8 @@ function exportDialog(project) {
     ${typeof navigator.share==='function' && typeof navigator.canShare==='function' ?
       button('Dropbox-ZIP teilen','prepare-share',{icon:'upload'}) : ''}
     ${button('Nur Equipmentliste speichern','excel',{icon:'grid'})}
-    ${button('KMZ für Google Earth speichern','kmz',{icon:'location',attributes:project.positions.some(pos=>validGps(pos.gps))?'':'disabled'})}
-    <small class="muted">${project.positions.filter(pos=>validGps(pos.gps)).length} von ${project.positions.length} GPS-Standorten für KMZ erfasst</small>
+    ${button('KMZ für Google Earth speichern','kmz',{icon:'location',attributes:project.positions.some(pos=>positionLocation(project,pos))?'':'disabled'})}
+    <small class="muted">${project.positions.filter(pos=>positionLocation(project,pos)).length} von ${project.positions.length} Standorten mit Koordinaten für KMZ</small>
     ${project.plan?button('Lageplan-Skizze speichern','save-sketch',{icon:'map'}):''}
     ${button('Projekt sichern','backup',{icon:'download'})}
     <p id="export-status" class="muted" role="status" hidden></p></div>`,{sheet:true});
@@ -3404,6 +3744,12 @@ async function activate(action,value,node) {
       window.scrollTo(0,0);
       render();
       break;
+    case 'settings': if(!formBusy)settingsDialog();break;
+    case 'geo-calibrate': geoDialog(project);break;
+    case 'geo-verify': geoDialog(project,true);break;
+    case 'geo-save': await saveGeoDraft();break;
+    case 'geo-remove': await saveGeoDraft(true);break;
+    case 'geo-point-remove': {if(!geoDraft)break;const [kind,index]=value.split(':');(kind==='ref'?geoDraft.points:geoDraft.checks).splice(Number(index),1);refreshGeoPoints();modalSurface?.redraw();break;}
     case 'new-project': if (database) projectDialog(null);break;
     case 'project-menu':
       openDialog(project.station,`<div class="dialog-tools">${projectCommands()}</div>`);
@@ -3776,8 +4122,10 @@ $('#backup-input').addEventListener('change',async event => {
     openDialog('Sicherung konnte nicht geladen werden',`<p>${e(error.message)}</p><div class="dialog-actions">${button('Schließen','close-dialog')}</div>`);
   } finally {formBusy=false;}
 });
+dialog.addEventListener('change',event=>{const key=event.target.dataset.setting;if(!Object.hasOwn(settings,key))return;settings[key]=event.target.checked;saveSettings();if(!settings.gps){stopGps();stopGpsTracker();}render({preserve:true});settingsDialog();});
 dialog.addEventListener('cancel',event => {if (formBusy) event.preventDefault();});
 $('#brand-icon').innerHTML=icon('monitor');
+$('#settings-button').innerHTML=icon('settings');
 /* Chrome on Android resizes the visual viewport while the keyboard is open. */
 window.visualViewport?.addEventListener('resize',() => {
   const {height,scale}=window.visualViewport;
@@ -3811,6 +4159,7 @@ async function setupOffline() {
 }
 async function initialize() {
   try {
+    loadSettings();
     database=await openDatabase();
     database.onversionchange=() => {database.close();report(new Error('Der lokale Speicher wurde aktualisiert. Lade die App neu.'));};
     try {state.recentProject=window.localStorage?.getItem('zim-recent-project') || null;} catch {}
