@@ -297,17 +297,17 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .project-form,.export-options{display:grid;gap:10px}
 .air-planner{display:grid;gap:10px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--white)}
 .air-toggle{width:100%;color:var(--blue)}
-.air-zoom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.air-zoom button,#air-remove{min-height:48px;width:100%}
+#air-remove{min-height:48px;width:100%}
 #air-remove[hidden]{display:none}
 .air-panel{display:grid;gap:10px}
-.air-panel[hidden],.air-selected[hidden],#air-image[hidden]{display:none}
+.air-panel[hidden],.air-selected[hidden],#air-image[hidden],#air-viewport[hidden]{display:none}
 .air-search,.air-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 .air-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .air-results{display:grid;gap:5px}
 .air-result{text-align:left;justify-content:flex-start;white-space:normal;min-height:44px}
 .air-coords summary{padding:10px 0;cursor:pointer}
-#air-image{width:100%;height:auto;max-height:none;object-fit:contain;display:block;border-radius:12px;cursor:crosshair}
+#air-viewport{overflow:hidden;border-radius:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--stage)}
+#air-image{width:100%;height:auto;max-height:none;object-fit:contain;display:block;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
 .air-selected{color:#08765b;font-weight:600}
 .air-planner .field input,.air-planner .field select{min-width:0;width:100%}
 
@@ -596,9 +596,17 @@ function airCredit(plan){
   return source?source.credit.replace('{year}',String(plan.airYear||'Datenbezugsjahr unbekannt')):'';
 }
 const AIR_SPANS=[1,2,5,10,20,40,80,100,200,400,800,1200,2000,3000];
-function airZoomSpan(meters,direction) {
-  const candidates=direction<0?AIR_SPANS.filter(n=>n<meters):AIR_SPANS.filter(n=>n>meters);
-  return direction<0?(candidates.at(-1) ?? AIR_SPANS[0]):(candidates[0] ?? AIR_SPANS.at(-1));
+// Keep the geographical point under the two-finger midpoint fixed while
+// changing scale, and translate it by the motion of the midpoint.
+function airGestureView(bounds,span,width,height,start,current) {
+  const ratio=Math.max(.001,current.distance/start.distance);
+  const nextSpan=clamp(Math.round(span/ratio*100)/100,AIR_SPANS[0],AIR_SPANS.at(-1));
+  const scale=span/nextSpan;
+  const [left,bottom,right,top]=bounds;
+  const x=left+(right-left)*(start.x/width-(current.x/width-.5)/scale);
+  const y=top-(top-bottom)*(start.y/height-(current.y/height-.5)/scale);
+  const p=geoToWgs(3857,x,y);
+  return {span:nextSpan,lat:p.lat,lon:p.lon,scale,tx:current.x-start.x*scale,ty:current.y-start.y*scale};
 }
 function airBounds(lat,lon,meters,portrait=false) {
   if(![lat,lon,meters].every(Number.isFinite)||Math.abs(lat)>85||Math.abs(lon)>180||meters<AIR_SPANS[0]||meters>AIR_SPANS.at(-1))throw new Error('Ungültiger Kartenausschnitt.');
@@ -3631,22 +3639,18 @@ function setupAirPlanner(form,existingProject){
     get('selected').textContent=chosen?'✓ Luftbild ausgewählt · georeferenziert · nach Projektspeicherung offline verfügbar':
       hasAir?'✓ Luftbild gespeichert · offline verfügbar':existingAir&&removed?'Luftbild wird beim Speichern entfernt.':'';
   };
-  const refreshZoom=()=>{
-    const span=Number(get('size').value);
-    const ready=Boolean(get('lat').value.trim()&&get('lon').value.trim()&&get('source').value);
-    get('zoom-in').disabled=!ready||span<=AIR_SPANS[0];
-    get('zoom-out').disabled=!ready||span>=AIR_SPANS.at(-1);
+  const viewport=get('viewport'),image=get('image');
+  let gesture=null,consumeTouch=false;
+  const resetTransform=()=>{image.style.transform='';};
+  const hidePreview=()=>{
+    image.hidden=true;viewport.hidden=true;get('credit').hidden=true;resetTransform();
+    if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;
   };
-  const changeZoom=direction=>{
-    const span=Number(get('size').value),next=airZoomSpan(span,direction);
-    if(next===span)return;
-    get('size').value=String(next);refreshZoom();loadPreview();
-  };
-  const discardPreview=()=>{
+  const discardPreview=(keepImage=false)=>{
     generation++;
     controller?.abort();controller=null;
-    preview=null;get('use').disabled=true;get('image').hidden=true;get('credit').hidden=true;refreshZoom();
-    if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;
+    preview=null;gesture=null;get('use').disabled=true;
+    if(!keepImage)hidePreview();
   };
   const clean=()=>{closed=true;searchGeneration++;discardPreview();};
   airDraftCleanup=clean;
@@ -3676,24 +3680,31 @@ function setupAirPlanner(form,existingProject){
       status(matches.length?'Bahnhof antippen.':'Kein Bahnhof gefunden. Koordinaten können auch manuell eingegeben werden.');
     }catch(error){if(!closed&&seq===searchGeneration)status(error.message);}
   }
-  async function loadPreview(){
-    discardPreview();
+  async function loadPreview({keepImage=false}={}){
+    discardPreview(keepImage);
     const latText=get('lat').value.trim(),lonText=get('lon').value.trim(),source=get('source').value;
     if(!latText||!lonText||!source){status('Bitte einen Bahnhof auswählen oder Koordinaten und Bundesland eingeben.');return;}
     const lat=Number(latText.replace(',','.')),lon=Number(lonText.replace(',','.')),size=Number(get('size').value),portrait=get('shape').value==='portrait';
     let bounds;
     try{bounds=airBounds(lat,lon,size,portrait);}catch(error){status(error.message);return;}
-    refreshZoom();
     const seq=generation,abort=new AbortController();controller=abort;
     const timeout=setTimeout(()=>abort.abort(),35000);
     status('Amtliches Luftbild wird geladen …');
     try{
       const blob=await downloadAir(source,bounds,portrait?600:960,portrait?960:600,abort.signal);
       if(closed||generation!==seq)return;
-      objectUrl=URL.createObjectURL(blob);get('image').src=objectUrl;get('image').hidden=false;get('credit').hidden=false;get('credit').textContent=airCredit({airSource:source,airYear:new Date().getFullYear()});
-      preview={bounds,source,portrait};get('use').disabled=false;
-      status('Tippe auf die gewünschte Mitte oder ändere den Ausschnitt mit + / −. Die Bilddetails sind durch die Originalauflösung begrenzt.');
-    }catch(error){if(!closed&&generation===seq)status(error.name==='AbortError'?'Zeitüberschreitung beim Luftbilddienst. Erneut versuchen.':error.message);}
+      const nextUrl=URL.createObjectURL(blob);
+      // Decode before replacing the old image, so the viewport does not jump.
+      const next=new Image();next.src=nextUrl;
+      try{await next.decode();}catch(error){URL.revokeObjectURL(nextUrl);throw error;}
+      if(closed||generation!==seq){URL.revokeObjectURL(nextUrl);return;}
+      const oldUrl=objectUrl;objectUrl=nextUrl;
+      image.src=objectUrl;image.hidden=false;viewport.hidden=false;resetTransform();
+      if(oldUrl)URL.revokeObjectURL(oldUrl);
+      get('credit').hidden=false;get('credit').textContent=airCredit({airSource:source,airYear:new Date().getFullYear()});
+      preview={bounds,source,portrait,span:size};get('use').disabled=false;
+      status('Mit zwei Fingern zoomen und verschieben. Mit einem Finger durch das Menü scrollen.');
+    }catch(error){if(!closed&&generation===seq){hidePreview();status(error.name==='AbortError'?'Zeitüberschreitung beim Luftbilddienst. Erneut versuchen.':error.message);}}
     finally{clearTimeout(timeout);if(controller===abort)controller=null;}
   }
   async function usePreview(){
@@ -3723,8 +3734,7 @@ function setupAirPlanner(form,existingProject){
   get('search').onclick=search;
   get('query').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();search();}};
   get('preview').onclick=loadPreview;
-  get('zoom-in').onclick=()=>changeZoom(-1);
-  get('zoom-out').onclick=()=>changeZoom(1);
+
   get('remove').onclick=()=>{
     chosen=null;discardPreview();
     if(existingAir&&removal())removal().checked=true;
@@ -3733,17 +3743,65 @@ function setupAirPlanner(form,existingProject){
     panel.hidden=true;get('toggle').setAttribute('aria-expanded','false');
   };
   get('use').onclick=usePreview;
-  get('image').onclick=event=>{
-    if(!preview)return;
-    const rect=get('image').getBoundingClientRect(),[left,bottom,right,top]=preview.bounds;
-    const p=geoToWgs(3857,left+(right-left)*(event.clientX-rect.left)/rect.width,top+(bottom-top)*(event.clientY-rect.top)/rect.height);
-    setCenter(p.lat,p.lon);loadPreview();
+  const touches=event=>Array.from(event.touches).filter(t=>viewport.contains(t.target));
+  const pair=(list,ids)=>ids.map(id=>list.find(t=>t.identifier===id));
+  const midpoint=(a,b,rect)=>({x:(a.clientX+b.clientX)/2-rect.left,y:(a.clientY+b.clientY)/2-rect.top,
+    distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))});
+  const block=event=>{if(event.cancelable)event.preventDefault();};
+  const setSpan=span=>{
+    const select=get('size'),value=String(span);
+    select.querySelector('[data-custom-span]')?.remove();
+    if(!Array.from(select.options).some(option=>option.value===value)){
+      const option=document.createElement('option');option.dataset.customSpan='1';option.value=value;
+      option.textContent=deNumber(span)+' m';select.add(option);
+    }
+    select.value=value;
   };
-  for(const key of ['size','shape','source'])get(key).onchange=()=>{refreshZoom();if(preview)loadPreview();else discardPreview();};
+  viewport.addEventListener('touchstart',event=>{
+    const list=touches(event);
+    if(consumeTouch){block(event);return;}
+    // A single touch is deliberately not cancelled: native menu scrolling.
+    if(!preview||list.length<2||get('use').disabled)return;
+    const rect=viewport.getBoundingClientRect(),[a,b]=list;
+    if(!rect.width||!rect.height)return;
+    const start=midpoint(a,b,rect);
+    consumeTouch=true;block(event);
+    gesture={base:preview,rect,start,ids:[a.identifier,b.identifier],current:start};
+  },{passive:false});
+  viewport.addEventListener('touchmove',event=>{
+    if(!consumeTouch)return;
+    block(event);
+    if(!gesture)return;
+    const [a,b]=pair(touches(event),gesture.ids);
+    if(!a||!b)return;
+    const {base,rect,start}=gesture;
+    gesture.current=midpoint(a,b,rect);
+    const view=airGestureView(base.bounds,base.span,rect.width,rect.height,start,gesture.current);
+    image.style.transform=`translate(${view.tx}px,${view.ty}px) scale(${view.scale})`;
+  },{passive:false});
+  const finishGesture=(event,cancel=false)=>{
+    if(!consumeTouch)return;
+    block(event);
+    const list=touches(event);
+    if(gesture&&(cancel||pair(list,gesture.ids).some(t=>!t))){
+      const {base,rect,start,current}=gesture;gesture=null;
+      if(cancel||Math.hypot(current.x-start.x,current.y-start.y)<2 && Math.abs(current.distance-start.distance)<2)resetTransform();
+      else {
+        const view=airGestureView(base.bounds,base.span,rect.width,rect.height,start,current);
+        if(Number.isFinite(view.lat)&&Math.abs(view.lat)<=85&&Number.isFinite(view.lon)&&Math.abs(view.lon)<=180){
+          setCenter(view.lat,view.lon);setSpan(view.span);loadPreview({keepImage:true});
+        }else resetTransform();
+      }
+    }
+    if(!list.length)consumeTouch=false;
+  };
+  viewport.addEventListener('touchend',event=>finishGesture(event),{passive:false});
+  viewport.addEventListener('touchcancel',event=>finishGesture(event,true),{passive:false});
+  for(const key of ['size','shape','source'])get(key).onchange=()=>{if(preview)loadPreview();else discardPreview();};
   for(const key of ['lat','lon'])get(key).oninput=()=>{discardPreview();status('Koordinaten geändert. Vorschau neu laden.');};
   form.elements.planFile.addEventListener('change',()=>{if(form.elements.planFile.files.length){chosen=null;discardPreview();}refreshSelected();});
   if(form.elements.removePlan)form.elements.removePlan.addEventListener('change',()=>{if(form.elements.removePlan.checked){chosen=null;discardPreview();}refreshSelected();});
-  refreshSelected();refreshZoom();
+  refreshSelected();
   return ()=>chosen;
 }
 function airPlannerHtml(){
@@ -3762,8 +3820,7 @@ function airPlannerHtml(){
       </div>
       <details class="air-coords"><summary>Mitte / Koordinaten manuell ändern</summary><div class="air-grid"><label class="field"><span>Breitengrad</span><input id="air-lat" inputmode="decimal" placeholder="50.231413"></label><label class="field"><span>Längengrad</span><input id="air-lon" inputmode="decimal" placeholder="7.586102"></label></div></details>
       <button id="air-preview" type="button">Vorschau laden</button>
-      <div class="air-zoom" role="group" aria-label="Luftbild-Ausschnitt"><button id="air-zoom-in" type="button" aria-label="Luftbild vergrößern" disabled>＋ Reinzoomen</button><button id="air-zoom-out" type="button" aria-label="Luftbild verkleinern" disabled>− Rauszoomen</button></div>
-      <img id="air-image" alt="Luftbildvorschau – antippen, um den Ausschnitt zu zentrieren" hidden>
+      <div id="air-viewport" hidden><img id="air-image" alt="Luftbildvorschau – mit zwei Fingern zoomen und verschieben" draggable="false" hidden></div>
       <small id="air-credit" hidden></small>
       <p class="muted" id="air-message" role="status">Für das Herunterladen wird Internet benötigt. Das gespeicherte Luftbild funktioniert offline.</p>
       <button id="air-use" type="button" class="primary strong" disabled>${icon('check')} Ausschnitt übernehmen</button>
