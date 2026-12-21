@@ -2961,18 +2961,13 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     } else if (directSymbol>=0 && primary) {
       startObjectMove(motion,directSymbol);
     } else if (editor && primary && !penErase && selected?.type==='symbol' && editor.tool!=='erase') {
-      // Tap the photo to clear a symbol without creating a dot or changing
-      // the image view. If the pen actually starts drawing on the photo,
-      // resume freehand in this same gesture instead of discarding the stroke.
-      // For fingers, wait until release so a two-finger pinch cannot
-      // deselect. A pen (including mouse-compatible pen signals) does not
-      // trigger pinch: dismiss immediately, without relying on pointerup.
+      // A blank contact dismisses the symbol and returns to selection.
+      // Never turn this gesture into ink, even if the stylus or finger moves.
+      // Wait until release for touch so the second finger can begin a pinch.
       motion.mode='deselect';
-      motion.resumeFreehand=inside(start) && ['free','select','symbol'].includes(editor.tool)
-        && (!touchAfterPen || event.pointerType!=='touch');
       if (precise) {
         editor.selected=-1;
-        if (['select','symbol'].includes(editor.tool)) editor.tool='free';
+        editor.tool='select';
         motion.penDeselected=true;
       }
     } else if (editor && (primary || penErase) && (!touchAfterPen || ['erase','select','symbol'].includes(editor.tool))) {
@@ -3022,16 +3017,6 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     const dx=point.x-motion.point.x,dy=point.y-motion.point.y;
     if (Math.hypot(dx,dy)>(event.pointerType==='touch'?3:2)) motion.moved=true;
     const current=toImage(point);
-    if (motion.mode==='deselect' && motion.resumeFreehand && Math.hypot(dx,dy)>6) {
-      editor.selected=-1;
-      editor.tool='free';
-      motion.mode='free';
-      motion.erased=new Set();
-      draft=makeObject(editor,'free',motion.start);
-      draft.points=[[0,0]];
-      // Short strokes may only have their final coordinate on pointerup.
-      if (event.type==='pointerup') draft.points.push([current.x-draft.x,current.y-draft.y]);
-    }
     if (motion.mode==='pan' || (motion.mode==='map-tap'||motion.mode==='calibration-tap') && motion.moved) {
       tx=motion.tx+dx;
       ty=motion.ty+dy;
@@ -3101,9 +3086,9 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
         }
       }
       if (motion.mode==='deselect') {
-        // A little stylus jitter must not leave the editor stuck in selection.
+        // A deliberate deselection remains in neutral selection mode.
         editor.selected=-1;
-        if (['select','symbol'].includes(editor.tool)) editor.tool='free';
+        editor.tool='select';
         syncEditor();
       }
       if (motion.mode==='pin' && motion.moved && temporaryPin) writePin(project,position,temporaryPin);
@@ -3291,9 +3276,8 @@ function insertSymbol(editor,key,point) {
   const object=makeObject(editor,'symbol',point);
   object.symbol=key;
   object.text=isMastPart(object)?'':symbolLabel(key,editor.position?.fields.model);
-  // Selection is independent of the drawing tool. A newly placed symbol is
-  // selected for resizing/moving, but freehand stays available after dismissal.
-  editor.tool='free';
+  // A newly placed symbol is selected for resizing/moving, not drawing.
+  editor.tool='select';
   addObject(editor,object);
 }
 function drawSymbolTiles() {
