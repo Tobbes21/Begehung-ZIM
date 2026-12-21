@@ -297,6 +297,9 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .project-form,.export-options{display:grid;gap:10px}
 .air-planner{display:grid;gap:10px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--white)}
 .air-toggle{width:100%;color:var(--blue)}
+.air-zoom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.air-zoom button,#air-remove{min-height:48px;width:100%}
+#air-remove[hidden]{display:none}
 .air-panel{display:grid;gap:10px}
 .air-panel[hidden],.air-selected[hidden],#air-image[hidden]{display:none}
 .air-search,.air-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
@@ -592,8 +595,13 @@ function airCredit(plan){
   const source=AIR_SOURCES[plan?.airSource];
   return source?source.credit.replace('{year}',String(plan.airYear||'Datenbezugsjahr unbekannt')):'';
 }
+const AIR_SPANS=[1,2,5,10,20,40,80,100,200,400,800,1200,2000,3000];
+function airZoomSpan(meters,direction) {
+  const candidates=direction<0?AIR_SPANS.filter(n=>n<meters):AIR_SPANS.filter(n=>n>meters);
+  return direction<0?(candidates.at(-1) ?? AIR_SPANS[0]):(candidates[0] ?? AIR_SPANS.at(-1));
+}
 function airBounds(lat,lon,meters,portrait=false) {
-  if(![lat,lon,meters].every(Number.isFinite)||Math.abs(lat)>85||Math.abs(lon)>180||meters<100||meters>3000)throw new Error('Ungültiger Kartenausschnitt.');
+  if(![lat,lon,meters].every(Number.isFinite)||Math.abs(lat)>85||Math.abs(lon)>180||meters<AIR_SPANS[0]||meters>AIR_SPANS.at(-1))throw new Error('Ungültiger Kartenausschnitt.');
   const rad=Math.PI/180,x=6378137*lon*rad,y=6378137*Math.asinh(Math.tan(lat*rad));
   const span=meters/Math.cos(lat*rad),w=span*(portrait?5/8:1),h=span*(portrait?1:5/8);
   return [x-w/2,y-h/2,x+w/2,y+h/2];
@@ -2762,7 +2770,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
   function zoomBy(factor,point = {x:width/2,y:height/2}) {
     if (!image) return;
     const focus = toImage(point);
-    zoom=clamp(zoom*factor,.65,10);
+    zoom=clamp(zoom*factor,.65,editor?10:128);
     scale=fitScale()*zoom;
     tx=point.x-focus.x*scale;
     ty=point.y-focus.y*scale;
@@ -2823,7 +2831,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
   function movePinch() {
     const [a,b] = touchPoints();
     if (!b || !pinch) return;
-    zoom=clamp(pinch.zoom*Math.hypot(b.x-a.x,b.y-a.y)/pinch.distance,.65,10);
+    zoom=clamp(pinch.zoom*Math.hypot(b.x-a.x,b.y-a.y)/pinch.distance,.65,editor?10:128);
     scale=fitScale()*zoom;
     tx=(a.x+b.x)/2-pinch.focus.x*scale;
     ty=(a.y+b.y)/2-pinch.focus.y*scale;
@@ -3612,10 +3620,32 @@ function setupAirPlanner(form,existingProject){
   const get=id=>root.querySelector('#air-'+id);
   let generation=0,controller=null,preview=null,objectUrl=null,chosen=null,closed=false,searchGeneration=0;
   const status=message=>{get('message').textContent=message;};
+  const existingAir=Boolean(existingProject?.plan?.airSource || existingProject?.plan?.geo?.source==='wms');
+  const removal=()=>form.elements.removePlan;
+  const refreshSelected=()=>{
+    const replacement=Boolean(form.elements.planFile.files.length);
+    const removed=Boolean(removal()?.checked);
+    const hasAir=!replacement && Boolean(chosen || existingAir && !removed);
+    get('remove').hidden=!hasAir;
+    get('selected').hidden=!(hasAir || existingAir && removed && !replacement);
+    get('selected').textContent=chosen?'✓ Luftbild ausgewählt · georeferenziert · nach Projektspeicherung offline verfügbar':
+      hasAir?'✓ Luftbild gespeichert · offline verfügbar':existingAir&&removed?'Luftbild wird beim Speichern entfernt.':'';
+  };
+  const refreshZoom=()=>{
+    const span=Number(get('size').value);
+    const ready=Boolean(get('lat').value.trim()&&get('lon').value.trim()&&get('source').value);
+    get('zoom-in').disabled=!ready||span<=AIR_SPANS[0];
+    get('zoom-out').disabled=!ready||span>=AIR_SPANS.at(-1);
+  };
+  const changeZoom=direction=>{
+    const span=Number(get('size').value),next=airZoomSpan(span,direction);
+    if(next===span)return;
+    get('size').value=String(next);refreshZoom();loadPreview();
+  };
   const discardPreview=()=>{
     generation++;
     controller?.abort();controller=null;
-    preview=null;get('use').disabled=true;get('image').hidden=true;get('credit').hidden=true;
+    preview=null;get('use').disabled=true;get('image').hidden=true;get('credit').hidden=true;refreshZoom();
     if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;
   };
   const clean=()=>{closed=true;searchGeneration++;discardPreview();};
@@ -3653,6 +3683,7 @@ function setupAirPlanner(form,existingProject){
     const lat=Number(latText.replace(',','.')),lon=Number(lonText.replace(',','.')),size=Number(get('size').value),portrait=get('shape').value==='portrait';
     let bounds;
     try{bounds=airBounds(lat,lon,size,portrait);}catch(error){status(error.message);return;}
+    refreshZoom();
     const seq=generation,abort=new AbortController();controller=abort;
     const timeout=setTimeout(()=>abort.abort(),35000);
     status('Amtliches Luftbild wird geladen …');
@@ -3661,7 +3692,7 @@ function setupAirPlanner(form,existingProject){
       if(closed||generation!==seq)return;
       objectUrl=URL.createObjectURL(blob);get('image').src=objectUrl;get('image').hidden=false;get('credit').hidden=false;get('credit').textContent=airCredit({airSource:source,airYear:new Date().getFullYear()});
       preview={bounds,source,portrait};get('use').disabled=false;
-      status('Tippe im Luftbild auf die gewünschte Mitte. Ändere die Größe, falls nötig.');
+      status('Tippe auf die gewünschte Mitte oder ändere den Ausschnitt mit + / −. Die Bilddetails sind durch die Originalauflösung begrenzt.');
     }catch(error){if(!closed&&generation===seq)status(error.name==='AbortError'?'Zeitüberschreitung beim Luftbilddienst. Erneut versuchen.':error.message);}
     finally{clearTimeout(timeout);if(controller===abort)controller=null;}
   }
@@ -3679,7 +3710,7 @@ function setupAirPlanner(form,existingProject){
       chosen={asset:{id,original:file,preview:file},ref:{id,filename:file.name,width,height,ext,geo:airGeo(selected.bounds),airSource:selected.source,airYear:new Date().getFullYear()}};
       form.elements.planFile.value='';
       if(form.elements.removePlan)form.elements.removePlan.checked=false;
-      get('selected').hidden=false;get('selected').textContent='✓ Luftbild ausgewählt · georeferenziert · nach Projektspeicherung offline verfügbar';
+      refreshSelected();
       status('Ausschnitt übernommen. Speichere das Projekt.');panel.hidden=true;get('toggle').setAttribute('aria-expanded','false');
     }catch(error){if(!closed&&seq===generation){status(error.name==='AbortError'?'Zeitüberschreitung. Bitte erneut versuchen.':error.message);get('use').disabled=false;}}
     finally{clearTimeout(timeout);if(controller===abort)controller=null;if(!closed&&!formBusy)form.querySelector('button[type=submit]').disabled=false;}
@@ -3692,6 +3723,15 @@ function setupAirPlanner(form,existingProject){
   get('search').onclick=search;
   get('query').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();search();}};
   get('preview').onclick=loadPreview;
+  get('zoom-in').onclick=()=>changeZoom(-1);
+  get('zoom-out').onclick=()=>changeZoom(1);
+  get('remove').onclick=()=>{
+    chosen=null;discardPreview();
+    if(existingAir&&removal())removal().checked=true;
+    refreshSelected();
+    status(existingAir?'Luftbild wird beim Speichern entfernt.':'Ausgewähltes Luftbild entfernt.');
+    panel.hidden=true;get('toggle').setAttribute('aria-expanded','false');
+  };
   get('use').onclick=usePreview;
   get('image').onclick=event=>{
     if(!preview)return;
@@ -3699,15 +3739,17 @@ function setupAirPlanner(form,existingProject){
     const p=geoToWgs(3857,left+(right-left)*(event.clientX-rect.left)/rect.width,top+(bottom-top)*(event.clientY-rect.top)/rect.height);
     setCenter(p.lat,p.lon);loadPreview();
   };
-  for(const key of ['size','shape','source'])get(key).onchange=()=>{if(preview)loadPreview();else discardPreview();};
+  for(const key of ['size','shape','source'])get(key).onchange=()=>{refreshZoom();if(preview)loadPreview();else discardPreview();};
   for(const key of ['lat','lon'])get(key).oninput=()=>{discardPreview();status('Koordinaten geändert. Vorschau neu laden.');};
-  form.elements.planFile.addEventListener('change',()=>{if(form.elements.planFile.files.length){chosen=null;get('selected').hidden=true;discardPreview();}});
-  if(form.elements.removePlan)form.elements.removePlan.addEventListener('change',()=>{if(form.elements.removePlan.checked){chosen=null;get('selected').hidden=true;discardPreview();}});
+  form.elements.planFile.addEventListener('change',()=>{if(form.elements.planFile.files.length){chosen=null;discardPreview();}refreshSelected();});
+  if(form.elements.removePlan)form.elements.removePlan.addEventListener('change',()=>{if(form.elements.removePlan.checked){chosen=null;discardPreview();}refreshSelected();});
+  refreshSelected();refreshZoom();
   return ()=>chosen;
 }
 function airPlannerHtml(){
   return `<section id="air-planner" class="air-planner">
     <button id="air-toggle" type="button" class="strong air-toggle" aria-expanded="false">${icon('map')} Luftbild automatisch erstellen</button>
+    <button id="air-remove" type="button" class="danger" hidden>${icon('trash')} Luftbild entfernen</button>
     <p id="air-selected" class="air-selected" role="status" hidden></p>
     <div id="air-panel" class="air-panel" hidden>
       <label class="field"><span>Bahnhof suchen</span><div class="air-search"><input id="air-query" type="search" placeholder="z. B. 0776 oder Boppard"><button type="button" id="air-search">Suchen</button></div></label>
@@ -3715,11 +3757,12 @@ function airPlannerHtml(){
       <small>Bahnhofsdaten: DB · CC BY 4.0 · <a href="./stations-LICENSE.txt" target="_blank" rel="noopener">Quelle</a></small>
       <label class="field"><span>Amtlicher Luftbilddienst</span><select id="air-source"><option value="">Bundesland wählen</option>${Object.keys(AIR_SOURCES).sort((a,b)=>a.localeCompare(b,'de')).map(key=>`<option value="${e(key)}">${e(key)}</option>`).join('')}</select></label>
       <div class="air-grid">
-        <label class="field"><span>Ausschnitt</span><select id="air-size"><option value="400">400 m</option><option value="800" selected>800 m</option><option value="1200">1,2 km</option><option value="2000">2 km</option></select></label>
+        <label class="field"><span>Ausschnitt</span><select id="air-size">${AIR_SPANS.map(m=>`<option value="${m}"${m===800?' selected':''}>${deNumber(m>=1000?m/1000:m)} ${m>=1000?'km':'m'}</option>`).join('')}</select></label>
         <label class="field"><span>Format</span><select id="air-shape"><option value="landscape">Querformat</option><option value="portrait">Hochformat</option></select></label>
       </div>
       <details class="air-coords"><summary>Mitte / Koordinaten manuell ändern</summary><div class="air-grid"><label class="field"><span>Breitengrad</span><input id="air-lat" inputmode="decimal" placeholder="50.231413"></label><label class="field"><span>Längengrad</span><input id="air-lon" inputmode="decimal" placeholder="7.586102"></label></div></details>
       <button id="air-preview" type="button">Vorschau laden</button>
+      <div class="air-zoom" role="group" aria-label="Luftbild-Ausschnitt"><button id="air-zoom-in" type="button" aria-label="Luftbild vergrößern" disabled>＋ Reinzoomen</button><button id="air-zoom-out" type="button" aria-label="Luftbild verkleinern" disabled>− Rauszoomen</button></div>
       <img id="air-image" alt="Luftbildvorschau – antippen, um den Ausschnitt zu zentrieren" hidden>
       <small id="air-credit" hidden></small>
       <p class="muted" id="air-message" role="status">Für das Herunterladen wird Internet benötigt. Das gespeicherte Luftbild funktioniert offline.</p>
@@ -3739,7 +3782,7 @@ function projectDialog(project) {
     ${airPlannerHtml()}
     <label class="field"><span>${source.plan?'Lageplan austauschen':'Eigenen Lageplan importieren'}</span><input type="file" name="planFile" accept="image/*,.tif,.tiff,.pdf,application/pdf" aria-label="Lageplan"><small>GeoTIFF: 8-Bit RGB/Graustufen, EPSG:25832/25833, 4326 oder 3857; bis 40 Megapixel. PDF: eine Seite. Bilder: manuelle Georeferenzierung möglich.</small>
       ${source.plan ? `<small>Aktuell: ${e(source.plan.filename)}. Bei einem Austausch müssen die Positionsnummern für neue Koordinaten erneut bestätigt werden.</small>` : ''}</label>
-    ${source.plan ? '<label class="row"><input type="checkbox" name="removePlan"> Lageplan entfernen</label>' : ''}
+    ${source.plan ? (source.plan.airSource||source.plan.geo?.source==='wms'?'<input type="checkbox" name="removePlan" hidden>':'<label class="row"><input type="checkbox" name="removePlan"> Lageplan entfernen</label>') : ''}
     <div class="dialog-actions">${project?button('Projekt löschen','delete-project',{className:'danger'}):''}
       <button type="submit" class="primary strong">${project?'Änderungen speichern':'Projekt anlegen'}</button></div>
     <p class="muted" role="status" id="form-status" hidden></p>
