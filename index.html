@@ -301,6 +301,24 @@ html,body,.dialog,.dialog-content,.project-form{touch-action:pan-x pan-y}
 .dialog-head h2{min-width:0}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .dialog-actions button,.export-options button{min-height:50px}
+.position-type-options{display:grid;grid-template-columns:1fr;gap:14px}
+.position-type-options button{width:100%;min-height:108px;font-size:1.28rem;gap:14px}
+.position-type-options button svg{width:30px;height:30px;flex-shrink:0}
+.stock-picker-trigger{width:100%;min-height:78px;text-align:left;justify-content:space-between;padding:10px 12px;gap:12px}
+.stock-picker-trigger .stock-current{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.stock-current img{width:96px;height:60px;object-fit:contain;flex:none}
+.stock-current span{overflow-wrap:anywhere}
+.fia-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fia-card{display:grid;align-content:space-between;gap:8px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--white)}
+.fia-card.is-selected{border-color:var(--blue-edge);background:var(--blue-soft)}
+.fia-card img{display:block;width:100%;height:clamp(74px,18vw,138px);object-fit:contain}
+.fia-card h3{text-align:center;font-size:.95rem;overflow-wrap:anywhere}
+.fia-variants{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:6px}
+.fia-variants button{min-width:0;min-height:48px;padding:7px 5px;text-align:center;overflow-wrap:anywhere;font-size:.86rem}
+.fia-heading{margin-top:5px}
+.fia-other{display:grid;gap:8px}
+.fia-other .choices button{min-height:48px}
+@media(max-width:350px){.fia-grid{grid-template-columns:1fr}}
 .dialog-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px}
 .project-form,.export-options{display:grid;gap:10px}
 .air-planner{display:grid;gap:10px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--white)}
@@ -468,7 +486,21 @@ const FRONT_STEP = 2;
 const EXTRA_STEP = 3;
 const ASSOCIATION_STEP = 3;
 const STOCK_EXTRA_STEP = 4;
-const STOCK_TYPES = EXISTING.filter(type=>type!=='kein Bestand');
+const STOCK_TYPES = [...EXISTING.filter(type=>type!=='kein Bestand'),'TFT 24"','TFT 65"','DSA'];
+// User-supplied reference crops and DSA photo. Keep stored keys unchanged.
+const FIA_REFERENCE = [
+  {id:'lcd1',label:'FIA-LCD Typ 1',values:['FIA Typ 1 ES','FIA Typ 1 DS']},
+  {id:'lcd2',label:'FIA-LCD Typ 2',values:['FIA Typ 2 ES','FIA Typ 2 DS']},
+  {id:'lcd3',label:'FIA-LCD Typ 3',values:['FIA Typ 3 ES','FIA Typ 3 DS']},
+  {id:'lcd4',label:'FIA-LCD Typ 4',values:['FIA TYP 4 ES','FIA TYP 4 DS']},
+  {id:'lcd5',label:'FIA-LCD Typ 5',values:['FIA TYP 5 ES','FIA TYP 5 DS']},
+  {id:'lcd6',label:'FIA-LCD Typ 6',values:['Infotafel Typ 6']},
+  {id:'lcd7',label:'FIA-LCD Typ 7',values:['Infotafel Typ 7']},
+  {id:'tft24',label:'FIA-TFT 24″',values:['TFT 24"']},
+  {id:'tft42',label:'FIA-TFT 42″',values:['TFT 42" ES','TFT 42" DS']},
+  {id:'tft65',label:'FIA-TFT 65″',values:['TFT 65"']},
+  {id:'dsa',label:'DSA – Dynamischer Schriftanzeiger',values:['DSA']}
+];
 const isStock = position => position?.kind==='stock';
 const extraStep = position => isStock(position)?STOCK_EXTRA_STEP:EXTRA_STEP;
 const positionSteps = position => isStock(position)?[...STEPS.slice(0,3),'Zuordnung Neuer ZIM',STEPS[3]]:STEPS;
@@ -477,6 +509,7 @@ const positionLabel = position => (isStock(position)?'Bestands-ZIM ':'Position '
 const newZimPositions = project => posSorted(project).filter(pos=>!isStock(pos));
 const replacementFor = (project,stock) => stock.replacementId && newZimPositions(project).find(pos=>pos.id===stock.replacementId);
 const stockFor = (project,replacement) => replacement.id && project.positions.find(pos=>isStock(pos)&&pos.replacementId===replacement.id);
+const effectiveFiaNo = (position,linked) => has(linked?.fields.fiaNo)?linked.fields.fiaNo:position.fields.fiaNo;
 const SHORT_STEPS = ['Bereich','Lageplan','Foto & Maße','Fotos'];
 const STEPS = ['Planungsbereich','Lageplan','Frontfoto und Maße','Weitere Fotos'];
 const INFO_FIELDS = ['equipment','model','mount','height','zhs','clock'];
@@ -961,6 +994,7 @@ function rowValues(position,project) {
   const values = {...position.fields,
     positionNo:String(positionNumber(position)),
     existing:linked ? linked.fields.existing : position.fields.existing,
+    fiaNo:effectiveFiaNo(position,linked),
     planArea:hasArea(position.area) ? AREAS[position.area][1] : '',
     platform:position.area === 'Bstg' ? position.areaNo.trim() : '–',
     planTrack:position.area === 'Bstg' ? (position.fields.track || '').trim() : '–'};
@@ -1497,7 +1531,7 @@ async function renderSketch(project) {
   ctx.textBaseline='middle';
   for (const item of legend) {
     const center=item.y+lineHeight*.5;
-    ctx.fillStyle=MAP_COLORS[item.area];
+    ctx.fillStyle=mapColor(item.area);
     ctx.beginPath();
     ctx.arc(item.x+fontSize*.45,center,fontSize*.4,0,Math.PI*2);
     ctx.fill();
@@ -1830,6 +1864,7 @@ async function makeKmz(project) {
     const rows=[
       ['Bahnhof',project.station+' ('+project.stationNo+')'],['Position',positionNumber(pos)],['Planungsbereich',group],
       ['Lageplan-Nr.',pos.pin ? pos.mapNo : '–'],['Gleis',fields.track],['Anzeiger',isStock(pos)?fields.existing:fields.model],
+      ...(isStock(pos)||stockFor(project,pos)?[['Nummer FIA-Alt',effectiveFiaNo(pos,stockFor(project,pos))]]:[]),
       ['Befestigung',fields.mount],['Kante bis Blindenstreifen',has(fields.a)?fields.a+' cm':''],
       ['Breite Blindenstreifen',has(fields.b)?fields.b+' cm':''],['Blindenstreifen bis Mast',has(fields.c)?fields.c+' cm':''],
       ['Durchgangshöhe',has(fields.height)?fields.height+' cm':''],['Erfasster ZIM-Standort',gpsText(gps)],
@@ -2419,6 +2454,32 @@ function selectField(key,label,values,current,mandatory=false) {
     <select data-field="${e(key)}"><option value="">Auswählen</option>${values.map(value =>
       `<option${value===current ? ' selected' : ''}>${e(value)}</option>`).join('')}</select></label>`;
 }
+function stockReferenceImage(group) {
+  return `<img src="./fia-reference/${group.id}.webp" alt="${e(group.label)}" decoding="async">`;
+}
+function stockTypeField(current) {
+  const group=FIA_REFERENCE.find(item=>item.values.includes(current));
+  return `<fieldset><legend>Anzeigertyp Bestand${dot('existing',current)}</legend>
+    <button type="button" class="stock-picker-trigger" data-act="stock-type-open" aria-haspopup="dialog">
+      <span class="stock-current">${group?stockReferenceImage(group):icon('monitor')}<span>${e(current || 'Anzeiger anhand von Bildern auswählen')}</span></span>${icon('chevron')}
+    </button></fieldset>`;
+}
+function stockTypeDialogHtml(current) {
+  const card=group=>`<section class="fia-card${group.values.includes(current)?' is-selected':''}">
+    ${stockReferenceImage(group)}<h3>${e(group.label)}</h3>
+    <div class="fia-variants">${group.values.map(value=>button(group.values.length===1?'Auswählen':value.endsWith(' ES')?'ES':'DS','stock-type-pick',{
+      value,attributes:`aria-pressed="${value===current}" aria-label="${e(value)} auswählen"`
+    })).join('')}</div></section>`;
+  const illustrated=new Set(FIA_REFERENCE.flatMap(group=>group.values));
+  const other=STOCK_TYPES.filter(value=>!illustrated.has(value));
+  return `<small>ES = einseitig · DS = doppelseitig. Anzeigeseiten vor Ort prüfen.</small>
+    <h3 class="fia-heading">Zuganzeiger</h3><div class="fia-grid">${FIA_REFERENCE.slice(0,5).map(card).join('')}</div>
+    <h3 class="fia-heading">Informationstafeln</h3><div class="fia-grid">${FIA_REFERENCE.slice(5,10).map(card).join('')}</div>
+    <h3 class="fia-heading">Dynamische Schriftanzeiger</h3><div class="fia-grid">${FIA_REFERENCE.slice(10).map(card).join('')}</div>
+    <div class="fia-other"><h3>Weitere Anzeigertypen (ohne Referenzbild)</h3><div class="choices">${other.map(value=>button(value,'stock-type-pick',{value,attributes:`aria-pressed="${value===current}"`})).join('')}</div></div>
+    ${current?button('Auswahl zurücksetzen','stock-type-pick',{value:''}):''}
+    <small>Referenzbilder: bereitgestellte DB-Modellübersicht und DSA-Foto. TFT-Größe bei ähnlicher Optik vor Ort prüfen.</small>`;
+}
 function measureField(key,label,value,mandatory) {
   return `<label class="field"><span>${e(label)}<i data-dot="${key}" class="dot" title="Pflichtangabe fehlt" ${!mandatory||measure(value) ? 'hidden' : ''}></i></span>
     <input type="text" inputmode="decimal" maxlength="20" data-field="${key}" aria-label="${e(LABELS[key])} in cm"
@@ -2455,9 +2516,13 @@ function equipmentPanel(position) {
   const stock=isStock(position);
   const linked=stockFor(state.project,position);
   return `<div class="equipment-group">
-    ${stock?selectField('existing','Anzeigertyp Bestand',STOCK_TYPES,f.existing,true):`
+    ${stock?`${stockTypeField(f.existing)}
+      <label class="field"><span>Nummer FIA-Alt</span>
+      <input type="text" data-field="fiaNo" maxlength="160" value="${e(f.fiaNo)}" placeholder="FIA-Nummer eingeben" list="stock-fia-options">
+      <datalist id="stock-fia-options"><option value="Unbekannt"><option value="Keine"></datalist></label>`:`
     ${frequentField('equipment','Equipment',EQUIPMENT,COMMON_EQUIPMENT,f.equipment,'Weitere Equipmenttypen')}
-    ${frequentField('model','Anzeiger neu',MODELS,COMMON_MODELS,f.model,'Weitere Anzeiger')}`}
+    ${frequentField('model','Anzeiger neu',MODELS,COMMON_MODELS,f.model,'Weitere Anzeiger')}
+    ${linked?`<div class="field"><span>Nummer FIA-Alt</span><strong>${e(linked.fields.fiaNo || 'Noch nicht erfasst')}</strong><small>${has(linked.fields.fiaNo)?'Aus '+positionLabel(linked):'Im Bestand noch nicht erfasst'}</small></div>`:''}`}
     ${frequentField('mount','Befestigungstyp',MOUNTS,COMMON_MOUNTS,f.mount,'Weitere Befestigungstypen')}
     </div>
     <div class="equipment-group">
@@ -2477,7 +2542,7 @@ function equipmentPanel(position) {
     <label class="field"><span>Bemerkung</span><textarea data-field="comment" maxlength="3000">${e(f.comment)}</textarea></label>
     ${stock?'':`<details class="details" id="more" ${state.more?'open':''}><summary>Mehr</summary><div class="more-fields">
       ${compactInput('name','Name',f.name)}${compactInput('location','Standort',f.location)}${compactInput('subarea','Bereich',f.subarea)}
-      ${selectField('fiaNo','Nummer FIA - Alt',['Unbekannt','Keine'],f.fiaNo)}
+      ${has(linked?.fields.fiaNo)?'':selectField('fiaNo','Nummer FIA - Alt',['Unbekannt','Keine'],f.fiaNo)}
       ${linked?`<p>Anzeigertyp Bestand · ${e(linked.fields.existing || 'Noch nicht erfasst')}<br><small>Aus ${positionLabel(linked)}</small></p>`:selectField('existing','Anzeigertyp Bestand',EXISTING,f.existing)}
       ${compactInput('splice','SB (Bestand oder neu)',f.splice)}
       ${[['camera','Kamera vorhanden'],['accessPoint','AP vorhanden'],['signal','Signal vorhanden'],['sign','Schild vorhanden']]
@@ -2741,7 +2806,7 @@ async function attachPhotos(files,target) {
   if (dialog.open) dialog.close();
   if (slot==='front' && state.position===position && state.positionView!=='summary' && state.step===FRONT_STEP
     && (state.page==='project' || isCombinedEditor(state.editor))) {
-    openEditor(refs[0].id,'free');
+    openEditor(refs[0].id);
     return;
   }
   if (state.page==='project') render({preserve:true});
@@ -3574,11 +3639,11 @@ function syncEditor() {
   }
   gestureSurface?.redraw();
 }
-function openEditor(id,tool='free') {
+function openEditor(id,tool) {
   const info=findPhoto(state.project,id);
   if (!info) return;
   state.editor={...info,project:state.project,selected:-1,history:[],color:SOLID_COLORS[0][1],
-    tool,symbol:modelSymbol(info.position?.fields.model),symbolGroup:null};
+    tool:tool ?? (isStock(info.position)?'select':'free'),symbol:modelSymbol(info.position?.fields.model),symbolGroup:null};
   state.page='editor';
   window.scrollTo(0,0);
   render();
@@ -4437,9 +4502,9 @@ async function activate(action,value,node) {
     }
     case 'edit-positions': state.editPositions=!state.editPositions;state.saved=null;render();break;
     case 'new-position':
-      openDialog('Position anlegen',`<div class="dialog-actions">
-        ${button('Neuer ZIM','start-position',{value:'new',className:'primary strong'})}
-        ${button('Bestands-ZIM','start-position',{value:'stock',className:'strong'})}</div>`);
+      openDialog('Position anlegen',`<div class="position-type-options">
+        ${button('Neuer ZIM','start-position',{value:'new',className:'primary strong',icon:'monitor'})}
+        ${button('Bestands-ZIM','start-position',{value:'stock',className:'strong',icon:'monitor'})}</div>`);
       break;
     case 'start-position': dialog.close();await startPosition(value);break;
     case 'select-replacement': selectReplacement(newZimPositions(project).find(pos=>pos.id===value));break;
@@ -4490,6 +4555,14 @@ async function activate(action,value,node) {
       chooseField(key,position.fields[key]===value?'':value,node);
       break;
     }
+    case 'stock-type-open':
+      if (isStock(position)) openDialog('Anzeigertyp Bestand',stockTypeDialogHtml(position.fields.existing),{wide:true});
+      break;
+    case 'stock-type-pick':
+      if (!isStock(position) || (value!=='' && !STOCK_TYPES.includes(value))) break;
+      dialog.close();
+      chooseField('existing',value,$('[data-act="stock-type-open"]'));
+      break;
     case 'model-family': {
       const current=position.fields.model;
       openDialog(value,`<div class="dialog-actions">${MODEL_SIDES.map(side => {

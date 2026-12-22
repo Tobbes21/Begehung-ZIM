@@ -1,6 +1,23 @@
 # Änderungshistorie
 
-## 22.12.2026 – v37 (Arbeitskopie)
+## 22.12.2026 – v40 (veröffentlicht, einschließlich v38/v39)
+- DSA mit bereitgestelltem Foto als zusätzliche, eigene Bestands-Bildkarte in der Kategorie Dynamische Schriftanzeiger. Gespeicherter Typ „DSA“; Synchronisierung und Exporte über bestehende Bestandszuordnung.
+- Cache v40 mit elf Bild-Assets. Öffentliche Verwendung der gelieferten Referenzbilder vom Nutzer bestätigt. Keine Migration.
+- Syntax und Logiktest inkl. DSA-Auswahl, Zuordnung, Backup, erzeugter Excel-Datei und elf simulierten Offline-Cachepfaden bestanden; Browser-/Tablet-/S-Pen-Praxistest offen.
+
+## 22.12.2026 – v39 (mit v40 veröffentlicht)
+- Visuelle Bestandsmonitorauswahl mit zehn Referenzbildern der bereitgestellten FIA-Modellübersicht, ES/DS-Schaltflächen, textlichen Resttypen und Vorschau des gewählten Modells. TFT 24 und 65 Zoll ergänzt; bestehende Typbezeichnungen und Neuer-ZIM-Eingabe unverändert.
+- Cache v39 mit zehn lokalen WebP-Assets. Keine Datenmigration. Bilder stammen aus der Nutzer-Vorlage; Freigabe für öffentliches GitHub vor Veröffentlichung v40 vom Nutzer bestätigt.
+- Syntax und Logiktest inkl. Zuordnung, Backup, Excel und simulierter Offline-Cachepfade bestanden. Tatsächlicher Browser-/Tablet-/S-Pen-Test ausstehend.
+
+## 22.12.2026 – v38 (mit v40 veröffentlicht)
+
+- Bestands-FIA-Alt-Nummer mit Übernahme und laufender Synchronisierung über die Zuordnung; manuelle Werte bleiben erhalten. Equipmentliste übernimmt den wirksamen Wert nur für neue ZIM, KMZ-Details für verbundene und Bestandspositionen.
+- Größere Auswahl beim Anlegen einer Position, orange Bestandslegende im JPG, Auswahl als Startwerkzeug für Bestandsfotos.
+- Cache v38; keine zusätzliche Datenmigration.
+- JavaScript-Syntax, Logiktest mit simuliertem DOM/Canvas, erzeugte XLSX-Daten und Farben des schematischen Beispielbildes geprüft. Lokaler Chromium nicht startbar, daher Browser-, Offline- und physischer Tablet-/S-Pen-Test noch ausstehend.
+
+## 22.12.2026 – v37 (veröffentlicht)
 
 - Bestands-ZIM mit fünf Erfassungsschritten, separater Nummerierung und orangefarbenen Lageplanmarkern ergänzt. Zuordnung zu neuen ZIM über dauerhafte IDs mit Bestätigung beim Ersetzen und Wiederherstellung des manuellen Anzeigertyps beim Trennen.
 - Lageplanbearbeitung, JPG, KMZ, Foto-ZIP und Sicherung unterstützen Bestands-ZIM. Excel und Word schließen Bestandspositionen aus. Word-Vorlage unverändert.

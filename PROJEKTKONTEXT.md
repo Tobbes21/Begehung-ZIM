@@ -2,7 +2,24 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
-## Arbeitsstand v37
+## Veröffentlichter Stand v40
+- DSA (Dynamischer Schriftanzeiger) als eigener Bestands-Anzeigertyp mit dem bereitgestellten Referenzfoto, separater Bildgruppe und Wert „DSA“. Zuordnung zum neuen ZIM, Equipmentliste und Sicherung nutzen dieselbe vorhandene Feldlogik. Neuer-ZIM-Eingabe unverändert.
+- Cache v40, elf lokale Referenzbilder insgesamt; öffentliche Verwendung der gelieferten Referenzbilder vom Nutzer bestätigt. Keine zusätzliche Datenmigration.
+- Syntax und Logiktest mit simuliertem DOM, DSA-Auswahl und Übernahme, Backup, erzeugte Excel-Daten sowie simulierte Installation/Abruf aller elf Bild-Cachepfade bestanden. Kein physischer Tablet-/S-Pen-Test, tatsächlicher Browser-Offline-Neustart noch offen.
+- v38 und v39 gemeinsam mit v40 veröffentlicht.
+
+## Veröffentlichter Stand v39
+- Bestands-Anzeigertyp: Bildauswahl mit zehn Referenzausschnitten (FIA-LCD Typ 1–7, FIA-TFT 24/42/65 Zoll) aus der bereitgestellten DB-Modellübersicht, in Zuganzeiger und Informationstafeln unterteilt. ES/DS bei schon vorhandenen Varianten direkt auswählbar; dasselbe Frontbild stellt beide Varianten dar. Andere vorhandene Typen bleiben als Textauswahl erhalten, keine erfundenen Referenzbilder. TFT 24/65 Zoll als zusätzliche Bestandswerte ohne unbelegte ES/DS-Variante. Bisherige Datenwerte und Zuordnungslogik unverändert.
+- Referenzbilder ohne die vollständige Vorlage in der privaten Arbeitskopie; Öffentliche Verwendung der Bildausschnitte für v40 vom Nutzer bestätigt. Lokale Assets in Service-Worker-Shell v39, keine Netzabfrage für Bildauswahl nach Cacheinstallation.
+- JavaScript-Syntax und Logiktest mit simuliertem DOM: alle Typen, Auswahl/Abwahl, Übernahme in verbundenen neuen ZIM, Backup, erzeugte Excel-Daten sowie simulierte Installation/Abruf aller zehn Cachepfade geprüft. Kein realer Browser- oder Tablet-/S-Pen-Test, Chromium lokal nicht verfügbar. Keine Migration.
+
+## Veröffentlichter Stand v38
+- Bestands-ZIM: optionales Freitextfeld „Nummer FIA-Alt“ (auch Unbekannt/Keine), führende Nullen bleiben erhalten. Bei Zuordnung erscheint die Bestandsnummer im neuen ZIM und in dessen Equipmentlisten-Zeile sowie in KMZ-Details. Bei leerem Bestand bleibt die bisherige manuelle FIA-Nummer wirksam; nach Trennung gilt wieder der manuelle Wert.
+- Auswahl Neuer/Bestands-ZIM: zwei große übereinander angeordnete Touch-Schaltflächen.
+- Exportierte JPG-Legende nutzt dieselbe Farbfunktion wie Positionsmarker, Bestand orange #C2600A. Beim Öffnen eines Bestandsfotos startet Auswahl; bisheriges Startverhalten beim neuen ZIM bleibt unverändert.
+- Keine neue Datenmigration: fiaNo ist bereits Bestandteil der gesicherten Positionsfelder. Cache v38. Logiktest mit synthetischen Testdaten und Canvas-Simulation, XLSX-Inhalt und Farben der simulierten JPG-Ausgabe geprüft. Echter Browser-/Tablet-/S-Pen-Test, tatsächlicher Canvas-Export und Offline-Neustart noch offen; lokaler Chromium-Binärpfad fehlt.
+
+## Veröffentlichter Stand v37
 
 - „Position anlegen“ bietet „Neuer ZIM“ mit dem bisherigen Ablauf und „Bestands-ZIM“ mit fünf Schritten. Der Bestandsablauf umfasst Bereich, Lageplan, Foto und Maße, optionale Zuordnung und weitere Fotos.
 - Die Positionsliste nummeriert beide Typen getrennt. Im Lageplan hat der Bestand eine eigene Nummernfolge ab 1 und die Farbe #C2600A. Die bisherigen Bereichsfarben und Lageplannummern der neuen ZIM bleiben erhalten.
