@@ -2,6 +2,10 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
+## Veröffentlichter Stand v42
+- In der globalen Kopfzeile steht klein unter „ZIM Begehung“ die Versionsnummer der tatsächlich geladenen App (v42). Sie ist Bestandteil der HTML-App-Shell, also auch offline korrekt; kein Abruf einer externen Versionsnummer. Bei Updates gemäß AGENTS.md Anzeige und Cache gemeinsam erhöhen.
+- Cache v42, keine Migration. Versionsabgleich, Syntax und bisherige simulierte Gesten-, Export-/Backup- und Cache-Regressionen bestanden. Visuelle Prüfung und physischer Tablet-Test offen.
+
 ## Veröffentlichter Stand v41
 - Frontfoto & Maße (Neuer und Bestands-ZIM): Mit einem Finger über freie Bildfläche scrollen, wenn „Auswahl“ aktiv und keine Markierung angewählt ist. Bei Symbolkontakt/aktiver Markierung oder anderen Werkzeugen kein Scrollen über dem Foto. Ein Symbol aus der Symbolleiste hineinziehen bleibt ein eigener Vorgang ohne Seitenscrollen. S-Pen-Bedienung sowie Bildzoom/-verschiebung mit zwei Fingern bleiben unverändert.
 - Einfinger-Scrollen ab 8 CSS-Pixel vertikaler Bewegung, ohne zusätzlichen Nachlauf. Berührungspunkte werden beim Übergang zum Zweifingergestus aus Bildschirmkoordinaten neu berechnet. Andere Fotoansichten und Lagepläne unverändert.

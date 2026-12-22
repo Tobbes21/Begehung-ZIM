@@ -67,6 +67,8 @@ small,.muted{color:var(--muted)}
 .app-header{height:var(--top);position:sticky;top:0;z-index:8;background:var(--paper);border-bottom:1px solid var(--line)}
 .header-inner{height:100%;margin:auto;max-width:1192px;padding:0 var(--gutter);display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{color:var(--ink);background:transparent;border:0;padding:0;gap:10px;font-weight:740;letter-spacing:-.02em;text-align:left}
+.brand-title{display:flex;flex-direction:column;gap:2px;line-height:1.15}
+.app-version{color:var(--muted);font-size:.68rem;font-weight:550;letter-spacing:0;font-variant-numeric:tabular-nums}
 .brand-mark{height:34px;width:34px;flex:none;background:var(--blue);color:#fff;border-radius:10px;display:grid;place-items:center}
 .header-status{
   display:flex;gap:6px;align-items:center;font-size:.78rem;font-weight:680;white-space:nowrap;line-height:1.15;
@@ -434,8 +436,12 @@ tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
 <body>
 <header class="app-header">
   <div class="header-inner">
-    <button class="brand" data-act="home" aria-label="ZIM Begehung, zur Projektübersicht">
-      <span class="brand-mark" id="brand-icon" aria-hidden="true"></span>ZIM Begehung
+    <button class="brand" data-act="home" aria-label="ZIM Begehung, zur Projektübersicht" aria-describedby="app-version">
+      <span class="brand-mark" id="brand-icon" aria-hidden="true"></span>
+      <span class="brand-title">ZIM Begehung
+        <!-- Keep the app shell version in sync with CACHE in sw.js. -->
+        <small class="app-version" id="app-version">v42</small>
+      </span>
     </button>
     <div class="row header-controls"><div id="offline" class="header-status" role="status"><i></i><span>Offline-Cache wird geladen</span></div><button id="settings-button" class="icon" data-act="settings" aria-label="Einstellungen" title="Einstellungen"></button></div>
   </div>

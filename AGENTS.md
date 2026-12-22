@@ -22,7 +22,7 @@ Lies zu Beginn jeder Aufgabe [PROJEKTKONTEXT.md](PROJEKTKONTEXT.md), [ROADMAP.md
 
 ## Technische Prüfung
 - Die App ist statisch und benötigt keinen Server-Build. index.html enthält UI und Anwendungslogik; sw.js verwaltet Offline-Cache.
-- Bei Änderungen an App-Ressourcen Cacheversion in sw.js erhöhen. Reine Markdown-Dokumentationsänderungen benötigen keine Cache-Erhöhung.
+- Bei Änderungen an App-Ressourcen Cacheversion in sw.js und die sichtbare Versionsnummer (#app-version) in index.html gemeinsam erhöhen und auf Übereinstimmung prüfen. Reine Markdown-Dokumentationsänderungen benötigen keine Cache-Erhöhung.
 - Prüfe JavaScript-Syntax; teste betroffene Pfade und relevante Regressionen: neues/gespeichertes Projekt, Löschen/Reihenfolge, Touch/S-Pen soweit testbar, Lageplan, Export/Backup, Offline-Neustart. Bei Georeferenzierung mathematische Tests für Transformation und Nordrichtung durchführen.
 - Teste auf Tablet-Hochformat und bei Bedarf Querformat. Automatisierte Desktop-/Touchsimulation ersetzt keinen echten S-Pen-Test; Grenzen offen benennen.
 - Bei Exportänderungen tatsächlich erzeugte Dateien prüfen (ZIP-Inhalt, Word-Layer/Vorlage, Excel, KMZ oder Lageplan). Keine Veröffentlichung als getestet bezeichnen, falls nur Code gelesen wurde.

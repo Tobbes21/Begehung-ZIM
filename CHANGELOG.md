@@ -1,5 +1,9 @@
 # Änderungshistorie
 
+## 22.12.2026 – v42 (veröffentlicht)
+- Kleine Versionsnummer „v42“ unter dem App-Namen in der globalen Kopfzeile. Sie zeigt die tatsächlich geladene App-Datei an, auch offline. Versionsanzeige und Offline-Cache künftig gemeinsam erhöhen (AGENTS.md).
+- Cache v42, keine Datenmigration. HTML- und Cache-Versionsabgleich, JavaScript-Syntax sowie simulierte Gesten-, FIA-/DSA-, Excel-, Backup- und Offline-Cache-Regressionen bestanden. Visuelle Prüfung am Tablet steht aus.
+
 ## 22.12.2026 – v41 (veröffentlicht)
 - Frontfoto & Maße: Einfinger-Wischen auf freier Bildfläche scrollt die Seite im Auswahlmodus ohne aktive Markierung. Bei angewählter Markierung, anderen Werkzeugen und Symbol-Drag-and-Drop bleibt Scrollen über dem Foto gesperrt. S-Pen, Antippen zur Abwahl und Zweifingerzoom/-pan unverändert.
 - Vertikale Scrollschwelle 8 CSS-Pixel; Scrollen folgt der Fingerbewegung ohne zusätzlichen Nachlauf. Bei Wechsel zum Zweifingerzoom werden Berührungspunkte auf die nun sichtbare Canvasposition umgerechnet.
