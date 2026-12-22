@@ -1,5 +1,12 @@
 # Änderungshistorie
 
+## 22.12.2026 – v37 (Arbeitskopie)
+
+- Bestands-ZIM mit fünf Erfassungsschritten, separater Nummerierung und orangefarbenen Lageplanmarkern ergänzt. Zuordnung zu neuen ZIM über dauerhafte IDs mit Bestätigung beim Ersetzen und Wiederherstellung des manuellen Anzeigertyps beim Trennen.
+- Lageplanbearbeitung, JPG, KMZ, Foto-ZIP und Sicherung unterstützen Bestands-ZIM. Excel und Word schließen Bestandspositionen aus. Word-Vorlage unverändert.
+- Cache v37. Bestehende Projekte bleiben nutzbar. Sicherungen mit Bestands-ZIM benötigen v37 oder neuer.
+- Chromium im Tablet-Hochformat mit synthetischen Testdaten geprüft. Foto-Import, Frontfoto löschen und erneut importieren, Kartenauswahl nach simulierter Zweifingerdrehung, simulierte Stiftauswahl, Zuordnung, Typwechsel, Umsortieren, Löschen, Offline-Neustart und Wiederherstellung beider Sicherungsformate bestanden. Exportierte XLSX, DOCX, JPG und KMZ sowie ZIP-Dateinamen geprüft. Physische Kamera, Samsung-Tablet und S-Pen bleiben offen.
+
 ## 22.12.2026 – v36 (veröffentlicht)
 - Lageplan: eigener Positionsbearbeitungsmodus mit Auswahl, Verschieben, Abwahl, explizitem Speichern und Abbrechen, auch in Großansicht.
 - Entwürfe bleiben im RAM; erst erfolgreiche Projektspeicherung übernimmt Pins. Georeferenzierte Koordinaten und Exporte folgen, originale GPS-/EXIF-Daten und Positionsnummern bleiben erhalten.

@@ -151,6 +151,9 @@ small,.muted{color:var(--muted)}
 .view{padding:14px var(--gutter) 26px}
 .list-heading{gap:10px}
 /* Guided capture and touch-friendly grouped fields. */
+.position-number.stock,.positions button.stock{background:#C2600A;color:white}
+.steps.stock-steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+.association-preview{width:96px;height:68px;object-fit:cover;border-radius:8px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:12px;padding:4px;background:#e6ebf3;border-radius:15px}
 .steps button{border-color:transparent;background:transparent;justify-content:center;font-size:.86rem;text-align:center;padding:6px 4px;gap:6px}
 .steps button[aria-current=step]{background:var(--white);color:var(--blue-dark);border-color:var(--blue-edge)}
@@ -463,6 +466,17 @@ const COMMON_MOUNTS = ['Mast','Dachabhängung','Dach-Ausleger'];
 const MODEL_SIDES = ['ES','DS'];
 const FRONT_STEP = 2;
 const EXTRA_STEP = 3;
+const ASSOCIATION_STEP = 3;
+const STOCK_EXTRA_STEP = 4;
+const STOCK_TYPES = EXISTING.filter(type=>type!=='kein Bestand');
+const isStock = position => position?.kind==='stock';
+const extraStep = position => isStock(position)?STOCK_EXTRA_STEP:EXTRA_STEP;
+const positionSteps = position => isStock(position)?[...STEPS.slice(0,3),'Zuordnung Neuer ZIM',STEPS[3]]:STEPS;
+const positionNumber = position => position.displayNo ?? position.no;
+const positionLabel = position => (isStock(position)?'Bestands-ZIM ':'Position ')+positionNumber(position);
+const newZimPositions = project => posSorted(project).filter(pos=>!isStock(pos));
+const replacementFor = (project,stock) => stock.replacementId && newZimPositions(project).find(pos=>pos.id===stock.replacementId);
+const stockFor = (project,replacement) => replacement.id && project.positions.find(pos=>isStock(pos)&&pos.replacementId===replacement.id);
 const SHORT_STEPS = ['Bereich','Lageplan','Foto & Maße','Fotos'];
 const STEPS = ['Planungsbereich','Lageplan','Frontfoto und Maße','Weitere Fotos'];
 const INFO_FIELDS = ['equipment','model','mount','height','zhs','clock'];
@@ -542,13 +556,17 @@ function posSorted(project) {
   }
   return [...ordered,...remaining.values()];
 }
-// Use the old sequence for migration, then give every row its new display
-// number. Photos stay attached by their own immutable asset IDs.
+// Preserve the global row order and number each ZIM type separately.
+// Position IDs and photo asset IDs stay stable when numbers change.
 function normalizePositionNumbers(project) {
   const ordered=posSorted(project);
   let changed=Object.hasOwn(project,'positionOrder') || project.nextNo!==ordered.length+1
     || !Array.isArray(project.recycled) || project.recycled.length>0;
+  const count={stock:0,new:0};
   ordered.forEach((pos,i)=>{
+    const displayNo=++count[isStock(pos)?'stock':'new'];
+    if (!pos.id) {pos.id=uid();changed=true;}
+    if (pos.displayNo!==displayNo) {pos.displayNo=displayNo;changed=true;}
     if (pos.no!==i+1 || project.positions[i]!==pos) changed=true;
     pos.no=i+1;
   });
@@ -560,7 +578,7 @@ function normalizePositionNumbers(project) {
 }
 const newProject = () => ({id:uid(), revision:0, stationNo:'', station:'', visit:'', author:'', plan:null,
   lastArea:null, nextNo:1, recycled:[], nextMapNo:{}, positions:[], areaPhotos:[]});
-const newPosition = project => ({no:project.nextNo++,
+const newPosition = (project,kind='new') => ({id:uid(),kind,no:project.nextNo++,
   area:project.lastArea?.area || '', areaNo:project.lastArea?.areaNo || '', areaExplicit:false, pin:null, fields:{}, photos:[]});
 const validGps = gps => gps && Number.isFinite(gps.lat) && Math.abs(gps.lat)<=90
   && Number.isFinite(gps.lon) && Math.abs(gps.lon)<=180
@@ -880,9 +898,11 @@ async function makePlanAsset(file,maxPreview=1800) {
   return {asset:{id,original:file,preview},ref:{id,filename:file.name,width,height,ext:isTiff?'tif':'pdf',geo,geoWarning:warning}};
 }
 
-const emptyPosition = position => !position.pin && !validGps(position.gps) && !position.photos.length && !Object.values(position.fields).some(has);
-const mapArea = position => hasArea(position.area) ? position.area : '';
-const mapAreaLabel = area => AREAS[area]?.[1] || 'Ohne Planungsbereich';
+const emptyPosition = position => !position.replacementId && !position.pin && !validGps(position.gps) && !position.photos.length && !Object.values(position.fields).some(has);
+const STOCK_COLOR = '#C2600A';
+const mapArea = position => isStock(position)?'stock':hasArea(position.area)?position.area:'';
+const mapColor = area => area==='stock'?STOCK_COLOR:MAP_COLORS[area];
+const mapAreaLabel = area => area==='stock'?'Bestands-ZIM':AREAS[area]?.[1] || 'Ohne Planungsbereich';
 const validMapNo = value => Number.isSafeInteger(value) && value>0 && value<Number.MAX_SAFE_INTEGER;
 const nextMapNumber = (project,area) => project.nextMapNo?.[area] || 1;
 function initializeMapNumbers(project) {
@@ -918,7 +938,7 @@ function initializeMapNumbers(project) {
 function mapGroups(project,active) {
   const used=new Set(project.positions.filter(pos => pos.pin).map(mapArea));
   if (active) used.add(mapArea(active));
-  return Object.keys(MAP_COLORS).filter(area => used.has(area));
+  return [...Object.keys(MAP_COLORS),'stock'].filter(area => used.has(area));
 }
 function missing(project,position) {
   const values = position.fields;
@@ -926,18 +946,21 @@ function missing(project,position) {
   if (!hasArea(position.area)) result.push(['area',0]);
   if (position.area === 'Bstg' && !has(position.areaNo)) result.push(['areaNo',0]);
   if (project.plan && (!position.pin || position.pinNeedsReview)) result.push(['pin',1]);
-  if (!position.photos.length) result.push(['photo',FRONT_STEP]);
-  if (position.area === 'Bstg' && !has(values.track)) result.push(['track',FRONT_STEP]);
-  for (const key of INFO_FIELDS) {
+  if (isStock(position)?!position.photos.some(photo=>photo.front):!position.photos.length) result.push(['photo',FRONT_STEP]);
+  if ((isStock(position)||position.area==='Bstg') && !has(values.track)) result.push(['track',FRONT_STEP]);
+  for (const key of isStock(position)?['existing','mount','height']:INFO_FIELDS) {
     if (key === 'height' ? !measure(values[key]) : !has(values[key])) result.push([key,FRONT_STEP]);
   }
   if (position.area === 'Bstg') for (const key of MEASURES) if (!measure(values[key])) result.push([key,FRONT_STEP]);
   if (settings.gps && !positionLocation(project,position)) result.push(['gps',FRONT_STEP]);
   return result;
 }
-function rowValues(position) {
+function rowValues(position,project) {
+  // The linked type takes precedence while the manual value stays available.
+  const linked=stockFor(project,position);
   const values = {...position.fields,
-    positionNo:String(position.no),
+    positionNo:String(positionNumber(position)),
+    existing:linked ? linked.fields.existing : position.fields.existing,
     planArea:hasArea(position.area) ? AREAS[position.area][1] : '',
     platform:position.area === 'Bstg' ? position.areaNo.trim() : '–',
     planTrack:position.area === 'Bstg' ? (position.fields.track || '').trim() : '–'};
@@ -1390,7 +1413,7 @@ function drawObject(ctx,object) {
 }
 function drawPin(ctx,x,y,position,r,active=false,fontScale=String(position.mapNo).length > 2 ? .72 : 1.03) {
   const no=position.mapNo;
-  ctx.fillStyle = MAP_COLORS[mapArea(position)];
+  ctx.fillStyle = mapColor(mapArea(position));
   ctx.beginPath();
   ctx.arc(x,y,r,0,Math.PI*2);
   ctx.fill();
@@ -1405,7 +1428,7 @@ function drawPin(ctx,x,y,position,r,active=false,fontScale=String(position.mapNo
 }
 function photoInfo(project,position,photo) {
   const gps = photo.coords?.map(value => value.toFixed(6)).join(', ');
-  return [`Bhf-Nr. ${project.stationNo}`,project.station,`Pos. ${position?.no ?? '–'}`,
+  return [`Bhf-Nr. ${project.stationNo}`,project.station,position?(isStock(position)?positionLabel(position):'Pos. '+positionNumber(position)):'Pos. –',
     fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo),
     `Gleis ${position?.area === 'Bstg' && has(position.fields.track) ? position.fields.track : '–'}`,
     position?.fields.model || 'Modell –',photo.date || 'Aufnahmedatum –',`GPS ${gps || '–'}`].join('  ·  ');
@@ -1616,7 +1639,7 @@ async function makeWorkbook(project) {
   await zip.add('_rels/.rels',XML_HEADER+`<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
   await zip.add('xl/workbook.xml',XML_HEADER+`<workbook xmlns="${SPREADSHEET}" xmlns:r="${REL}"><sheets><sheet name="Equipments" sheetId="1" r:id="rId1"/></sheets></workbook>`);
   await zip.add('xl/_rels/workbook.xml.rels',XML_HEADER+`<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`);
-  const rows = [COLUMNS.map(([label]) => label),...posSorted(project).map(rowValues)];
+  const rows = [COLUMNS.map(([label]) => label),...newZimPositions(project).map(pos=>rowValues(pos,project))];
   const sheet = rows.map((row,index) => {
     const no = index+1;
     const cells = row.map((value,col) => {
@@ -1646,7 +1669,7 @@ async function getAsset(id) {
   return asset;
 }
 function photoBase(position,photo,index) {
-  if (position) return `${areaCode(position.area,position.areaNo,'_')}_Pos_${position.no} (${index+1})`;
+  if (position) return `${areaCode(position.area,position.areaNo,'_')}_${isStock(position)?'Bestand_':''}Pos_${positionNumber(position)} (${index+1})`;
   return areaCode(photo.area,photo.areaNo,'_')+'_'+cleanName(photo.name);
 }
 // DOCX: all pictures share a paragraph anchor, but each remains an individual
@@ -1753,6 +1776,7 @@ async function makeWordDocument(project,jobs) {
   }
   let id=10000;
   for(const {position,photo,asset} of jobs) {
+    if (isStock(position)) continue;
     const {width,height,layers}=await wordPhotoLayers(project,position,photo,asset || await getAsset(photo.id));
     // Preserve the template's portrait A4 and margins. Reserve caption space.
     const usableW=9072,usableH=14287-1000;
@@ -1791,9 +1815,9 @@ async function makeKmz(project) {
   for (const pos of valid) {
     const group=fullArea(pos.area,pos.areaNo), gps=positionLocation(project,pos), fields=pos.fields;
     if (!groups.has(group)) groups.set(group,[]);
-    const id='pos-'+pos.no, iconPath='symbole/'+id+'.png';
+    const id=(isStock(pos)?'bestand-':'pos-')+positionNumber(pos), iconPath='symbole/'+id+'.png';
     const canvas=makeCanvas(80,80);
-    drawPin(canvas.getContext('2d'),40,40,{...pos,mapNo:pos.no},33);
+    drawPin(canvas.getContext('2d'),40,40,{...pos,mapNo:positionNumber(pos)},33);
     await zip.add(iconPath,await canvasBlob(canvas,'image/png'));
     styles.push(`<Style id="${id}"><IconStyle><scale>0.8</scale><Icon><href>${iconPath}</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0.7</scale></LabelStyle></Style>`);
     const photo=pos.photos.find(item=>item.front);
@@ -1804,15 +1828,15 @@ async function makeKmz(project) {
       picture=`<p><img src="${photoPath}" width="360" alt="Bearbeitetes Frontfoto"/></p>`;
     }
     const rows=[
-      ['Bahnhof',project.station+' ('+project.stationNo+')'],['Position',pos.no],['Planungsbereich',group],
-      ['Lageplan-Nr.',pos.pin ? pos.mapNo : '–'],['Gleis',fields.track],['Anzeiger',fields.model],
+      ['Bahnhof',project.station+' ('+project.stationNo+')'],['Position',positionNumber(pos)],['Planungsbereich',group],
+      ['Lageplan-Nr.',pos.pin ? pos.mapNo : '–'],['Gleis',fields.track],['Anzeiger',isStock(pos)?fields.existing:fields.model],
       ['Befestigung',fields.mount],['Kante bis Blindenstreifen',has(fields.a)?fields.a+' cm':''],
       ['Breite Blindenstreifen',has(fields.b)?fields.b+' cm':''],['Blindenstreifen bis Mast',has(fields.c)?fields.c+' cm':''],
       ['Durchgangshöhe',has(fields.height)?fields.height+' cm':''],['Erfasster ZIM-Standort',gpsText(gps)],
       ['Koordinatenquelle',gps.source==='map'?'Georeferenzierter Lageplan':'GPS'],['Gemeldete Genauigkeit',gps.source==='gps'?gpsAccuracy(gps):gps.checkError!=null?'Kontrollpunkt-Abweichung '+deNumber(gps.checkError.toFixed(2))+' m':'Nicht unabhängig geprüft'],['GPS erfasst',gps.source==='gps'?new Date(gps.timestamp).toISOString():'–'],['Bemerkung',fields.comment],['Luftbildquelle',gps.source==='map'?airCredit(project.plan):'']
     ];
-    const description=`<h3>${e(project.station)} · Position ${pos.no}</h3><table>${rows.map(([label,val])=>`<tr><td><b>${e(label)}</b></td><td>${e(has(val)?val:'–')}</td></tr>`).join('')}</table>${picture}`;
-    groups.get(group).push(`<Placemark><name>Pos. ${pos.no}</name><styleUrl>#${id}</styleUrl><description>${xml(description)}</description><Point><altitudeMode>clampToGround</altitudeMode><coordinates>${gps.lon},${gps.lat},0</coordinates></Point></Placemark>`);
+    const description=`<h3>${e(project.station)} · ${positionLabel(pos)}</h3><table>${rows.map(([label,val])=>`<tr><td><b>${e(label)}</b></td><td>${e(has(val)?val:'–')}</td></tr>`).join('')}</table>${picture}`;
+    groups.get(group).push(`<Placemark><name>${isStock(pos)?positionLabel(pos):'Pos. '+positionNumber(pos)}</name><styleUrl>#${id}</styleUrl><description>${xml(description)}</description><Point><altitudeMode>clampToGround</altitudeMode><coordinates>${gps.lon},${gps.lat},0</coordinates></Point></Placemark>`);
   }
   const doc=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(project.station+' – ZIM-Begehung')}</name><description>${xml(valid.length+' Positionen mit Standortkoordinaten. '+omitted+' Position(en) ohne Standort nicht auf der Karte. Die gemeldete Genauigkeit ist keine Vermessung.')}</description>${styles.join('')}${[...groups].map(([group,marks])=>`<Folder><name>${xml(group)}</name>${marks.join('')}</Folder>`).join('')}</Document></kml>`;
   await zip.add('doc.kml',doc);
@@ -1846,7 +1870,7 @@ async function makeDropboxZip(project) {
     if (photo.objects.length) {
       occupied.add((path+'_bearbeitet.jpg').toLowerCase());
       await zip.add(path+'_bearbeitet.jpg',await renderPhoto(project,position,photo,asset));
-      wordJobs.push({position,photo});
+      if (!isStock(position)) wordJobs.push({position,photo});
     }
   }
   if (wordJobs.length) await zip.add(root+wordDocumentName(project),await makeWordDocument(project,wordJobs));
@@ -1856,7 +1880,7 @@ async function makeDropboxZip(project) {
 function backupPath(ref) {return 'originale/'+ref.id+'.'+ref.ext;}
 async function makeBackup(project) {
   const zip = new StoredZip();
-  await zip.add('projekt.json',JSON.stringify({format:'zim-begehung',version:1,project}));
+  await zip.add('projekt.json',JSON.stringify({format:'zim-begehung',version:project.positions.some(isStock)?2:1,project}));
   const refs = [...(project.plan ? [project.plan] : []),...allPhotos(project)];
   for (const ref of refs) await zip.add(backupPath(ref),(await getAsset(ref.id)).original);
   return zip.finish();
@@ -1878,10 +1902,11 @@ async function restoreBackup(file) {
   if (json.size > 64*1024*1024) throw new Error('Die Projektdaten in der Sicherung sind zu groß.');
   const data = JSON.parse(await json.text());
   const original = data?.project;
-  if (data?.format !== 'zim-begehung' || data.version !== 1 || !original ||
+  if (data?.format !== 'zim-begehung' || ![1,2].includes(data.version) || !original ||
     !['stationNo','station','visit','author'].every(key => typeof original[key] === 'string' && has(original[key])) ||
     !Array.isArray(original.positions) || !Array.isArray(original.areaPhotos) || !Array.isArray(original.recycled)
     || !Number.isSafeInteger(original.nextNo) || original.nextNo<1) throw new Error('Die Projektdaten in der Sicherung sind ungültig.');
+  const positionIds=new Set();
   const usedIds = new Set(), usedNumbers = new Set(), additions = [];
   const project = {...newProject(),stationNo:original.stationNo,station:original.station,visit:original.visit,
     author:original.author,nextNo:original.nextNo,nextMapNo:original.nextMapNo};
@@ -1909,6 +1934,16 @@ async function restoreBackup(file) {
     usedNumbers.add(no);
     const pos = {no,pin:pin ? {x:pin.x,y:pin.y} : null,area:hasArea(area) ? area : '',
       areaNo:typeof areaNo === 'string' ? areaNo : '',areaExplicit:source.areaExplicit === true,fields:{},photos:[]};
+    if (source.id!==undefined) {
+      if (typeof source.id!=='string'||!/^[a-f\d-]{36}$/i.test(source.id)||positionIds.has(source.id))
+        throw new Error('Eine Positions-ID in der Sicherung ist ungültig.');
+      positionIds.add(source.id);
+      pos.id=source.id;
+    }
+    if (isStock(source)) {
+      pos.kind='stock';
+      if (source.replacementId!==undefined) pos.replacementId=source.replacementId;
+    }
     if (validMapNo(source.mapNo)) pos.mapNo=source.mapNo;
     if (source.pinNeedsReview===true && pos.pin) pos.pinNeedsReview=true;
     if (validGps(source.gps)) {
@@ -1920,6 +1955,13 @@ async function restoreBackup(file) {
     }
     for (const photo of photos) pos.photos.push(await restoreImage(photo,true));
     project.positions.push(pos);
+  }
+  const linked=new Set();
+  for (const pos of project.positions.filter(isStock)) {
+    if (pos.replacementId===undefined) continue;
+    if (typeof pos.replacementId!=='string'||!replacementFor(project,pos)||linked.has(pos.replacementId))
+      throw new Error('Eine Bestandszuordnung in der Sicherung ist ungültig.');
+    linked.add(pos.replacementId);
   }
   for (const source of original.areaPhotos) {
     if (!hasArea(source?.area) || typeof source.name !== 'string' || typeof source.areaNo !== 'string')
@@ -2048,7 +2090,7 @@ function markerDots(project) {
   return posSorted(project).map(pos => {
     const active = pos === state.position;
     const pending = missing(project,pos).length > 0;
-    return `<button type="button" data-act="open-position" data-value="${pos.no}" aria-label="Position ${pos.no}${pending ? ', unvollständig' : ''}" aria-pressed="${active}">${pos.no}${pos.area ? ' · '+e(areaCode(pos.area,pos.areaNo)) : ''}${pending ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>`;
+    return `<button type="button" data-act="open-position" data-value="${pos.no}" aria-label="${positionLabel(pos)}${pending ? ', unvollständig' : ''}" class="${isStock(pos)?'stock':''}" aria-pressed="${active}">${positionNumber(pos)}${pos.area ? ' · '+e(areaCode(pos.area,pos.areaNo)) : ''}${pending ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>`;
   }).join('') || '<small>Noch keine ZIM-Positionen</small>';
 }
 function projectBar(project) {
@@ -2085,7 +2127,7 @@ function projectHtml(project) {
   else if (tab==='photos') content=areaPhotosHtml(project);
   else content=overviewHtml(project);
   return `<section class="project ${position ? 'is-position' : ''}"><div class="project-heading">
-    <div class="project-title">${back}<div><h1>${position ? 'Position '+position.no : e(project.station)}</h1>
+    <div class="project-title">${back}<div><h1>${position ? positionLabel(position) : e(project.station)}</h1>
       <small>${position ? e(project.station)+' · '+e(fullArea(position.area,position.areaNo)) :
         `Bhf-Nr. ${e(project.stationNo)} · ${e(showDate(project.visit))} · ${e(project.author)}`}</small></div></div>
     <div class="row project-actions">
@@ -2096,7 +2138,7 @@ function projectHtml(project) {
   <div class="view">${content}</div></section>`;
 }
 function mapKey(area,number='') {
-  return `<span class="map-key" style="--map-color:${MAP_COLORS[area]}"><i${number ? '' : ' aria-hidden="true"'}>${number}</i>${e(mapAreaLabel(area))}</span>`;
+  return `<span class="map-key" style="--map-color:${mapColor(area)}"><i${number ? '' : ' aria-hidden="true"'}>${number}</i>${e(mapAreaLabel(area))}</span>`;
 }
 function mapLegend(project,active) {
   return `<div class="map-legend" aria-label="Lageplan-Legende">${mapGroups(project,active).map(area => mapKey(area)).join('')}</div>`;
@@ -2110,7 +2152,7 @@ function overviewHtml(project) {
   const rows=posSorted(project);
   const editing=state.editPositions && rows.length>0;
   return `<section class="position-index">
-    ${state.saved ? `<p class="saved-notice">${icon('check')} Position ${state.saved} gespeichert</p>` : ''}
+    ${state.saved ? `<p class="saved-notice">${icon('check')} ${e(state.saved)} gespeichert</p>` : ''}
     <div class="row between list-heading">
       <div class="position-edit-heading"><h2>${positionsText(rows.length)}</h2>
         ${rows.length ? button(editing?'Fertig':'Bearbeiten','edit-positions',{className:'position-edit-toggle',attributes:`aria-pressed="${editing}"`}) : ''}
@@ -2122,16 +2164,16 @@ function overviewHtml(project) {
     </div>
     ${rows.length ? `<div class="group-list position-order-list" aria-label="Positionen">${rows.map(pos => {
       const needs=missing(project,pos).length;
-      const copy=`<span class="item-icon position-number" aria-hidden="true">${pos.no}</span>
+      const copy=`<span class="item-icon position-number ${isStock(pos)?'stock':''}" aria-hidden="true">${positionNumber(pos)}</span>
         <span class="item-copy"><strong>${e(fullArea(pos.area,pos.areaNo))}</strong>
-          <small>${photosText(pos.photos.length)} · ${needs ? 'Unvollständig' : 'Vollständig'}${pos.pin ? ' · '+currentMapKey(project,pos) : ''}</small></span>
+          <small>${isStock(pos)?'Bestands-ZIM':'Neuer ZIM'} · ${photosText(pos.photos.length)} · ${needs ? 'Unvollständig' : 'Vollständig'}${pos.pin ? ' · '+currentMapKey(project,pos) : ''}</small></span>
         ${needs ? '<i class="dot" aria-hidden="true"></i>' : ''}`;
       return editing ? `<div class="group-row position-edit-row" data-position-no="${pos.no}">
-        ${button('','delete-position',{className:'position-delete',icon:'minusCircle',value:pos.no,attributes:`aria-label="Position ${pos.no} löschen"`})}
+        ${button('','delete-position',{className:'position-delete',icon:'minusCircle',value:pos.no,attributes:`aria-label="${positionLabel(pos)} löschen"`})}
         ${copy}
-        ${button('','position-drag',{className:'position-drag',icon:'reorder',value:pos.no,attributes:`aria-label="Position ${pos.no} verschieben" title="Ziehen oder Pfeiltasten zum Verschieben"`})}
+        ${button('','position-drag',{className:'position-drag',icon:'reorder',value:pos.no,attributes:`aria-label="${positionLabel(pos)} verschieben" title="Ziehen oder Pfeiltasten zum Verschieben"`})}
       </div>` : `<button type="button" class="group-row" data-act="open-position" data-value="${pos.no}"
-        aria-label="Position ${pos.no}, ${e(fullArea(pos.area,pos.areaNo))}, ${needs ? 'unvollständig' : 'vollständig'}">
+        aria-label="${positionLabel(pos)}, ${e(fullArea(pos.area,pos.areaNo))}, ${needs ? 'unvollständig' : 'vollständig'}">
         ${copy}${icon('chevron')}
       </button>`;
     }).join('')}</div>` : stageBlank('pin','Noch keine Positionen','Lege die erste Position für diese Begehung an.')}
@@ -2155,9 +2197,13 @@ function positionSummaryHtml(project,position) {
   const annotations=fields ? fields+' '+(fields===1?'Angabe fehlt':'Angaben fehlen') : 'Angaben vollständig';
   const summaries=[fullArea(position.area,position.areaNo),coord,(front ? photosText(front) : 'Frontfoto fehlt')+' · '+annotations,
     extras ? photosText(extras) : 'Optional'];
+  if (isStock(position)) {
+    const replacement=replacementFor(project,position);
+    summaries.splice(ASSOCIATION_STEP,0,replacement?'Neuer ZIM '+positionNumber(replacement):'Optional');
+  }
   return `<section class="position-summary">
-    <div class="group-list" aria-label="Angaben zur Position">${STEPS.map((label,step) => `<button type="button" class="group-row"
-      data-act="step" data-value="${step}"><span class="item-icon">${icon(['list','map','camera','image'][step])}</span>
+    <div class="group-list" aria-label="Angaben zur Position">${positionSteps(position).map((label,step) => `<button type="button" class="group-row"
+      data-act="step" data-value="${step}"><span class="item-icon">${icon(['list','map','camera','image','image'][step])}</span>
       <span class="item-copy"><strong>${e(label)}</strong><small>${e(summaries[step])}</small></span>${icon('chevron')}
     </button>`).join('')}</div>
     ${pending.length ? button('Erfassung fortsetzen','step',{value:pending[0][1],icon:'next',className:'primary strong'}) : ''}
@@ -2180,18 +2226,20 @@ function areaPhotosHtml(project) {
 }
 function stepStates(project,position) {
   const need = missing(project,position);
-  return [
+  const states = [
     !need.some(([,step]) => step===0),
     Boolean(position.pin && !position.pinNeedsReview),
     position.photos.some(photo => photo.front) && !need.some(([,step]) => step===FRONT_STEP),
     position.photos.some(photo => !photo.front)
   ];
+  if (isStock(position)) states.splice(ASSOCIATION_STEP,0,Boolean(replacementFor(project,position)));
+  return states;
 }
 function stepHtml(project,position) {
   const states = stepStates(project,position);
-  return STEPS.map((name,index) => `<button type="button" class="${states[index]?'is-complete':''}" data-act="step" data-value="${index}" ${state.step===index ? 'aria-current="step"' : ''}
+  return positionSteps(position).map((name,index) => `<button type="button" class="${states[index]?'is-complete':''}" data-act="step" data-value="${index}" ${state.step===index ? 'aria-current="step"' : ''}
     aria-label="Schritt ${index+1}: ${e(name)}${states[index] ? ', erledigt' : ''}">
-    <span class="step-icon">${states[index] ? '✓' : index+1}</span><span class="step-long">${e(name)}</span><span class="step-short">${SHORT_STEPS[index]}</span></button>`).join('');
+    <span class="step-icon">${states[index] ? '✓' : index+1}</span><span class="step-long">${e(name)}</span><span class="step-short">${isStock(position)&&index===ASSOCIATION_STEP?'Zuordnung':SHORT_STEPS[index-(index===STOCK_EXTRA_STEP?1:0)]}</span></button>`).join('');
 }
 function photoTile(photo,index=0) {
   const title = photo.name || (photo.front ? 'Foto von vorne' : 'Foto '+(index+1));
@@ -2199,7 +2247,7 @@ function photoTile(photo,index=0) {
     <img data-preview="${e(photo.id)}" alt=""><span>${e(title)}${photo.objects.length ? ' · Markiert' : ''}</span></button>`;
 }
 const currentStagePhoto = position => state.step===FRONT_STEP ? position.photos.find(photo => photo.front)
-  : state.step===EXTRA_STEP ? position.photos.filter(photo => !photo.front).at(-1) : null;
+  : state.step===extraStep(position) ? position.photos.filter(photo => !photo.front).at(-1) : null;
 function stepReady(project,position) {
   return state.step===FRONT_STEP || (state.step===1 && !project.plan) || stepStates(project,position)[state.step];
 }
@@ -2207,23 +2255,86 @@ function stepNavigation(project,position) {
   const step=state.step;
   return `<nav class="step-nav" aria-label="Erfassung fortsetzen">
     ${button('Zurück','previous-step',{icon:'back',attributes:step===0 ? 'disabled' : ''})}
-    ${step===EXTRA_STEP ? button('Position abschließen','finish',{icon:'check',className:'primary strong'}) :
+    ${step===extraStep(position) ? button('Position abschließen','finish',{icon:'check',className:'primary strong'}) :
       button(stepReady(project,position) ? 'Weiter' : 'Überspringen','continue',{icon:'next',className:'primary strong',attributes:'id="continue-step"'})}
   </nav>`;
+}
+let associationChoice=null;
+function associationDetails(project,stock) {
+  const selected=newZimPositions(project).find(pos=>pos.id===associationChoice);
+  const current=replacementFor(project,stock);
+  const owner=selected&&stockFor(project,selected);
+  const photo=selected?.photos.find(item=>item.front);
+  return `${current?`<p>Aktuell zugeordnet: Neuer ZIM ${positionNumber(current)}</p>`:''}
+    ${selected?`<div class="row">
+      ${photo?`<img class="association-preview" data-preview="${e(photo.id)}" alt="Frontfoto">`:''}
+      <div><strong>Neuer ZIM ${positionNumber(selected)} · ${e(selected.fields.model || 'Ohne Modell')}</strong>
+        <p>${e(fullArea(selected.area,selected.areaNo))} · Gleis ${e(selected.fields.track || '–')}</p>
+        <small>${currentMapKey(project,selected)}</small>
+        ${owner&&owner!==stock?`<p>Bereits ${positionLabel(owner)} zugeordnet.</p>`:''}
+      </div></div>`:'<p>Tippe auf die Nummer eines neuen ZIM.</p>'}
+    <div class="row">
+      ${button('Zuordnung bestätigen','confirm-association',{className:'primary strong',attributes:selected?'':'disabled'})}
+      ${current?button('Zuordnung aufheben','unlink-stock'):''}
+    </div>`;
+}
+function associationHtml(project,stock) {
+  const candidates=newZimPositions(project).filter(pos=>pos.pin);
+  return `<nav class="steps stock-steps" id="steps" aria-label="Erfassungsschritte">${stepHtml(project,stock)}</nav>
+    <section class="stage-card">
+      <h2>Zuordnung Neuer ZIM</h2>
+      ${project.plan&&candidates.length?`<canvas class="surface" id="stage" aria-label="Lageplan zur Zuordnung"></canvas>
+        ${mapLegend({...project,positions:candidates})}
+        <details><summary>Neue ZIM als Liste</summary><div class="choices">${candidates.map(pos=>
+          button(`Position ${positionNumber(pos)} · ${fullArea(pos.area,pos.areaNo)}`,'select-replacement',{value:pos.id})).join('')}</div></details>`
+        :'<p>Für die Zuordnung braucht der neue ZIM eine Markierung im Lageplan.</p>'}
+    </section>
+    <section class="section-box" id="association-details" aria-live="polite">${associationDetails(project,stock)}</section>
+    <nav class="step-nav">
+      ${button('Zurück','previous-step',{icon:'back'})}
+      ${button('Überspringen','continue',{icon:'next',className:'strong'})}
+    </nav>`;
+}
+function selectReplacement(pos) {
+  associationChoice=pos?.id ?? null;
+  const details=$('#association-details');
+  details.innerHTML=associationDetails(state.project,state.position);
+  setThumbs(details);
+  gestureSurface?.redraw();
+}
+async function saveAssociation(project,stock,replacement) {
+  if (formBusy) return;
+  const owner=replacement&&stockFor(project,replacement);
+  const snapshot=structuredClone(project);
+  const updated=snapshot.positions.find(pos=>pos.id===stock.id);
+  if (replacement) updated.replacementId=replacement.id;
+  else delete updated.replacementId;
+  if (owner&&owner!==stock) delete snapshot.positions.find(pos=>pos.id===owner.id).replacementId;
+  formBusy=true;
+  try {
+    await saveProject(snapshot);
+    if (owner&&owner!==stock) delete owner.replacementId;
+    if (replacement) stock.replacementId=replacement.id;
+    else delete stock.replacementId;
+    if (dialog.open) dialog.close();
+    if (replacement) enterStep(STOCK_EXTRA_STEP);
+    else selectReplacement(null);
+  } finally {formBusy=false;}
 }
 function positionHtml(project,position) {
   const photo = currentStagePhoto(position);
   const step = state.step;
-  const showPhoto = step===FRONT_STEP || step===EXTRA_STEP;
+  if (isStock(position)&&step===ASSOCIATION_STEP) return associationHtml(project,position);
+  const showPhoto = step===FRONT_STEP || step===extraStep(position);
   const hasSurface = showPhoto ? photo : project.plan;
-  const stage = step===FRONT_STEP ? 'Frontfoto' : showPhoto ? STEPS[step] : 'Lageplan';
+  const stage = step===FRONT_STEP ? 'Frontfoto' : showPhoto ? positionSteps(position)[step] : 'Lageplan';
   let fields;
   if (step === 0) fields = areaPanel(position);
   if (step === 1) fields = planPanel(project,position);
   if (step===FRONT_STEP) fields=photosPanel(position,true)+positionDetails(position)+gpsPanel(position);
-  if (step===EXTRA_STEP) fields=photosPanel(position,false);
+  if (step===extraStep(position)) fields=photosPanel(position,false);
   const layout = step===1 ? 'map-step' : showPhoto ? 'photo-step' : 'form-step';
-  return `<nav class="steps" id="steps" aria-label="Erfassungsschritte">${stepHtml(project,position)}</nav>
+  return `<nav class="steps ${isStock(position)?'stock-steps':''}" id="steps" aria-label="Erfassungsschritte">${stepHtml(project,position)}</nav>
     <div class="workbench position-workbench ${layout}"><section class="stage-card ${hasSurface ? '' : 'empty'}">
       <div class="stage-title"><span>${e(stage)}</span>
         ${hasSurface ? (showPhoto ? `<div class="row">${button('Foto bearbeiten','edit-photo',{icon:'pencil',value:photo.id})}
@@ -2320,7 +2431,7 @@ function positionDetails(position) {
   const area = position.area ? ' · '+e(fullArea(position.area,position.areaNo)) : '';
   return `<section class="position-details" aria-labelledby="position-details-title">
     <div class="panel-intro"><h2 id="position-details-title" tabindex="-1">Maße und Infos</h2>
-      <p class="muted">Position ${position.no}${area}</p></div>
+      <p class="muted">${positionLabel(position)}${area}</p></div>
     <div class="equipment-fields" id="equipment-fields">${equipmentPanel(position)}</div>
   </section>`;
 }
@@ -2329,7 +2440,7 @@ function gpsPanelContent(position) {
   if(map)return `<div><h2>ZIM-Standort</h2><p class="gps-saved">${icon('check')} Aus georeferenziertem Lageplan</p><small>${e(gpsText(map))}</small><p class="muted">${map.checkError==null?'Lagegenauigkeit nicht unabhängig geprüft.':'Kontrollpunkt-Abweichung '+e(deNumber(map.checkError.toFixed(2)))+' m (keine Garantie für jeden Punkt).'}</p></div>`;
   if(!settings.gps)return settings.mapCoordinates && validGeo(state.project?.plan?.geo) && state.project.plan.geo.checkError>3 ? '<div><h2>ZIM-Standort</h2><p class="muted">Lageplan-Abweichung über 3 m. GPS-Erfassung deaktiviert. Bitte Georeferenzierung prüfen.</p></div>' : '';
   const gps=validGps(position.gps)?position.gps:null;
-  return `<div><h2>GPS-Standort ${gps?'':'<i class="dot" title="Pflichtangabe fehlt"></i>'}</h2><p class="muted">Direkt am geplanten ZIM-Standort auf den Button tippen.</p></div>
+  return `<div><h2>GPS-Standort ${gps?'':'<i class="dot" title="Pflichtangabe fehlt"></i>'}</h2><p class="muted">Direkt am ${isStock(position)?'bestehenden':'geplanten'} ZIM-Standort auf den Button tippen.</p></div>
     ${gps ? `<p class="gps-saved">${icon('check')} GPS erfasst · ${e(gpsAccuracy(gps))}</p><small>${e(gpsText(gps))}</small>` : '<p class="muted">Pflichtangabe fehlt: Noch kein Standort erfasst</p>'}
     ${button(gps?'GPS-Standort neu erfassen':'GPS-Standort erfassen','capture-gps',{icon:'location',className:'primary strong'})}`;
 }
@@ -2341,13 +2452,16 @@ function equipmentPanel(position) {
   const platform = position.area === 'Bstg';
   const tracks = [...new Set(state.project.positions.filter(pos => pos!==position && pos.area==='Bstg'
     && pos.areaNo===position.areaNo && has(pos.fields.track)).map(pos => pos.fields.track))];
+  const stock=isStock(position);
+  const linked=stockFor(state.project,position);
   return `<div class="equipment-group">
+    ${stock?selectField('existing','Anzeigertyp Bestand',STOCK_TYPES,f.existing,true):`
     ${frequentField('equipment','Equipment',EQUIPMENT,COMMON_EQUIPMENT,f.equipment,'Weitere Equipmenttypen')}
-    ${frequentField('model','Anzeiger neu',MODELS,COMMON_MODELS,f.model,'Weitere Anzeiger')}
+    ${frequentField('model','Anzeiger neu',MODELS,COMMON_MODELS,f.model,'Weitere Anzeiger')}`}
     ${frequentField('mount','Befestigungstyp',MOUNTS,COMMON_MOUNTS,f.mount,'Weitere Befestigungstypen')}
     </div>
     <div class="equipment-group">
-    ${platform ? `<fieldset><legend>Gleis <i class="dot" data-dot="track" title="Pflichtangabe fehlt" ${has(f.track) ? 'hidden' : ''}></i></legend>
+    ${platform || stock ? `<fieldset><legend>Gleis <i class="dot" data-dot="track" title="Pflichtangabe fehlt" ${has(f.track) ? 'hidden' : ''}></i></legend>
       ${tracks.length ? `<div class="choices" style="margin-bottom:6px">${fieldButtons('track',tracks,f.track)}</div>` : ''}
       <label class="field"><input type="text" data-field="track" maxlength="24" aria-label="Gleis" value="${e(f.track)}" placeholder="Gleis eingeben"></label></fieldset>` : ''}
     <fieldset><legend>Abstandsmaße in cm</legend><div class="number-grid">
@@ -2355,21 +2469,21 @@ function equipmentPanel(position) {
     </div><p style="margin-top:7px">Mast – Bahnsteigkante <strong id="measure-sum">${sumHtml(f)}</strong></p></fieldset>
     ${measureField('height','Durchgangshöhe (cm)',f.height,true)}
     </div>
-    <div class="equipment-group"><div class="equipment-status">
+    ${stock?'':`<div class="equipment-group"><div class="equipment-status">
       ${statusField('zhs','ZHS vorhanden / zu planen',f.zhs)}
       ${statusField('clock','Uhr vorhanden',f.clock)}
-    </div></div>
+    </div></div>`}
     <div class="equipment-group">
     <label class="field"><span>Bemerkung</span><textarea data-field="comment" maxlength="3000">${e(f.comment)}</textarea></label>
-    <details class="details" id="more" ${state.more?'open':''}><summary>Mehr</summary><div class="more-fields">
+    ${stock?'':`<details class="details" id="more" ${state.more?'open':''}><summary>Mehr</summary><div class="more-fields">
       ${compactInput('name','Name',f.name)}${compactInput('location','Standort',f.location)}${compactInput('subarea','Bereich',f.subarea)}
       ${selectField('fiaNo','Nummer FIA - Alt',['Unbekannt','Keine'],f.fiaNo)}
-      ${selectField('existing','Anzeigertyp Bestand',EXISTING,f.existing)}
+      ${linked?`<p>Anzeigertyp Bestand · ${e(linked.fields.existing || 'Noch nicht erfasst')}<br><small>Aus ${positionLabel(linked)}</small></p>`:selectField('existing','Anzeigertyp Bestand',EXISTING,f.existing)}
       ${compactInput('splice','SB (Bestand oder neu)',f.splice)}
       ${[['camera','Kamera vorhanden'],['accessPoint','AP vorhanden'],['signal','Signal vorhanden'],['sign','Schild vorhanden']]
         .map(([key,label]) => selectField(key,label,STATUS,f[key])).join('')}
       ${selectField('mast','Bemerkung Mast',MAST,f.mast)}
-    </div></details>
+    </div></details>`}
     </div>`;
 }
 function refreshEquipmentFields(trigger) {
@@ -2386,7 +2500,7 @@ function refreshEquipmentFields(trigger) {
   (control || (group && $('#'+group+' summary')))?.focus?.({preventScroll:true});
 }
 function tableHtml(project) {
-  const rows = posSorted(project);
+  const rows = newZimPositions(project);
   return `<section class="table-page"><div class="row between table-heading">
     <div><h2>Equipmentliste</h2><p class="muted">${rows.length} ${rows.length===1?'Zeile':'Zeilen'}</p></div>
     <div class="row table-actions">${button('Zeilen kopieren','copy-rows',{icon:'grid',attributes:rows.length?'':'disabled'})}
@@ -2397,8 +2511,8 @@ function tableHtml(project) {
       <tbody>${rows.map(pos => {
         const pending = missing(project,pos).length;
         return `<tr class="${pending?'incomplete':''}" tabindex="0" data-act="open-position" data-value="${pos.no}"
-          aria-label="Position ${pos.no}${pending ? ', unvollständig' : ''}">
-          ${rowValues(pos).map((value,index) => `<td class="${COLUMNS[index][1]?'':'blank'}">${e(typeof value==='number' ? deNumber(value) : value)}</td>`).join('')}</tr>`;
+          aria-label="${positionLabel(pos)}${pending ? ', unvollständig' : ''}">
+          ${rowValues(pos,project).map((value,index) => `<td class="${COLUMNS[index][1]?'':'blank'}">${e(typeof value==='number' ? deNumber(value) : value)}</td>`).join('')}</tr>`;
       }).join('')}</tbody></table></div>
     ${rows.length ? '<small class="row"><i class="dot"></i> Gelb markiert sind unvollständige Positionen.</small>' : '<p>Noch keine Positionen.</p>'}
   </section>`;
@@ -2470,7 +2584,11 @@ function render({preserve = false} = {}) {
     drawSymbolTiles();
   } else if (stage) {
     const photo = state.position && currentStagePhoto(state.position);
-    gestureSurface = createSurface(stage,photo ? {photo} : {project:state.project,
+    const association=isStock(state.position)&&state.step===ASSOCIATION_STEP;
+    gestureSurface = createSurface(stage,association?{
+      project:state.project,onSelectPosition:selectReplacement,
+      selectedPosition:()=>associationChoice
+    }:photo ? {photo} : {project:state.project,
       position:state.position,editable:state.step===1 && Boolean(state.position),mapEditor:!state.position&&state.projectTab==='map'});
   }
   syncGpsTracker();
@@ -2518,12 +2636,13 @@ async function openProject(project) {
   window.scrollTo(0,0);
   render();
 }
-async function startPosition() {
+async function startPosition(kind) {
   state.editPositions=false;
   const project = state.project;
   await leavePosition();
-  const position = newPosition(project);
+  const position = newPosition(project,kind);
   project.positions.push(position);
+  normalizePositionNumbers(project);
   try {await saveProject(project);}
   catch (error) {releaseEmpty(project,position);throw error;}
   state.position = position;
@@ -2578,6 +2697,7 @@ function setArea(key) {
 function enterStep(step,autoCamera = false) {
   if (state.positionView==='summary') state.positionView='edit';
   state.step = step;
+  associationChoice=state.position?.replacementId ?? null;
   state.editor = null;
   state.page = 'project';
   if (step===FRONT_STEP) {
@@ -2726,7 +2846,7 @@ function symbolDeletePoint(outline,grips,width,height) {
   return candidates.find(p=>separation(p)>=44 && outside(p)>=22)
     || candidates.reduce((best,p)=>Math.min(separation(p),100)+Math.min(outside(p),25)>Math.min(separation(best),100)+Math.min(outside(best),25)?p:best);
 }
-function createSurface(canvas,{project,position,editable,photo,editor,calibration,onCalibrationPin,mapEditor=false}) {
+function createSurface(canvas,{project,position,editable,photo,editor,calibration,onCalibrationPin,mapEditor=false,onSelectPosition,selectedPosition}) {
   const ctx = canvas.getContext('2d');
   const ref = photo || project?.plan;
   if (!ref) return null;
@@ -2734,9 +2854,10 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
   let zoom=1, tx=0, ty=0, scale=1, manipulation=null, draft=null, temporaryPin=null, pinch=null;
   const pointers = new Map();
   const mapDraft=()=>mapEditor?mapEditFor(project):null;
+  const visiblePositions=()=>onSelectPosition?newZimPositions(project):project.positions;
   const displayedPin=pos=>mapDraft()?.pins.get(pos)||pos.pin;
   function hitMapPosition(point,precise){
-    const hits=project.positions.filter(pos=>displayedPin(pos)).map(pos=>{
+    const hits=visiblePositions().filter(pos=>displayedPin(pos)).map(pos=>{
       const pin=displayedPin(pos),center=toScreen({x:pin.x*cellWidth,y:pin.y*cellHeight});
       return {pos,distance:Math.hypot(center.x-point.x,center.y-point.y)};
     }).sort((a,b)=>a.distance-b.distance);
@@ -2747,8 +2868,21 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     const area = canvas.getBoundingClientRect();
     return {x:event.clientX-area.left,y:event.clientY-area.top};
   }
-  const toImage = point => ({x:(point.x-tx)/scale,y:(point.y-ty)/scale});
-  const toScreen = point => ({x:tx+scale*point.x,y:ty+scale*point.y});
+  let rotation=0;
+  function rotatePoint(point,angle) {
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    return {x:point.x*cos-point.y*sin,y:point.x*sin+point.y*cos};
+  }
+  const toImage = point => rotatePoint({x:(point.x-tx)/scale,y:(point.y-ty)/scale},-rotation);
+  const toScreen = point => {
+    const rotated=rotatePoint(point,rotation);
+    return {x:tx+scale*rotated.x,y:ty+scale*rotated.y};
+  };
+  function anchorView(point,focus) {
+    const rotated=rotatePoint(focus,rotation);
+    tx=point.x-rotated.x*scale;
+    ty=point.y-rotated.y*scale;
+  }
   const fitScale = () => Math.min(width/cellWidth,height/cellHeight);
   const inside = point => point.x>=0 && point.x<=cellWidth && point.y>=0 && point.y<=cellHeight;
   const normalized = point => ({x:clamp(point.x/cellWidth,0,1),y:clamp(point.y/cellHeight,0,1)});
@@ -2835,6 +2969,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     ctx.clearRect(0,0,width,height);
     ctx.save();
     ctx.translate(tx,ty);
+    if (rotation) ctx.rotate(rotation);
     ctx.scale(scale,scale);
     ctx.fillStyle = '#fff';
     ctx.fillRect(0,0,cellWidth,cellHeight);
@@ -2850,19 +2985,27 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     }
     ctx.restore();
     if (project) {
-      const map=mapDraft(),active=map?map.selected:position;
-      const positions = posSorted(project).sort((a,b) => Number(a===active)-Number(b===active));
+      const map=mapDraft();
+      const active=onSelectPosition?visiblePositions().find(pos=>pos.id===selectedPosition()):map?map.selected:position;
+      const positions = posSorted(project).filter(pos=>!onSelectPosition||!isStock(pos)).sort((a,b) => Number(a===active)-Number(b===active));
       for (const pos of positions) {
         const moving=map?manipulation?.mode==='map-edit-pin'&&manipulation.position===pos:pos===position;
         const pin = (moving&&temporaryPin)||displayedPin(pos);
-        if (pin) drawPin(ctx,tx+pin.x*cellWidth*scale,ty+pin.y*cellHeight*scale,pos,radius(pos===active),pos===active);
+        if (pin) {
+          const point=toScreen({x:pin.x*cellWidth,y:pin.y*cellHeight});
+          drawPin(ctx,point.x,point.y,pos,radius(!isStock(pos)&&pos===active),pos===active);
+        }
       }
     }
     if(calibration){
       const points=[...calibration.points.map((p,i)=>({...p,label:'R'+(i+1),color:'#0878e8'})),...calibration.checks.map((p,i)=>({...p,label:'K'+(i+1),color:'#15934c'})),...(calibration.pending?[{...calibration.pending,label:'+',color:'#d97706'}]:[])];
       for(const p of points){const x=tx+p.x*cellWidth*scale,y=ty+p.y*cellHeight*scale;ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 10px sans-serif';ctx.fillText(p.label,x,y);}
     }
-    if(project&&!photo){const center=normalized(toImage({x:width/2,y:height/2}));drawNorthArrow(ctx,width-30,30,22,geoNorthAngle(project.plan?.geo,cellWidth,cellHeight,center.x,center.y));}
+    if (project&&!photo) {
+      const center=normalized(toImage({x:width/2,y:height/2}));
+      const north=geoNorthAngle(project.plan?.geo,cellWidth,cellHeight,center.x,center.y);
+      drawNorthArrow(ctx,width-30,30,22,north==null?null:north+rotation);
+    }
     const selected = editor && editor.photo.objects[editor.selected];
     if (selected && !manipulation?.erased?.has(selected)) {
       const outline = objectCorners(selected).map(point => toScreen(worldPoint(selected,point)));
@@ -2900,6 +3043,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     }
   }
   function fit() {
+    rotation=0;
     zoom=1;
     scale=fitScale();
     tx=(width-cellWidth*scale)/2;
@@ -2907,6 +3051,14 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     redraw();
   }
   function constrain() {
+    if (onSelectPosition) {
+      const corners=[[0,0],[cellWidth,0],[0,cellHeight],[cellWidth,cellHeight]]
+        .map(([x,y])=>rotatePoint({x:x*scale,y:y*scale},rotation));
+      const xs=corners.map(v=>v.x),ys=corners.map(v=>v.y);
+      tx=clamp(tx,width*.1-Math.max(...xs),width*.9-Math.min(...xs));
+      ty=clamp(ty,height*.1-Math.max(...ys),height*.9-Math.min(...ys));
+      return;
+    }
     const w=cellWidth*scale,h=cellHeight*scale;
     tx = clamp(tx,Math.min(-w*.8,(width-w)/2),Math.max(width-w*.2,(width-w)/2));
     ty = clamp(ty,Math.min(-h*.8,(height-h)/2),Math.max(height-h*.2,(height-h)/2));
@@ -2916,8 +3068,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     const focus = toImage(point);
     zoom=clamp(zoom*factor,.65,editor?10:128);
     scale=fitScale()*zoom;
-    tx=point.x-focus.x*scale;
-    ty=point.y-focus.y*scale;
+    anchorView(point,focus);
     constrain();
     redraw();
   }
@@ -2929,10 +3080,9 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     pixelRatio=Math.min(devicePixelRatio||1,2);
     canvas.width=Math.round(width*pixelRatio);
     canvas.height=Math.round(height*pixelRatio);
-    if (image && center && zoom!==1) {
+    if (image && center && (zoom!==1 || rotation)) {
       scale=fitScale()*zoom;
-      tx=width/2-center.x*scale;
-      ty=height/2-center.y*scale;
+      anchorView({x:width/2,y:height/2},center);
       constrain();
       redraw();
     } else fit();
@@ -2973,15 +3123,15 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     if (!b) return;
     stopManipulation(true);
     const center = {x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-    pinch = {distance:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),zoom,focus:toImage(center)};
+    pinch = {distance:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),zoom,rotation,angle:Math.atan2(b.y-a.y,b.x-a.x),focus:toImage(center)};
   }
   function movePinch() {
     const [a,b] = touchPoints();
     if (!b || !pinch) return;
     zoom=clamp(pinch.zoom*Math.hypot(b.x-a.x,b.y-a.y)/pinch.distance,.65,editor?10:128);
     scale=fitScale()*zoom;
-    tx=(a.x+b.x)/2-pinch.focus.x*scale;
-    ty=(a.y+b.y)/2-pinch.focus.y*scale;
+    if (onSelectPosition) rotation=normalizeAngle(pinch.rotation+Math.atan2(b.y-a.y,b.x-a.x)-pinch.angle);
+    anchorView({x:(a.x+b.x)/2,y:(a.y+b.y)/2},pinch.focus);
     constrain();
   }
   function penInUse() {return [...pointers.values()].some(point => point.type==='pen');}
@@ -3087,7 +3237,8 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
       }
     }
     const map=mapDraft();
-    if(map&&primary){
+    if(onSelectPosition&&primary) motion.mode='select-replacement';
+    else if(map&&primary){
       motion.mode='map-edit-idle';
       if(!map.saving){
         const hit=hitMapPosition(point,precise);
@@ -3236,7 +3387,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
       else {
         pinch=null;
         // The editor stops moving the photo as soon as the second finger lifts.
-        if (!editor && !mapDraft()) {
+        if (!editor && !mapDraft() && !onSelectPosition) {
           const remaining=[...pointers.entries()][0];
           if (remaining) manipulation={id:remaining[0],point:remaining[1],tx,ty,mode:'pan',moved:false};
         }
@@ -3267,6 +3418,10 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
       }
       if (motion.mode==='pin' && motion.moved && temporaryPin) writePin(project,position,temporaryPin);
       else if(motion.mode==='pin' && position.pinNeedsReview && !motion.moved) writePin(project,position,position.pin);
+      if (motion.mode==='select-replacement'&&!motion.moved) {
+        const point=screen(event);
+        onSelectPosition(hitMapPosition(point,event.pointerType!=='touch'));
+      }
       if (motion.mode==='map-tap' && !motion.moved) writePin(project,position,normalized(motion.start));
       if (motion.mode==='calibration-tap' && !motion.moved) onCalibrationPin?.(normalized(motion.start));
       if (['endpoint','object','resize','mast-resize'].includes(motion.mode) && motion.moved) commitObjects(editor,motion.snapshot);
@@ -3362,7 +3517,7 @@ function editorHtml(editor) {
   return `<section class="project editor">${projectBar(project)}
     <div class="row between editor-heading"><div class="row">${combined ? iconButton('Zurück zum Lageplan','previous-step','back')
       : iconButton('Zurück zur Fotoübersicht','close-editor','back')}
-      <div><h2>${e(title)}</h2><small>${position ? 'Pos. '+position.no+' · ' : ''}${e(fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo))}</small></div></div>
+      <div><h2>${e(title)}</h2><small>${position ? (isStock(position)?positionLabel(position):'Pos. '+positionNumber(position))+' · ' : ''}${e(fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo))}</small></div></div>
       ${combined ? `<div class="row photo-editor-actions">${iconButton('Bild speichern','save-image','download')}
         ${frontDeleteButton(photo)}
         ${button('Angaben','photo-details',{className:'primary',icon:'down',attributes:'aria-label="Zu den Angaben"'})}</div>`
@@ -4136,7 +4291,7 @@ function askFinish() {
   const {project,position}=state;
   const pending=missing(project,position);
   if (!pending.length) return finishPosition();
-  openDialog('Angaben fehlen',`<p>Position ${position.no} ist unvollständig.</p>
+  openDialog('Angaben fehlen',`<p>${positionLabel(position)} ist unvollständig.</p>
     <ul style="margin:0;padding-left:22px">${pending.map(([key]) => `<li>${e(LABELS[key])}</li>`).join('')}</ul>
     <div class="dialog-actions">${button('Trotzdem weiter','finish-anyway')}
       ${button('Nachtragen','return-to-step',{className:'primary strong',value:pending[0][1],attributes:`data-missing-key="${e(pending[0][0])}"`})}</div>`);
@@ -4148,7 +4303,7 @@ async function finishPosition() {
   await leavePosition();
   await saveProject(project);
   if (dialog.open) dialog.close();
-  state.saved=empty?null:position.no;
+  state.saved=empty?null:positionLabel(position);
   window.scrollTo(0,0);
   render();
   if (empty) notify('Leere Position verworfen');
@@ -4178,7 +4333,7 @@ async function runExport(label,fn) {
   } finally {formBusy=false;}
 }
 async function clipboardRows(project) {
-  const tsv=posSorted(project).map(position => rowValues(position).map(value => {
+  const tsv=newZimPositions(project).map(position => rowValues(position,project).map(value => {
     const text=typeof value==='number'?deNumber(value):String(value);
     return /[\t\n\r"]/.test(text) ? '"'+text.replace(/"/g,'""')+'"' : text;
   }).join('\t')).join('\r\n');
@@ -4201,7 +4356,7 @@ function imageSaveDialog() {
   openDialog('Bild speichern',`<p>${state.editor.photo.objects.length ? 'Wähle die gewünschte Bildversion.' : 'Dieses Foto hat keine Markierungen.'}</p>
     <div class="dialog-actions">${button('Original speichern','save-original',{icon:'download',className:'strong'})}
       ${state.editor.photo.objects.length ? button('Bearbeitet speichern','save-edited',{className:'strong',icon:'download'}) : ''}
-      ${state.editor.photo.objects.length ? button('Word mit Vorlage (.docx)','save-word-photo',{className:'primary strong',icon:'download'}) : ''}</div>`);
+      ${state.editor.photo.objects.length && !isStock(state.editor.position) ? button('Word mit Vorlage (.docx)','save-word-photo',{className:'primary strong',icon:'download'}) : ''}</div>`);
 }
 function changeField(node) {
   const {project,position}=state;
@@ -4281,7 +4436,35 @@ async function activate(action,value,node) {
       break;
     }
     case 'edit-positions': state.editPositions=!state.editPositions;state.saved=null;render();break;
-    case 'new-position': await startPosition();break;
+    case 'new-position':
+      openDialog('Position anlegen',`<div class="dialog-actions">
+        ${button('Neuer ZIM','start-position',{value:'new',className:'primary strong'})}
+        ${button('Bestands-ZIM','start-position',{value:'stock',className:'strong'})}</div>`);
+      break;
+    case 'start-position': dialog.close();await startPosition(value);break;
+    case 'select-replacement': selectReplacement(newZimPositions(project).find(pos=>pos.id===value));break;
+    case 'confirm-association': {
+      if (!isStock(position)) break;
+      const replacement=newZimPositions(project).find(pos=>pos.id===associationChoice);
+      if (!replacement) break;
+      const owner=stockFor(project,replacement);
+      const current=replacementFor(project,position);
+      if ((owner&&owner!==position) || (current&&current!==replacement)) {
+        verifyDialog('Zuordnung ändern?',
+          owner&&owner!==position?`Die Zuordnung von ${positionLabel(owner)} zu Neuer ZIM ${positionNumber(replacement)} wird aufgehoben. Möchtest du die neue Zuordnung speichern?`:
+            `Die Zuordnung zu Neuer ZIM ${positionNumber(current)} wird ersetzt.`,
+          'save-association','Zuordnung ersetzen',replacement.id);
+      } else await saveAssociation(project,position,replacement);
+      break;
+    }
+    case 'save-association': {
+      const replacement=newZimPositions(project).find(pos=>pos.id===value);
+      if (isStock(position)&&replacement) await saveAssociation(project,position,replacement);
+      break;
+    }
+    case 'unlink-stock':
+      if (isStock(position)) await saveAssociation(project,position,null);
+      break;
     case 'open-position': await openPosition(Number(value));break;
     case 'project-tab': await openProjectTab(value);break;
     case 'position-back':
@@ -4292,7 +4475,7 @@ async function activate(action,value,node) {
       } else await openProjectTab('positions');
       break;
     case 'step': enterStep(Number(value));break;
-    case 'continue': enterStep(Math.min(EXTRA_STEP,state.step+1),true);break;
+    case 'continue': enterStep(Math.min(extraStep(position),state.step+1),true);break;
     case 'previous-step': enterStep(Math.max(0,state.step-1));break;
     case 'set-area': setArea(value);break;
     case 'clear-area': setArea('');break;
@@ -4442,7 +4625,7 @@ async function activate(action,value,node) {
     case 'save-shared': if (sharedFile) {download(sharedFile,sharedFile.name);dialog.close();}break;
     case 'save-image': imageSaveDialog();break;
     case 'save-word-photo': {
-      if (!editor) break;
+      if (!editor || isStock(editor.position)) break;
       const index=editor.position?.photos.indexOf(editor.photo) ?? 0;
       const base=cleanName(photoBase(editor.position,editor.photo,index));
       await runExport('Word-Dokument mit Vorlage wird erstellt',async ()=>
@@ -4491,7 +4674,7 @@ async function activate(action,value,node) {
     case 'delete-position': {
       const target=value==null ? position : project.positions.find(item=>item.no===Number(value));
       if (!target) break;
-      verifyDialog('Position löschen?',`Position ${target.no} und ihre Fotos werden gelöscht. Die verbleibenden Positionsnummern und Lageplan-Nummern werden neu vergeben.`,
+      verifyDialog('Position löschen?',`${positionLabel(target)} und die zugehörigen Fotos werden gelöscht. Die verbleibenden Positionsnummern und Lageplan-Nummern werden neu vergeben.`,
         'confirm-delete-position','Position löschen',target.no);
       break;
     }
@@ -4499,6 +4682,9 @@ async function activate(action,value,node) {
       const target=value==null ? position : project.positions.find(item=>item.no===Number(value));
       if (!target) break;
       const updated={...project,positions:project.positions.filter(item => item!==target).map(item=>({...item}))};
+      for (const pos of updated.positions) {
+        if (target.id && pos.replacementId===target.id) delete pos.replacementId;
+      }
       normalizePositionNumbers(updated);
       initializeMapNumbers(updated);
       await saveProject(updated,[],target.photos.map(photo => photo.id));
@@ -4531,8 +4717,8 @@ async function activate(action,value,node) {
       break;
   }
 }
-const exclusiveActions=new Set(['home','open-project','new-position','open-position','area-photos','project-tab','position-back','finish','finish-anyway',
-  'confirm-delete-project','confirm-delete-position','confirm-delete-photo','edit-positions','map-edit','map-edit-cancel']);
+const exclusiveActions=new Set(['home','open-project','new-position','start-position','open-position','area-photos','project-tab','position-back','finish','finish-anyway',
+  'confirm-association','save-association','unlink-stock','confirm-delete-project','confirm-delete-position','confirm-delete-photo','edit-positions','map-edit','map-edit-cancel']);
 let navigationBusy=false;
 let positionDrag=null;
 function dragRows(list) {return [...list.querySelectorAll('[data-position-no]')];}

@@ -2,7 +2,16 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
-## Aktueller Stand v36
+## Arbeitsstand v37
+
+- „Position anlegen“ bietet „Neuer ZIM“ mit dem bisherigen Ablauf und „Bestands-ZIM“ mit fünf Schritten. Der Bestandsablauf umfasst Bereich, Lageplan, Foto und Maße, optionale Zuordnung und weitere Fotos.
+- Die Positionsliste nummeriert beide Typen getrennt. Im Lageplan hat der Bestand eine eigene Nummernfolge ab 1 und die Farbe #C2600A. Die bisherigen Bereichsfarben und Lageplannummern der neuen ZIM bleiben erhalten.
+- Die Zuordnung speichert die dauerhafte ID des neuen ZIM. Die Zuordnungskarte zeigt neue ZIM mit Markierung und unterstützt Zoom, Verschieben und Rotation der Ansicht. Geografische Pin-Koordinaten bleiben bei der Auswahl erhalten. Ein neuer ZIM kann höchstens einem Bestands-ZIM zugeordnet sein. Das Ersetzen erfordert Bestätigung.
+- Der Bestands-Anzeigertyp wird bei aktiver Zuordnung direkt aus dem Bestands-ZIM gelesen. Der vorherige manuelle Wert bleibt gespeichert und gilt nach Aufheben oder Löschen wieder.
+- Die Lageplanbearbeitung übernimmt verschobene Bestands-Pins erst mit „Positionen speichern“. JPG und KMZ enthalten Bestands-ZIM. KMZ verwendet nur gültige Lageplan- oder GPS-Koordinaten. ZIP-Fotos erhalten den Namensbestandteil „Bestand“. Word und die Equipmentliste führen ausschließlich die dafür vorgesehenen Einzelpositionen der neuen ZIM. Der Typ des zugeordneten Bestands-ZIM erscheint in der Equipmentliste des neuen ZIM. Der bisherige Umgang mit Bereichsfotos bleibt erhalten.
+- Bestehende Projekte werden als neue ZIM gelesen und erhalten beim Öffnen bei Bedarf Positions-IDs. Sicherungen mit Bestands-ZIM verwenden Formatversion 2 und benötigen mindestens App v37. Sicherungen im bisherigen Format 1 bleiben lesbar.
+
+## Veröffentlichter Stand v36
 Basis: veröffentlichter main-Commit v35 38b16a2af627ad1767837d5eb7ef4449956362e2.
 - Lageplanübersicht und Großansicht bieten „Positionen anpassen“ bzw. „Positionen speichern“. Auswahl durch Antippen, Ziehen per Finger oder Stift, Abwahl auf freier Kartenfläche; Zwei-Finger-Zoom/Pan bleiben erhalten. Abbrechen verwirft den Entwurf; Wechsel/Export erfordert Speichern oder Abbrechen.
 - Entwurf nur im Arbeitsspeicher, keine Änderung am Projekt bis zum erfolgreichen transaktionalen Speichern. Danach verwenden Lageplan, Sicherung und neue Exporte die neuen Pins. Georeferenzierte Standortkoordinaten werden neu abgeleitet; ursprüngliche GPS-/EXIF-Messungen bleiben unverändert. Positionsnummern und Zuordnung bleiben erhalten.
