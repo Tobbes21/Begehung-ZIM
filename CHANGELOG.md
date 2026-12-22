@@ -1,5 +1,14 @@
 # Änderungshistorie
 
+## 22.12.2026 – v34 (Arbeitskopie, unveröffentlicht)
+- Browser-Pinch in der App und in Dialogen unterbunden, Luftbildvorschau im Projektformular vergrößert.
+- Word-Export filtert dokumentinternen Bearbeitungs- und Schreibschutz einschließlich Empfehlung. Vorlage unverändert.
+- JPG-Export zeichnet gleich große Positionskreise mit einheitlicher Schrift und Randstärke ohne Abstandsprüfung oder Verschieben.
+- Offline-Cache v34. Keine Datenmigration erforderlich.
+- Geprüft in Chromium mit synthetischen Daten und simulierter Eingabe bei 800 × 1280 sowie ergänzend Dialoglayout bei 1280 × 800. Einfinger-Scrollen, Seitenzoom, Stiftauswahl mit anschließendem Fotozoom, Planzoom, Luftbildgesten mit simuliertem Bilddienst, Nordrichtung und Koordinaten, Offline-Neustart, Umordnen, Löschen, Sicherung und Wiederherstellung geprüft.
+- ZIP mit 100 Positionen erzeugt, JPG mit engen Nachbarn visuell geprüft. DOCX-Struktur, Vorlageninhalt, Bildanker, Beschriftungen und Seitenumbrüche geprüft. Einzel-Export zusätzlich mit künstlichen Schutzmerkmalen geprüft. JavaScript-Syntax geprüft.
+- Offen bleiben Praxistests mit Samsung-Tablet und S-Pen sowie die visuelle Seitenprüfung in Microsoft Word. Sehr nahe Marker können sich überdecken. Office kann weiterhin die geschützte Ansicht verwenden.
+
 ## 22.12.2026 – Codex-Übergabe
 - AGENTS.md, PROJEKTKONTEXT.md, ROADMAP.md und diese Historie als dauerhafte Arbeitsgrundlage angelegt.
 - Keine Änderung an App-Code, Word-Vorlage, Cacheversion oder Nutzerprojekten.

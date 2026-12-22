@@ -283,8 +283,10 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
   color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:0;width:min(calc(100vw - 24px),600px);
   max-height:calc(100dvh - 22px);background:var(--white);overscroll-behavior:contain
 }
+/* Allow native scrolling without browser pinch zoom. Canvas gestures stay local. */
+html,.dialog{touch-action:pan-x pan-y}
 .dialog::backdrop{background:#18233793}
-.dialog.wide{width:min(calc(100vw - 16px),1080px)}
+.dialog.wide,.dialog:has(#air-panel:not([hidden])){width:min(calc(100vw - 16px),1080px)}
 .dialog.sheet{margin:auto auto 0;border-radius:24px 24px 0 0;width:min(100%,620px)}
 .dialog.sheet .dialog-content{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 .dialog.sheet .dialog-content::before{content:"";width:34px;height:4px;background:var(--control-edge);border-radius:6px;justify-self:center}
@@ -306,7 +308,7 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .air-results{display:grid;gap:5px}
 .air-result{text-align:left;justify-content:flex-start;white-space:normal;min-height:44px}
 .air-coords summary{padding:10px 0;cursor:pointer}
-#air-viewport{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--stage)}
+#air-viewport{min-width:0;margin-inline:-12px;position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--stage)}
 .air-compass{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0005;color:#14263d;display:grid;place-items:center;pointer-events:none;z-index:2}
 .air-compass b{position:absolute;top:2px;font-size:10px;line-height:1}
 .air-compass i{display:block;width:14px;height:26px;margin-top:3px;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);background:#193864;transform-origin:center}
@@ -1378,7 +1380,7 @@ function drawObject(ctx,object) {
   }
   ctx.restore();
 }
-function drawPin(ctx,x,y,position,r,active=false) {
+function drawPin(ctx,x,y,position,r,active=false,fontScale=String(position.mapNo).length > 2 ? .72 : 1.03) {
   const no=position.mapNo;
   ctx.fillStyle = MAP_COLORS[mapArea(position)];
   ctx.beginPath();
@@ -1388,7 +1390,7 @@ function drawPin(ctx,x,y,position,r,active=false) {
   ctx.strokeStyle = active ? '#ffd400' : '#fff';
   ctx.stroke();
   ctx.fillStyle = '#fff';
-  ctx.font = `800 ${r*(String(no).length > 2 ? .72 : 1.03)}px system-ui, sans-serif`;
+  ctx.font = `800 ${r*fontScale}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(no),x,y+.2,r*1.65);
@@ -1424,21 +1426,6 @@ async function renderPhoto(project,position,photo,asset,maxEdge=Infinity) {
 }
 // Small circles keep the original drawing visible. Closely spaced positions
 // shrink a little further without changing their actual plan coordinates.
-function sketchMarkers(project,width,height) {
-  const base=Math.max(5,Math.min(width,height)*.0075);
-  const minimum=Math.max(4,base*.55);
-  const markers=posSorted(project).filter(pos=>pos.pin).map(position=>({
-    position,x:position.pin.x*width,y:position.pin.y*height,radius:base
-  }));
-  for (const marker of markers) {
-    let nearest=Infinity;
-    for (const other of markers) if (other!==marker) {
-      nearest=Math.min(nearest,Math.hypot(marker.x-other.x,marker.y-other.y));
-    }
-    marker.radius=clamp(nearest*.45,minimum,base);
-  }
-  return markers;
-}
 async function renderSketch(project) {
   const asset = await readStore('assets',project.plan.id);
   if (!asset) throw new Error('Das Original des Lageplans fehlt.');
@@ -1465,8 +1452,12 @@ async function renderSketch(project) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(image,0,0);
-  for (const {position,x,y,radius} of sketchMarkers(project,width,height)) {
-    drawPin(ctx,x,y,position,radius);
+  const markers=posSorted(project).filter(pos=>pos.pin);
+  const radius=Math.max(5,Math.min(width,height)*.0075);
+  const digits=markers.reduce((max,pos)=>Math.max(max,String(pos.mapNo).length),2);
+  const fontScale=Math.min(1.03,2.16/digits);
+  for (const position of markers) {
+    drawPin(ctx,position.pin.x*width,position.pin.y*height,position,radius,false,fontScale);
   }
   const northRadius=Math.max(18,Math.min(width,height)*.025);
   drawNorthArrow(ctx,width-northRadius-8,northRadius+8,northRadius,geoNorthAngle(project.plan.geo,width,height));
@@ -1730,6 +1721,16 @@ function wordPhotoCaption(position,photo) {
   return `${area}; Gleis ${track}; Lageplan-Pos. ${mapNo}; ${model}`;
 }
 const wordDocumentName = project => 'Bildbearbeitung_ZIM-Prints_'+projectName(project)+'.docx';
+// Only edit the exported settings. Office Protected View is a client policy.
+async function exportWordSettings(blob) {
+  const doc=new DOMParser().parseFromString(await blob.text(),'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('Ungültige Einstellungen in der Word-Vorlage.');
+  const protection=[...doc.getElementsByTagNameNS('*','documentProtection'),
+    ...doc.getElementsByTagNameNS('*','writeProtection')];
+  if (!protection.length) return blob;
+  for (const node of protection) node.remove();
+  return new XMLSerializer().serializeToString(doc);
+}
 async function makeWordDocument(project,jobs) {
   // The actual supplied two-page Word template is part of the offline shell.
   const response=await fetch('./zim-word-template.docx');
@@ -1738,7 +1739,9 @@ async function makeWordDocument(project,jobs) {
   const zip=new StoredZip(),pages=[],rels=[];
   const docPath='word/document.xml',relPath='word/_rels/document.xml.rels',typesPath='[Content_Types].xml';
   for(const name of template.names) {
-    if(![docPath,relPath,typesPath].includes(name)) await zip.add(name,await template(name));
+    if ([docPath,relPath,typesPath].includes(name)) continue;
+    const part=await template(name);
+    await zip.add(name,name==='word/settings.xml'?await exportWordSettings(part):part);
   }
   let id=10000;
   for(const {position,photo,asset} of jobs) {

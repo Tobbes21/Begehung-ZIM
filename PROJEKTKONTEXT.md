@@ -2,6 +2,12 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
+## Arbeitsstand v34
+Basis ist main 206665b. Die Veröffentlichung steht aus.
+- Die Seite und Dialoge erlauben natives Scrollen per Finger und unterbinden den Browser-Pinch über CSS. Die internen Gesten bleiben aktiv. Bei geöffnetem Luftbildbereich wird der Projektdialog breiter. Die Vorschau wächst proportional und bleibt im scrollbaren Formular.
+- Der JPG-Lageplan verwendet für alle Positionskreise denselben Radius und Rand. Die längste Nummer bestimmt die gemeinsame Schriftgröße. Sehr nahe Kreise können sich überdecken, da ihre Koordinaten erhalten bleiben.
+- Einzel- und Sammel-Word-Export entfernen in der Kopie von word/settings.xml gegebenenfalls documentProtection und writeProtection einschließlich Schreibschutzempfehlung. Die gelieferte Vorlage enthält beide Elemente derzeit nicht. Die geschützte Ansicht von Office bleibt unabhängig davon möglich.
+
 ## Zweck und Arbeitsablauf
 Die deutschsprachige App dient der deutschlandweiten Vor-Ort-Dokumentation geplanter ZIM-Anzeiger an Bahnhöfen. Vorbereitung: Bahnhof/Projekt und Lageplan anlegen, ggf. automatisch georeferenziertes Luftbild abrufen. Vor Ort: Planungsbereich/Gleis, Position im Lageplan, Frontfoto, Symbole/Anmerkungen/Maße, Equipment und Standort erfassen, ggf. weitere Fotos. Im Büro: Excel/Equipmentliste, Bilder, bearbeitbare Word-Dokumentation, Lageplan und KMZ weiterverwenden. Ziel: minimale Begehungs- und Nachbearbeitungszeit, robuste Offline-Nutzung.
 
