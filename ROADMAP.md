@@ -5,7 +5,7 @@ Stand 22.12.2026. Diese Liste enthält Diskussionsideen. Erst konkrete Freigabe 
 | Priorität | Idee | Ziel / Abgrenzung |
 |---|---|---|
 | 1 | Position duplizieren | Equipment, Bereich, Gleis und Befestigung optional übernehmen; keine Fotos, individuellen Maße, Pins oder GPS kopieren. Bereichsvorbelegung existiert bereits. |
-| 2 | Projektweite Vollständigkeitsprüfung | Alle offenen Angaben je Position anzeigen, direkt dorthin springen; einzelne Positionen werden bereits geprüft. |
+| 2 | Projektweite Vollständigkeitsprüfung | Alle offenen Angaben je Position anzeigen, direkt dorthin springen; einzelne Positionen werden bereits geprüft. v43 ergänzt Filter für offene Positionen und Fortschritt; eine detaillierte projektweite Fehlerliste bleibt offen. |
 | 3 | Datensicherung und Wiederherstellung | Autosave/Backup bestehen teilweise; Papierkorb und Recover, Speicherwarnung, Export-Integrität prüfen. Kein Cloud-Zwang. |
 | 4 | Equipmentlisten-Import | Vorbereitung im Büro, Mapping/Validierung der Excel-Spalten, Dubletten verhindern; erst mit Beispiel-Datei und Freigabe. |
 | 5 | Interaktiver Lageplan | Pin-Detailvorschau, Filter, Entfernungsmessung, Nord-Reset, ggf. Wechsel Plan/Luftbild, GPS-Anzeige. Verschieben vorhandener Pins mit expliziter Speicherung ist in v36 umgesetzt. Bestehende Funktionen nicht erneut bauen. |

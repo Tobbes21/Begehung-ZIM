@@ -1,5 +1,11 @@
 # Änderungshistorie
 
+## 22.12.2026 – v43 (veröffentlicht auf main)
+- Einheitliches, kontrastreiches Tablet-Design und größere Touch-Ziele, klarere Hierarchie und Gruppierung. Neue Projektsuche, Fortsetzen-Karte, Positionsfilter und Fortschrittsanzeige nach bestehender Vollständigkeitsprüfung.
+- Fachlich gruppierte Maße/Equipment-Felder, zweizeilige Foto-Werkzeugleiste im Hochformat, breite Rückgängig-Aktion, Bildgröße unabhängig von Symbolpalette; Exportdialog und Einstellungen übersichtlicher, fixierte erste Equipmentlisten-Spalte.
+- Cache und sichtbare Version v43, PWA-Farben abgestimmt. Keine Datenmigration, keine neue Laufzeitabhängigkeit, Word-Vorlage und Exportlogik unverändert. Designstandard siehe DESIGN.md.
+- WebKitGTK mit synthetischen Daten im Hoch-/Querformat: Suche, Filter, Foto/Symbolpalette, Maße, Bestand, Exporte und Offline-Neustart bestanden. Simulierte Gesten-/Cache-Regressionen bestanden; physischer Samsung-/S-Pen-Test sowie axe-core/Lighthouse ausstehend.
+
 ## 22.12.2026 – v42 (veröffentlicht)
 - Kleine Versionsnummer „v42“ unter dem App-Namen in der globalen Kopfzeile. Sie zeigt die tatsächlich geladene App-Datei an, auch offline. Versionsanzeige und Offline-Cache künftig gemeinsam erhöhen (AGENTS.md).
 - Cache v42, keine Datenmigration. HTML- und Cache-Versionsabgleich, JavaScript-Syntax sowie simulierte Gesten-, FIA-/DSA-, Excel-, Backup- und Offline-Cache-Regressionen bestanden. Visuelle Prüfung am Tablet steht aus.

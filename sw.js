@@ -1,5 +1,5 @@
 /* Raise the version in CACHE and index.html (#app-version) whenever any app file changes. */
-const CACHE = 'zim-begehung-v42';
+const CACHE = 'zim-begehung-v43';
 const ROOT = new URL('./', self.location).href;
 const CACHE_KEY = CACHE + ':' + ROOT;
 const SHELL = ['index.html', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'pdf.min.mjs', 'pdf.worker.min.mjs', 'pdfjs-LICENSE.txt', 'stations.json', 'stations-LICENSE.txt', 'zim-word-template.docx',

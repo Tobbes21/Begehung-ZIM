@@ -3,30 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#f2f4f8">
+<meta name="theme-color" content="#ffffff">
 <title>ZIM Begehung</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <style>
 :root {
   color-scheme:light;
-  --paper:#f2f4f8;
+  --paper:#f3f5f7;
   --white:#fff;
-  --ink:#171f2d;
-  --muted:#526074;
-  --line:#dce2eb;
-  --control:#f6f8fc;
-  --control-edge:#c4cfde;
-  --blue:#174fb4;
-  --blue-dark:#123e8e;
-  --blue-soft:#e6efff;
-  --blue-edge:#a9c2ee;
+  --ink:#172331;
+  --muted:#46576b;
+  --line:#d7dfe7;
+  --control:#f5f7fa;
+  --control-edge:#adbdcc;
+  --blue:#124f9c;
+  --blue-dark:#123f79;
+  --blue-soft:#e8f1fd;
+  --blue-edge:#8db1df;
   --yellow:#d68a1f;
   --green:#12634d;
   --green-soft:#e5f4ed;
   --stage:#202936;
   --stage-edge:#3c4858;
-  --radius:18px;
+  --radius:16px;
   --top:60px;
   --gutter:clamp(14px,3vw,34px);
   --bottom-bar:calc(76px + env(safe-area-inset-bottom,0px));
@@ -431,6 +431,178 @@ tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
   .editor-heading .photo-editor-actions{flex-wrap:wrap}
   .step-nav button{padding-inline:8px}
 }
+
+/* v43 – Operate: neutral, high-contrast field-work UI; shared visual hierarchy. */
+:root{--space-xs:4px;--space-sm:8px;--space-md:16px;--space-lg:24px;--surface-raised:#fff;--warning-ink:#865009;--warning-bg:#fff2df;--danger-ink:#a52430;--shadow-soft:0 2px 8px #17233109}
+body{line-height:1.5}
+h1{font-size:clamp(1.9rem,4vw,2.7rem);line-height:1.12;letter-spacing:-.035em;font-weight:760;text-wrap:balance}
+h2{letter-spacing:-.025em;line-height:1.22}
+h3{font-weight:700}
+button{min-height:48px;gap:8px;border-radius:10px;font-weight:620}
+button:not(:disabled):active{filter:brightness(.94)}
+button.icon,.header-controls .icon{min-width:48px;min-height:48px;width:48px;height:48px}
+button.primary{box-shadow:0 1px 3px #124f9c25}
+button[aria-pressed=true]:not(.primary){box-shadow:inset 0 0 0 1px var(--blue-edge)}
+:focus-visible{scroll-margin-block:calc(var(--top) + 60px) var(--bottom-bar)}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";display:inline-block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 10px 2px 3px}
+details[open]>summary::before{transform:rotate(45deg);margin-bottom:3px}
+.app-header{background:var(--white)}
+.brand{font-weight:720;box-shadow:none}
+.brand-mark{border-radius:11px;width:36px;height:36px}
+.brand-title{gap:1px}
+.app-version{font-size:.72rem}
+.header-status{padding:7px 10px;font-size:.78rem}
+.home{padding-top:clamp(22px,4vw,44px)}
+.home-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+.home-count{margin-top:5px;font-size:.9rem}
+.home-actions{gap:8px}
+.project-search{display:flex;align-items:center;gap:10px;background:var(--white);border:1px solid var(--control-edge);border-radius:12px;padding:0 12px;min-height:50px;margin-bottom:16px;color:var(--muted)}
+.project-search input{border:0;outline:0;background:transparent;width:100%;min-width:0;min-height:48px;color:var(--ink)}
+.project-search:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.resume-card{gap:18px;padding:20px;box-shadow:var(--shadow-soft);align-items:stretch}
+.resume-copy{gap:7px}
+.resume-copy .resume-label{font-size:.85rem;letter-spacing:0;font-weight:650;color:var(--muted)}
+.resume-copy .resume-name{font-size:clamp(1.5rem,3.8vw,2.2rem);line-height:1.14;letter-spacing:-.03em}
+.resume-copy .muted{font-size:.88rem}
+.resume-plan{flex-basis:min(35%,300px);min-height:132px}
+.resume-plan img{object-fit:contain}
+.project-group h2{font-size:1.2rem}
+.group-list{box-shadow:var(--shadow-soft)}
+.group-row{min-height:68px;padding:12px 14px;gap:12px}
+.item-icon{width:40px;height:40px;border-radius:10px;font-size:.95rem}
+.item-copy strong{font-size:1rem}
+.item-copy small{font-size:.84rem;margin-top:3px}
+.project-title h1{font-size:clamp(1.55rem,3.6vw,2.4rem)}
+.project-tabs{background:#e8edf2;padding:4px;gap:4px;border-radius:12px}
+.project-tabs button{min-height:48px;font-weight:650}
+.project-bar{background:var(--white);padding-block:5px}
+.positions button{min-height:44px}
+.positions button.stock[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-3px}
+.position-progress{display:grid;gap:8px;padding:12px 14px;background:var(--white);border:1px solid var(--line);border-radius:12px}
+.position-progress strong{font-size:.93rem}
+.position-progress progress{width:100%;height:8px;border:0;border-radius:8px;overflow:hidden;background:var(--control-edge);accent-color:var(--green)}
+.position-progress progress::-webkit-progress-bar{background:#e0e7e5;border-radius:8px}
+.position-progress progress::-webkit-progress-value{background:var(--green);border-radius:8px}
+.position-progress progress::-moz-progress-bar{background:var(--green);border-radius:8px}
+.position-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.position-filters button{font-size:.86rem;padding:6px;min-height:46px}
+.position-state{font-size:.76rem;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border-radius:8px;padding:5px 7px;font-weight:650}
+.position-state svg{width:14px;height:14px}
+.position-state.complete{color:var(--green);background:var(--green-soft)}
+.position-state.pending{color:var(--warning-ink);background:var(--warning-bg)}
+.position-map-meta{font-size:.78rem!important;display:flex!important;gap:5px}
+.position-edit-row .position-state{display:none}
+.search-empty{padding:18px;text-align:center;color:var(--muted)}
+.steps{background:#e8edf2;border-radius:12px;gap:4px}
+.steps button{min-height:58px}
+.steps button[aria-current=step]{box-shadow:0 1px 3px #17233110}
+.step-icon{border-radius:50%;width:26px;height:26px}
+.panel-body{gap:16px}
+.panel-intro h2{font-size:1.25rem}
+.select-grid,.choices,.frequent-options{gap:8px}
+.select-grid button,.choices button,.frequent-options button{min-height:48px}
+.select-grid button[aria-pressed=true],.frequent-options button[aria-pressed=true]{border-color:var(--blue)}
+.field input,.field select,.field textarea{min-height:50px;font-size:1rem;border-radius:10px;background:var(--white);padding:10px 12px}
+.field input::placeholder,.field textarea::placeholder{color:var(--muted);opacity:1}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--blue)}
+.field input[aria-invalid=true]{background:#fff5f5;border-color:var(--danger-ink)}
+legend,.field>span{font-size:.94rem;font-weight:680}
+.field .dot,legend .dot{margin-left:4px;vertical-align:middle}
+.number-grid{gap:10px;align-items:end}
+.measure-field>span{font-size:.83rem;line-height:1.35;min-height:2.1em}
+.measure-field input{text-align:left;font-variant-numeric:tabular-nums}
+.number-grid input{text-align:center}
+.equipment-fields{gap:16px}
+.equipment-group{gap:16px;padding:16px;border-radius:14px}
+.equipment-group>h3{color:var(--blue-dark);font-size:1.02rem;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.status-card{background:var(--control);padding:12px}
+.more-options summary{min-height:48px;align-content:center}
+.gps-panel{border-color:var(--blue-edge);box-shadow:var(--shadow-soft)}
+.stage-title{padding:8px 10px}
+.stage-card{border-radius:14px}
+.map-legend{padding:12px;gap:8px 16px}
+.map-geo{background:var(--white);color:var(--ink);padding:0 12px;border-top:1px solid var(--line)}
+.map-geo summary{color:var(--blue-dark);min-height:48px}
+.map-geo .geo-status{padding:0 0 12px}
+.geo-status{padding:12px;background:var(--white);color:var(--ink)}
+.geo-status small{color:var(--muted)}
+.editor-heading h2{font-size:clamp(1.15rem,2.5vw,1.42rem)}
+.tools{gap:6px;padding:6px;border-radius:12px}
+.tools button{min-height:49px;white-space:normal;overflow-wrap:normal;line-height:1.12;font-size:.78rem;background:var(--control);border-color:transparent}
+.tools button[aria-pressed=true],.tools button[aria-expanded=true]{background:var(--blue-soft);border-color:var(--blue-edge);color:var(--blue-dark)}
+.tools button.tool-undo{border-color:var(--control-edge);background:var(--white)}
+.tools svg{width:20px;height:20px}
+.editor-options>summary{min-height:46px;align-content:center}
+.symbols{gap:8px}
+.symbols button{min-width:88px;font-size:.78rem}
+.photo-meta summary{min-height:44px}
+.dialog{border-radius:18px;box-shadow:0 12px 48px #17233125}
+.dialog-head{padding-bottom:10px}
+.dialog-content{gap:16px}
+.dialog-head h2{font-size:1.35rem}
+.settings-list{display:grid;gap:0}
+.settings-list>h3{font-size:.93rem;color:var(--muted)}
+.setting-row{padding:16px 0;gap:16px;min-height:70px}
+.setting-row span{min-width:0}
+.setting-row small{line-height:1.45}
+.setting-row input{width:52px;height:32px}
+.setting-row input:checked:before{transform:translateX(20px)}
+.settings-note{font-size:.85rem}
+.export-group{display:grid;gap:8px}
+.export-group+ .export-group{padding-top:14px;border-top:1px solid var(--line)}
+.export-group h3{color:var(--muted);font-size:.94rem}
+.export-group button{min-height:52px;justify-content:flex-start}
+.export-group button svg{width:21px;height:21px}
+.export-group small{font-size:.84rem}
+.project-form{gap:14px}
+.project-form .field>small{display:block;line-height:1.4;margin-top:6px}
+.table-scroll td:first-child,.table-scroll th:first-child{position:sticky;left:0;background:var(--white);z-index:1;box-shadow:1px 0 var(--line)}
+.table-scroll th:first-child{z-index:2;background:#edf2fa}
+.table-scroll tr.incomplete td:first-child{background:var(--warning-bg);color:var(--warning-ink)}
+.table-scroll tbody tr:nth-child(even) td:not(.blank):not(:first-child){background:#f7f9fb}
+.table-scroll td,.table-scroll th{padding:10px;font-variant-numeric:tabular-nums}
+::selection{background:var(--blue-soft);color:var(--ink)}
+@media(orientation:portrait),(max-width:860px){
+  :root{--top:60px}
+  .home-heading{display:grid;align-items:start}
+  .home-heading .home-actions{display:flex}
+  .tools{grid-template-columns:repeat(24,minmax(0,1fr));gap:6px}
+  .tools button{grid-column:span 4;font-size:clamp(.65rem,1.6vw,.82rem)}
+  .tools button[data-act="symbol-group"]{grid-column:span 5}
+  .tools button.tool-undo{grid-column:span 9}
+  .editor{height:auto;min-height:calc(100dvh - var(--top));grid-template-rows:auto auto 1fr}
+  .editor-layout{grid-template-rows:auto auto auto auto;align-content:start}
+  .editor-layout .surface{height:clamp(290px,69dvh,1000px);min-height:290px}
+  .editor-layout .stage-card{min-height:0;grid-template-rows:auto auto}
+  .combined-details{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+  .position-workbench .panel-body{gap:16px}
+}
+@media(max-width:520px){
+  .header-inner{gap:6px}
+  .header-status{font-size:.69rem;padding:6px 7px}
+  .brand{gap:6px;font-size:.88rem}
+  .brand-mark{width:30px;height:30px}
+  .app-version{font-size:.68rem}
+  .home-actions button{flex:1}
+  .resume-card{padding:16px;gap:12px}
+  .resume-plan{min-height:125px;max-height:160px}
+  .group-row{gap:8px;padding:10px}
+  .position-state{font-size:.7rem;padding:4px}
+  .position-state svg{display:none}
+  .position-filters{gap:5px}
+  .position-filters button{font-size:.75rem}
+  .number-grid{grid-template-columns:1fr}
+  .number-grid .measure-field{display:grid;grid-template-columns:minmax(0,1fr) 100px;align-items:center;gap:8px}
+  .number-grid .measure-field>span{min-height:0;margin:0}
+  .measure-field>span{min-height:0}
+  .editor-heading .photo-editor-actions{gap:6px}
+  .tools{grid-template-columns:repeat(24,minmax(0,1fr));gap:4px}
+  .tools button{font-size:.65rem;overflow-wrap:anywhere;padding:4px 1px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+
 </style>
 </head>
 <body>
@@ -440,7 +612,7 @@ tr.incomplete td:first-child{box-shadow:inset 4px 0 var(--yellow)}
       <span class="brand-mark" id="brand-icon" aria-hidden="true"></span>
       <span class="brand-title">ZIM Begehung
         <!-- Keep the app shell version in sync with CACHE in sw.js. -->
-        <small class="app-version" id="app-version">v42</small>
+        <small class="app-version" id="app-version">v43</small>
       </span>
     </button>
     <div class="row header-controls"><div id="offline" class="header-status" role="status"><i></i><span>Offline-Cache wird geladen</span></div><button id="settings-button" class="icon" data-act="settings" aria-label="Einstellungen" title="Einstellungen"></button></div>
@@ -560,7 +732,8 @@ const ICONS = {
   chevron:'<path d="m9 6 6 6-6 6"/>', down:'<path d="M12 5v14m-6-6 6 6 6-6"/>',
   minusCircle:'<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M7.5 12h9" stroke="#fff" stroke-width="2"/>',
   reorder:'<path d="M5 7h14M5 12h14M5 17h14"/>',
-  more:'<circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/>'
+  more:'<circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>'
 };
 const $ = selector => document.querySelector(selector);
 const app = $('#app');
@@ -2021,7 +2194,7 @@ async function restoreBackup(file) {
 /* App navigation and forms. A position is a draft until it contains survey data;
    leaving an empty draft releases just that draft's number. */
 const state = {page:'home',project:null,projectTab:'positions',position:null,positionView:'new',step:0,more:false,
-  recentProject:null,saved:null,editor:null,tabletInstall:null,editPositions:false};
+  recentProject:null,saved:null,editor:null,tabletInstall:null,editPositions:false,positionFilter:"all"};
 let projects = [];
 let cameraTarget = null;
 let formBusy = false;
@@ -2100,32 +2273,33 @@ function projectSummary(project) {
   return `${positionsText(positions.length)} · ${photosText(allPhotos(project).length)}`;
 }
 function projectCard(project) {
-  return `<button type="button" class="group-row" data-act="open-project" data-value="${e(project.id)}">
+  return `<button type="button" class="group-row" data-project-search="${e(project.station+' '+project.stationNo)}" data-act="open-project" data-value="${e(project.id)}">
     <span class="item-icon">${icon('map')}</span><span class="item-copy"><strong>${e(project.station)}</strong>
-      <small>${e(showDate(project.visit))} · ${projectSummary(project)}</small></span>${icon('chevron')}
+      <small>Bhf-Nr. ${e(project.stationNo)} · ${e(showDate(project.visit))} · ${projectSummary(project)}</small></span>${icon('chevron')}
   </button>`;
 }
 function homeHtml() {
   const recent = projects.find(project => project.id===state.recentProject) || projects[0];
   const others = projects.filter(project => project!==recent);
   return `<section class="home"><div class="home-heading">
-    <h1>Begehungsprojekte</h1>
+    <div><h1>Begehungsprojekte</h1><p class="muted home-count">${projects.length} ${projects.length===1?'Projekt':'Projekte'} auf diesem Gerät</p></div>
     <div class="row home-actions">
       ${button('Neues Projekt','new-project',{className:recent?'':'primary',icon:'plus'})}
       ${button('Sicherung laden','load-backup',{icon:'upload'})}
       ${state.tabletInstall ? button('App installieren','install',{icon:'download'}) : ''}
     </div>
   </div>
-  ${recent ? `<section class="resume-card">
-    <div class="resume-copy"><p class="muted">Bhf-Nr. ${e(recent.stationNo)} · ${e(showDate(recent.visit))}</p>
-      <h2>${e(recent.station)}</h2><p class="muted">${projectSummary(recent)}</p>
+  ${projects.length>1?`<label class="project-search">${icon('search')}<input id="project-search" type="search" aria-label="Projekte suchen" placeholder="Bahnhof oder Bahnhofsnummer suchen"></label>`: ''}
+  ${recent ? `<section class="resume-card" data-project-search="${e(recent.station+' '+recent.stationNo)}">
+    <div class="resume-copy"><h2 class="resume-label">Zuletzt geöffnet</h2><p class="muted">Bhf-Nr. ${e(recent.stationNo)} · ${e(showDate(recent.visit))}</p>
+      <h3 class="resume-name">${e(recent.station)}</h3><p class="muted">${projectSummary(recent)}</p>
       ${button('Begehung fortsetzen','open-project',{className:'primary strong',icon:'next',value:recent.id})}
     </div>
     ${recent.plan ? `<div class="resume-plan"><img data-preview="${e(recent.plan.id)}" alt=""></div>` : ''}
   </section>
-  ${others.length ? `<section class="project-group"><h2>Weitere Projekte</h2><div class="group-list">${others.map(projectCard).join('')}</div></section>` : ''}` :
+  ${others.length ? `<section class="project-group" id="other-projects"><h2>Weitere Projekte</h2><div class="group-list">${others.map(projectCard).join('')}</div></section>` : ''}` :
     `<div class="empty-home"><div><div class="large-icon">${icon('map')}</div><h2>Noch keine Begehung</h2>
-      <p class="muted">Lege einen Bahnhof an und hinterlege den Lageplan für die Begehung.</p></div></div>`}</section>`;
+      <p class="muted">Lege einen Bahnhof an und hinterlege den Lageplan für die Begehung.</p></div></div>`}<p id="project-search-empty" class="search-empty" role="status" hidden>Keine passenden Projekte gefunden.</p></section>`;
 }
 function markerDots(project) {
   return posSorted(project).map(pos => {
@@ -2192,6 +2366,11 @@ function currentMapKey(project,position) {
 function overviewHtml(project) {
   const rows=posSorted(project);
   const editing=state.editPositions && rows.length>0;
+  const counts=new Map(rows.map(pos=>[pos,missing(project,pos).length]));
+  const complete=rows.filter(pos=>counts.get(pos)===0).length;
+  const filter=editing?'all':state.positionFilter;
+  const visible=rows.filter(pos=>filter==='all'||filter==='open'&&counts.get(pos)>0||filter==='new'&&!isStock(pos)||filter==='stock'&&isStock(pos));
+  const options=[['all','Alle',rows.length],['open','Offen',rows.length-complete],['new','Neu',rows.filter(pos=>!isStock(pos)).length],['stock','Bestand',rows.filter(isStock).length]];
   return `<section class="position-index">
     ${state.saved ? `<p class="saved-notice">${icon('check')} ${e(state.saved)} gespeichert</p>` : ''}
     <div class="row between list-heading">
@@ -2203,12 +2382,18 @@ function overviewHtml(project) {
         ${button(state.saved ? 'Nächste Position' : 'Position anlegen','new-position',{className:'primary strong',icon:'plus'})}
       </div>`}
     </div>
-    ${rows.length ? `<div class="group-list position-order-list" aria-label="Positionen">${rows.map(pos => {
-      const needs=missing(project,pos).length;
+    ${rows.length&&!editing?`<div class="position-progress"><div class="row between"><strong>${complete} von ${rows.length} vollständig</strong><small>${rows.length-complete} offen</small></div><progress aria-label="Vollständige Positionen" max="${rows.length}" value="${complete}"></progress></div>
+      <nav class="position-filters" aria-label="Positionen filtern">${options.map(([key,label,count])=>button(label+' '+count,'position-filter',{value:key,attributes:`aria-pressed="${filter===key}"`})).join('')}</nav>`:''}
+    ${rows.length ? `<div class="group-list position-order-list" aria-label="Positionen">${visible.map(pos => {
+      const needs=counts.get(pos);
+      const model=isStock(pos)?pos.fields.existing:pos.fields.model;
+      const meta=[isStock(pos)?'Bestands-ZIM':'Neuer ZIM',model,pos.fields.track?'Gleis '+pos.fields.track:'',photosText(pos.photos.length)].filter(Boolean).join(' · ');
+
       const copy=`<span class="item-icon position-number ${isStock(pos)?'stock':''}" aria-hidden="true">${positionNumber(pos)}</span>
         <span class="item-copy"><strong>${e(fullArea(pos.area,pos.areaNo))}</strong>
-          <small>${isStock(pos)?'Bestands-ZIM':'Neuer ZIM'} · ${photosText(pos.photos.length)} · ${needs ? 'Unvollständig' : 'Vollständig'}${pos.pin ? ' · '+currentMapKey(project,pos) : ''}</small></span>
-        ${needs ? '<i class="dot" aria-hidden="true"></i>' : ''}`;
+          <small>${e(meta)}</small>
+          ${pos.pin?`<small class="row position-map-meta">Lageplan ${mapKey(mapArea(pos),pos.mapNo||nextMapNumber(project,mapArea(pos)))}${pos.pinNeedsReview?' · Markierung prüfen':''}</small>`:''}</span>
+        <span class="position-state ${needs?'pending':'complete'}">${icon(needs?'more':'check')}<span>${needs?'Offen ('+needs+')':'Vollständig'}</span></span>`;
       return editing ? `<div class="group-row position-edit-row" data-position-no="${pos.no}">
         ${button('','delete-position',{className:'position-delete',icon:'minusCircle',value:pos.no,attributes:`aria-label="${positionLabel(pos)} löschen"`})}
         ${copy}
@@ -2217,7 +2402,7 @@ function overviewHtml(project) {
         aria-label="${positionLabel(pos)}, ${e(fullArea(pos.area,pos.areaNo))}, ${needs ? 'unvollständig' : 'vollständig'}">
         ${copy}${icon('chevron')}
       </button>`;
-    }).join('')}</div>` : stageBlank('pin','Noch keine Positionen','Lege die erste Position für diese Begehung an.')}
+    }).join('') || '<p class="search-empty">Keine Positionen für diesen Filter.</p>'}</div>` : stageBlank('pin','Noch keine Positionen','Lege die erste Position für diese Begehung an.')}
   </section>`;
 }
 function projectMapHtml(project) {
@@ -2227,7 +2412,7 @@ function projectMapHtml(project) {
   return `<section class="stage-card project-map"><div class="stage-title">
     ${mapEditControls(project)}${button('Skizze speichern','save-sketch',{icon:'download'})}${button('Groß anzeigen','show-plan',{icon:'fit'})}
     </div>${mapEditHint(project)}<canvas class="surface" id="stage" tabindex="0" aria-label="Lageplan des Bahnhofs"></canvas>
-    ${mapLegend(project)}${geoControls(project)}</section>`;
+    ${mapLegend(project)}<details class="map-geo"><summary>Georeferenzierung und Koordinaten</summary>${geoControls(project)}</details></section>`;
 }
 function positionSummaryHtml(project,position) {
   const pending=missing(project,position);
@@ -2487,7 +2672,7 @@ function stockTypeDialogHtml(current) {
     <small>Referenzbilder: bereitgestellte DB-Modellübersicht und DSA-Foto. TFT-Größe bei ähnlicher Optik vor Ort prüfen.</small>`;
 }
 function measureField(key,label,value,mandatory) {
-  return `<label class="field"><span>${e(label)}<i data-dot="${key}" class="dot" title="Pflichtangabe fehlt" ${!mandatory||measure(value) ? 'hidden' : ''}></i></span>
+  return `<label class="field measure-field"><span>${e(label)}<i data-dot="${key}" class="dot" title="Pflichtangabe fehlt" ${!mandatory||measure(value) ? 'hidden' : ''}></i></span>
     <input type="text" inputmode="decimal" maxlength="20" data-field="${key}" aria-label="${e(LABELS[key])} in cm"
       aria-invalid="${has(value)&&!measure(value)}" value="${e(value)}" placeholder="cm"></label>`;
 }
@@ -2521,7 +2706,7 @@ function equipmentPanel(position) {
     && pos.areaNo===position.areaNo && has(pos.fields.track)).map(pos => pos.fields.track))];
   const stock=isStock(position);
   const linked=stockFor(state.project,position);
-  return `<div class="equipment-group">
+  return `<div class="equipment-group"><h3>Anzeiger und Befestigung</h3>
     ${stock?`${stockTypeField(f.existing)}
       <label class="field"><span>Nummer FIA-Alt</span>
       <input type="text" data-field="fiaNo" maxlength="160" value="${e(f.fiaNo)}" placeholder="FIA-Nummer eingeben" list="stock-fia-options">
@@ -2531,22 +2716,22 @@ function equipmentPanel(position) {
     ${linked?`<div class="field"><span>Nummer FIA-Alt</span><strong>${e(linked.fields.fiaNo || 'Noch nicht erfasst')}</strong><small>${has(linked.fields.fiaNo)?'Aus '+positionLabel(linked):'Im Bestand noch nicht erfasst'}</small></div>`:''}`}
     ${frequentField('mount','Befestigungstyp',MOUNTS,COMMON_MOUNTS,f.mount,'Weitere Befestigungstypen')}
     </div>
-    <div class="equipment-group">
+    <div class="equipment-group"><h3>Gleis und Maße</h3>
     ${platform || stock ? `<fieldset><legend>Gleis <i class="dot" data-dot="track" title="Pflichtangabe fehlt" ${has(f.track) ? 'hidden' : ''}></i></legend>
       ${tracks.length ? `<div class="choices" style="margin-bottom:6px">${fieldButtons('track',tracks,f.track)}</div>` : ''}
-      <label class="field"><input type="text" data-field="track" maxlength="24" aria-label="Gleis" value="${e(f.track)}" placeholder="Gleis eingeben"></label></fieldset>` : ''}
+      <label class="field"><input type="text" data-field="track" inputmode="text" maxlength="24" aria-label="Gleis" value="${e(f.track)}" placeholder="Gleis eingeben"></label></fieldset>` : ''}
     <fieldset><legend>Abstandsmaße in cm</legend><div class="number-grid">
-      ${MEASURES.map((key,index) => `<div>${measureField(key,'['+key+']',f[key],platform)}<small>${['Kante bis Blindenstreifen','Breite Blindenstreifen','Blindenstreifen bis Mast'][index]}</small></div>`).join('')}
+      ${MEASURES.map((key,index) => `<div>${measureField(key,'['+key+'] '+['Kante bis Blindenstreifen','Breite Blindenstreifen','Blindenstreifen bis Mast'][index],f[key],platform)}</div>`).join('')}
     </div><p style="margin-top:7px">Mast – Bahnsteigkante <strong id="measure-sum">${sumHtml(f)}</strong></p></fieldset>
     ${measureField('height','Durchgangshöhe (cm)',f.height,true)}
     </div>
-    ${stock?'':`<div class="equipment-group"><div class="equipment-status">
+    ${stock?'':`<div class="equipment-group"><h3>Zusätzliche Ausstattung</h3><div class="equipment-status">
       ${statusField('zhs','ZHS vorhanden / zu planen',f.zhs)}
       ${statusField('clock','Uhr vorhanden',f.clock)}
     </div></div>`}
-    <div class="equipment-group">
+    <div class="equipment-group"><h3>Weitere Angaben</h3>
     <label class="field"><span>Bemerkung</span><textarea data-field="comment" maxlength="3000">${e(f.comment)}</textarea></label>
-    ${stock?'':`<details class="details" id="more" ${state.more?'open':''}><summary>Mehr</summary><div class="more-fields">
+    ${stock?'':`<details class="details" id="more" ${state.more?'open':''}><summary>Weitere Equipmentdaten</summary><div class="more-fields">
       ${compactInput('name','Name',f.name)}${compactInput('location','Standort',f.location)}${compactInput('subarea','Bereich',f.subarea)}
       ${has(linked?.fields.fiaNo)?'':selectField('fiaNo','Nummer FIA - Alt',['Unbekannt','Keine'],f.fiaNo)}
       ${linked?`<p>Anzeigertyp Bestand · ${e(linked.fields.existing || 'Noch nicht erfasst')}<br><small>Aus ${positionLabel(linked)}</small></p>`:selectField('existing','Anzeigertyp Bestand',EXISTING,f.existing)}
@@ -2694,6 +2879,7 @@ async function openProject(project) {
   if (initializeMapNumbers(project)) changed=true;
   state.project = project;
   state.editPositions = false;
+  state.positionFilter = 'all';
   state.position = null;
   state.step = 0;
   state.positionView = 'new';
@@ -3607,23 +3793,23 @@ function isCombinedEditor(editor) {
 function editorHtml(editor) {
   const {project,position,photo}=editor;
   const combined=isCombinedEditor(editor);
-  const title=combined ? STEPS[FRONT_STEP] : photo.name || (photo.front ? 'Foto von vorne' : 'Weiteres Foto');
+  const title=combined ? 'Frontfoto & Maße' : photo.name || (photo.front ? 'Foto von vorne' : 'Weiteres Foto');
   return `<section class="project editor">${projectBar(project)}
     <div class="row between editor-heading"><div class="row">${combined ? iconButton('Zurück zum Lageplan','previous-step','back')
       : iconButton('Zurück zur Fotoübersicht','close-editor','back')}
       <div><h2>${e(title)}</h2><small>${position ? (isStock(position)?positionLabel(position):'Pos. '+positionNumber(position))+' · ' : ''}${e(fullArea(position?.area ?? photo.area,position?.areaNo ?? photo.areaNo))}</small></div></div>
       ${combined ? `<div class="row photo-editor-actions">${iconButton('Bild speichern','save-image','download')}
         ${frontDeleteButton(photo)}
-        ${button('Angaben','photo-details',{className:'primary',icon:'down',attributes:'aria-label="Zu den Angaben"'})}</div>`
+        ${button('Maße & Infos','photo-details',{className:'primary',icon:'down',attributes:'aria-label="Zu Maßen und Angaben"'})}</div>`
         : `<div class="row">${button('Bild speichern','save-image',{icon:'download'})}${button('Fertig','close-editor',{className:'primary',icon:'check'})}</div>`}</div>
     <div class="editor-layout">
       <section class="stage-card"><canvas id="stage" class="surface" tabindex="0" aria-label="Foto mit bearbeitbaren Markierungen"></canvas>
         <details class="photo-meta"><summary>Fotoinfos</summary><p>${e(photoInfo(project,position,photo))}</p></details></section>
       <nav class="tools" id="editor-tools" aria-label="Zeichenwerkzeuge">${editorTools(editor)}</nav>
-      <div class="editor-symbols" id="symbol-panel" ${editor.symbolGroup?'':'hidden'}><div class="row"><h3 id="symbol-heading">${e(SYMBOL_GROUPS[editor.symbolGroup]?.label || 'Symbole')}</h3><small>Ins Foto ziehen</small></div><div class="symbols" id="symbols" aria-labelledby="symbol-heading">${Object.keys(SYMBOLS).map(key =>
+      <div class="editor-symbols" id="symbol-panel" ${editor.symbolGroup?'':'hidden'}><div class="row"><h3 id="symbol-heading">${e(SYMBOL_GROUPS[editor.symbolGroup]?.label || 'Symbole')}</h3><small>Antippen und platzieren oder direkt ziehen</small></div><div class="symbols" id="symbols" aria-labelledby="symbol-heading">${Object.keys(SYMBOLS).map(key =>
         `<button type="button" draggable="true" data-act="symbol-choice" data-value="${e(key)}" ${editor.symbolGroup===symbolGroup(key)?'':'hidden'}
           aria-pressed="${editor.tool==='symbol' && editor.symbol===key}" aria-label="${e(key)}"><canvas width="152" height="108" data-symbol-preview="${e(key)}"></canvas><span>${e(key)}</span></button>`).join('')}</div></div>
-      <details class="editor-options"><summary>Farbe und Markierung</summary>
+      <details class="editor-options"><summary>Farbe & Markierung</summary>
         <div class="section-box editor-actions" id="editor-actions">${editorActions(editor)}</div>
       </details>
     </div>
@@ -3928,12 +4114,12 @@ function geoControls(project) {
     (validGeo(project.plan.geo)?button('Genauigkeit prüfen','geo-verify',{icon:'check'}):'')+'</div></div>' : '';
 }
 function settingsDialog() {
-  openDialog('Einstellungen',`<div class="settings-list">${[
+  openDialog('Einstellungen',`<div class="settings-list"><h3>Standort und Koordinaten</h3>${[
     ['gps','GPS-Erfassung','Standort am ZIM erfassen und als Pflichtangabe prüfen, wenn keine Lageplan-Koordinaten vorhanden sind.'],
     ['mapCoordinates','Koordinaten aus Lageplan','Bei einem georeferenzierten Lageplan automatisch verwenden; Vorrang vor GPS.'],
     ['gpsWarmup','GPS vorbereiten','Standortdienst während der Positionserfassung starten, damit die Messung schneller verfügbar ist.']
     ].map(([key,title,description])=>`<label class="setting-row"><span><strong>${e(title)}</strong><small>${e(description)}</small></span><input type="checkbox" role="switch" data-setting="${key}" ${settings[key]?'checked':''} ${key==='gpsWarmup'&&!settings.gps?'disabled':''}></label>`).join('')}</div>
-    <p class="muted">Die Einstellungen gelten auf diesem Gerät. Bereits gespeicherte GPS-Messungen bleiben erhalten und können weiterhin exportiert werden.</p>
+    <p class="muted settings-note">Die Einstellungen gelten auf diesem Gerät. Bereits gespeicherte GPS-Messungen bleiben erhalten und können weiterhin exportiert werden.</p>
     <div class="dialog-actions">${button('Fertig','close-dialog',{className:'primary'})}</div>`);
 }
 let geoDraft=null;
@@ -4397,21 +4583,24 @@ async function finishPosition() {
   await leavePosition();
   await saveProject(project);
   if (dialog.open) dialog.close();
+  state.positionFilter='all';
   state.saved=empty?null:positionLabel(position);
   window.scrollTo(0,0);
   render();
   if (empty) notify('Leere Position verworfen');
 }
 function exportDialog(project) {
-  openDialog('Export und Sicherung',`<div class="export-options">
+  openDialog('Export und Sicherung',`<div class="export-options"><section class="export-group"><h3>Begehung exportieren</h3>
     ${button('Dropbox-ZIP speichern','dropbox',{className:'primary strong',icon:'download'})}
     ${typeof navigator.share==='function' && typeof navigator.canShare==='function' ?
       button('Dropbox-ZIP teilen','prepare-share',{icon:'upload'}) : ''}
+    </section><section class="export-group"><h3>Einzeldateien</h3>
     ${button('Nur Equipmentliste speichern','excel',{icon:'grid'})}
     ${button('KMZ für Google Earth speichern','kmz',{icon:'location',attributes:project.positions.some(pos=>positionLocation(project,pos))?'':'disabled'})}
     <small class="muted">${project.positions.filter(pos=>positionLocation(project,pos)).length} von ${project.positions.length} Standorten mit Koordinaten für KMZ</small>
     ${project.plan?button('Lageplan-Skizze speichern','save-sketch',{icon:'map'}):''}
-    ${button('Projekt sichern','backup',{icon:'download'})}
+    </section><section class="export-group"><h3>Datensicherung</h3>
+    ${button('Projekt sichern','backup',{icon:'download'})}</section>
     <p id="export-status" class="muted" role="status" hidden></p></div>`,{sheet:true});
 }
 async function runExport(label,fn) {
@@ -4483,6 +4672,15 @@ function chooseField(key,value,trigger) {
   refreshStatus();
 }
 app.addEventListener('input',event => {
+  if(event.target.id==='project-search'){
+    const query=event.target.value.trim().toLocaleLowerCase('de');
+    const cards=[...app.querySelectorAll('[data-project-search]')];
+    for(const card of cards)card.hidden=!card.dataset.projectSearch.toLocaleLowerCase('de').includes(query);
+    const others=$('#other-projects');
+    if(others)others.hidden=!others.querySelector('[data-project-search]:not([hidden])');
+    $('#project-search-empty').hidden=cards.some(card=>!card.hidden);
+    return;
+  }
   if (event.target.matches('input[data-field],textarea[data-field]')) changeField(event.target);
 });
 app.addEventListener('change',event => {
@@ -4529,7 +4727,8 @@ async function activate(action,value,node) {
       if (found) await openProject(found);
       break;
     }
-    case 'edit-positions': state.editPositions=!state.editPositions;state.saved=null;render();break;
+    case 'edit-positions': state.editPositions=!state.editPositions;state.positionFilter='all';state.saved=null;render();break;
+    case 'position-filter': if(!state.editPositions&&['all','open','new','stock'].includes(value)){state.positionFilter=value;render({preserve:true});$('[data-act="position-filter"][data-value="'+value+'"]')?.focus({preventScroll:true});}break;
     case 'new-position':
       openDialog('Position anlegen',`<div class="position-type-options">
         ${button('Neuer ZIM','start-position',{value:'new',className:'primary strong',icon:'monitor'})}

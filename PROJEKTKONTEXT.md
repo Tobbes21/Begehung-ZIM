@@ -2,6 +2,11 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
+## Veröffentlichter Stand v43 – Design und Bedienung
+- Siehe DESIGN.md für verbindliche Gestaltung und Teststrategie. Projektsuche, Positionsfilter, bestehender Vollständigkeitsstatus als Fortschritt, fachliche Feldgruppen, Foto-Werkzeugleiste und Exportdialog geordnet. Die Reihenfolgebearbeitung bleibt ungefiltert.
+- App-Shell und Cache v43 gemeinsam erhöht. Kein neues Datenschema, keine neue Laufzeitabhängigkeit, bestehende Fachlogik und Word-Vorlage beibehalten.
+- Basis: veröffentlichter main-Commit 479f1585163d06a8ea4d8e7b8b58995daba0fc42 (v42). Veröffentlichung auf main vom Nutzer freigegeben. Tests und offene Grenzen siehe DESIGN.md (WebKit-Hoch-/Querformat, simulierte Gesten, Export und Offline-Neustart bestanden).
+
 ## Veröffentlichter Stand v42
 - In der globalen Kopfzeile steht klein unter „ZIM Begehung“ die Versionsnummer der tatsächlich geladenen App (v42). Sie ist Bestandteil der HTML-App-Shell, also auch offline korrekt; kein Abruf einer externen Versionsnummer. Bei Updates gemäß AGENTS.md Anzeige und Cache gemeinsam erhöhen.
 - Cache v42, keine Migration. Versionsabgleich, Syntax und bisherige simulierte Gesten-, Export-/Backup- und Cache-Regressionen bestanden. Visuelle Prüfung und physischer Tablet-Test offen.
