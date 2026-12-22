@@ -612,7 +612,7 @@ legend,.field>span{font-size:.94rem;font-weight:680}
       <span class="brand-mark" id="brand-icon" aria-hidden="true"></span>
       <span class="brand-title">ZIM Begehung
         <!-- Keep the app shell version in sync with CACHE in sw.js. -->
-        <small class="app-version" id="app-version">v43</small>
+        <small class="app-version" id="app-version">v44</small>
       </span>
     </button>
     <div class="row header-controls"><div id="offline" class="header-status" role="status"><i></i><span>Offline-Cache wird geladen</span></div><button id="settings-button" class="icon" data-act="settings" aria-label="Einstellungen" title="Einstellungen"></button></div>
@@ -3858,7 +3858,7 @@ function openEditor(id,tool) {
   const info=findPhoto(state.project,id);
   if (!info) return;
   state.editor={...info,project:state.project,selected:-1,history:[],color:SOLID_COLORS[0][1],
-    tool:tool ?? (isStock(info.position)?'select':'free'),symbol:modelSymbol(info.position?.fields.model),symbolGroup:null};
+    tool:tool ?? 'select',symbol:modelSymbol(info.position?.fields.model),symbolGroup:null};
   state.page='editor';
   window.scrollTo(0,0);
   render();

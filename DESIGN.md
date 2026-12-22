@@ -7,7 +7,7 @@ Eigenständige, iOS-inspirierte Arbeitsoberfläche für Samsung-Tablets, vorwieg
 - Heller neutraler Hintergrund `#f3f5f7`, weiße Bedienflächen, blaue Hauptaktionen, dunkel lesbarer Text. Status zusätzlich ausgeschrieben, nicht nur durch Farbe.
 - Konsistente Abstände, klar unterscheidbare Sektionen, flache Karten mit dezentem Rand. Häufige Aktionen direkt sichtbar, seltene in vorhandenen aufklappbaren Gruppen.
 - Normale Touch-Schaltflächen mindestens 48 CSS-Pixel hoch; kompakte Positionsleiste und Filter mindestens 44 CSS-Pixel. Fokus sichtbar, keine rein farbliche Erkennung von Auswahl/Zustand. Reduzierte Animationen bei Systemvorgabe.
-- Foto möglichst groß; Werkzeugleiste im Hochformat zweizeilig, Rückgängig breit rechts. Aufklappen der Symbolpalette verkleinert die Bildfläche nicht. Symbole, Gesten und Ebenen unverändert.
+- Foto möglichst groß; Werkzeugleiste im Hochformat zweizeilig, Rückgängig breit rechts. Aufklappen der Symbolpalette verkleinert die Bildfläche nicht. Symbole, Gesten und Ebenen unverändert. Seit v44 startet jede Bildbearbeitung mit „Auswahl“; Freihand nur ausdrücklich wählen.
 - Keine Vergrößerung der Eingabemaske, Pinch-Zoom nur auf vorgesehenen Bild-/Kartenausschnitten. S-Pen, Foto-Scrolling und Zoom-Grenzen gemäß AGENTS.md.
 - Die Projektliste ist durchsuchbar, die Positionsliste nach Status und Art filterbar. Die Bearbeitungsansicht zeigt immer die gesamte Reihenfolge. Fortschritt basiert auf der bestehenden Vollständigkeitsprüfung, keine unabhängigen Statusdaten.
 - Maße und Equipment sind in fachliche Gruppen gegliedert. Alle bisherigen Felder, Pflichtregeln, Auswahlmöglichkeiten und gespeicherten Werte bleiben erhalten.

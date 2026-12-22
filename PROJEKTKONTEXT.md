@@ -2,6 +2,10 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
+## Veröffentlichter Stand v44
+- Bildbearbeitung startet grundsätzlich mit „Auswahl“ bei neuen und bestehenden ZIM. Gilt auch nach Fotoaufnahme/Dateiauswahl und beim Wiederöffnen. Freihand muss ausdrücklich aktiviert werden.
+- Cache v44 und HTML-Version v44. Keine Migration; WebKit-Tablet-Test der Fotoübernahme, Werkzeugwahl und Wiederöffnung beider Positionstypen sowie simulierte Gesten-/Cache-/Exportregressionen bestanden. Physischer Samsung-/S-Pen-Test offen.
+
 ## Veröffentlichter Stand v43 – Design und Bedienung
 - Siehe DESIGN.md für verbindliche Gestaltung und Teststrategie. Projektsuche, Positionsfilter, bestehender Vollständigkeitsstatus als Fortschritt, fachliche Feldgruppen, Foto-Werkzeugleiste und Exportdialog geordnet. Die Reihenfolgebearbeitung bleibt ungefiltert.
 - App-Shell und Cache v43 gemeinsam erhöht. Kein neues Datenschema, keine neue Laufzeitabhängigkeit, bestehende Fachlogik und Word-Vorlage beibehalten.

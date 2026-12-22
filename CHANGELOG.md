@@ -1,5 +1,9 @@
 # Änderungshistorie
 
+## 22.12.2026 – v44 (veröffentlicht auf main)
+- Bildbearbeitung startet bei allen Fotos (Neuer und Bestands-ZIM, Aufnahme/Dateiauswahl sowie Wiederöffnung) im Werkzeug „Auswahl“. Freihand nur durch ausdrückliche Auswahl des Werkzeugs.
+- Cache und sichtbare Version v44. Keine Migration. JavaScript-Syntax, WebKit-Tablet-Test der Fotoübernahme und Werkzeugwahl bei beiden Positionstypen, simulierte Gesten-/Cache- und Exportregressionen bestanden. Physischer Samsung-/S-Pen-Test offen.
+
 ## 22.12.2026 – v43 (veröffentlicht auf main)
 - Einheitliches, kontrastreiches Tablet-Design und größere Touch-Ziele, klarere Hierarchie und Gruppierung. Neue Projektsuche, Fortsetzen-Karte, Positionsfilter und Fortschrittsanzeige nach bestehender Vollständigkeitsprüfung.
 - Fachlich gruppierte Maße/Equipment-Felder, zweizeilige Foto-Werkzeugleiste im Hochformat, breite Rückgängig-Aktion, Bildgröße unabhängig von Symbolpalette; Exportdialog und Einstellungen übersichtlicher, fixierte erste Equipmentlisten-Spalte.
