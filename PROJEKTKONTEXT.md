@@ -1,0 +1,39 @@
+# Projektkontext – ZIM Begehung
+
+Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
+
+## Zweck und Arbeitsablauf
+Die deutschsprachige App dient der deutschlandweiten Vor-Ort-Dokumentation geplanter ZIM-Anzeiger an Bahnhöfen. Vorbereitung: Bahnhof/Projekt und Lageplan anlegen, ggf. automatisch georeferenziertes Luftbild abrufen. Vor Ort: Planungsbereich/Gleis, Position im Lageplan, Frontfoto, Symbole/Anmerkungen/Maße, Equipment und Standort erfassen, ggf. weitere Fotos. Im Büro: Excel/Equipmentliste, Bilder, bearbeitbare Word-Dokumentation, Lageplan und KMZ weiterverwenden. Ziel: minimale Begehungs- und Nachbearbeitungszeit, robuste Offline-Nutzung.
+
+## Bedienung
+- Tablet, überwiegend Hochformat, einfache iOS-inspirierte Gestaltung (Liquid Glass verworfen).
+- Projektübersicht, Positionsliste, Lageplan, Equipmentliste. Positionen in der Übersicht umsortieren und löschen; sichtbare Nummern, Benennungen und Exporte nach aktueller Reihenfolge konsistent neu erzeugen. Frontfoto separat löschen und neu aufnehmen; kein Positionslöschbutton in Frontfoto/Maße.
+- Großes Frontfoto unmittelbar nach Aufnahme bearbeiten; Maße und Equipment unterhalb per Scrollen. Häufige Auswahl sichtbar: Restzeitanzeiger, Zuganzeiger/Zugzielanzeiger, Gleisvoranzeiger; ZIM 2x32, 32, 2x43, 43; Mast, Dachabhängung, Dach-Ausleger. Weitere Varianten aufklappbar. ZHS/Uhr übersichtlich.
+- Werkzeuggruppen ZIM, Mast, Sonstiges; Rückgängig rechts und breiter. Symbole einfügen/ziehen, anwählen, verschieben, löschen, proportional über Ecke skalieren. Antippen freier Bildfläche wählt ab und startet NICHT automatisch Freihandzeichnen. Finger und S-Pen sollen gleichermaßen funktionieren. Stifttaste als Radierer im Freihandmodus; Geräte-/Browserunterstützung in Praxis prüfen. Keine gelb-schwarzen Auswahlrahmen oder Kästen um Freihandzeichnung; dezenter Rahmen für ausgewählte Symbole. Foto nur mit zwei Fingern zoomen/verschieben, keine Anpassen-/Zoom-Buttons.
+
+## Symbolgestaltung
+- ZIM-Monitore ohne Mast (Vitrinen behalten Standfuß). Typbezeichnung vollständig innerhalb der blauen Monitorfläche, nicht darüber, ohne die frühere „4“ bei 2x32/2x43. Bestehende Monitorproportionen und rot/dunkel umrandete, blaue Optik erhalten.
+- Vertikaler Mast ohne Beschriftung, Breite seitlich und Höhe nur oben unabhängig anpassen; separater leicht erreichbarer Verschiebegriff sinnvoll, keine Verbindungslinien zum Griff. Horizontalen Querträger als separates Symbol. Mast hinten, Querträger darüber, ZIM vorne. Leichte Transparenz der Körper, Beschriftung deckend.
+- Word-Nachbearbeitung erfordert separate Bildebenen; Mast nachträglich hinter Monitor anordnen können. Keine Reduktion auf ein einziges zusammengefügtes Bild im Word-Export.
+
+## Lageplan und Georeferenzierung
+- Kleine Positionskreise, unterschiedliche Farben und eigene fortlaufende Nummern je Planungsbereich; Nummerierung lückenlos nach Löschung/Umsortierung. Aktueller Code gruppiert Lageplannummern nach area-Kategorie (z. B. alle Bahnsteige Bstg gemeinsam), nicht nach areaNo. Früher ausdrücklich gewünscht waren auch einzelne Bahnsteige verschiedenfarbig/nummeriert; diese Abweichung vor einer Änderung fachlich klären. Nicht stillschweigend ändern.
+- Georeferenzierte Raster (GeoTIFF/unterstützte Projektionen, manuelle Referenzierung); automatisch Luftbild über Stationssuche und länderspezifische öffentliche WMS-Dienste. Kein QGIS-Zwang. Luftbild kann entfernt werden; Auswahl mit Zwei-Finger-Pan, sehr weitem Zoom und Drehung, ein Finger scrollt Menü. Nach Speicherung lokal verfügbar; Provider-Abruf und Stationsdaten müssen korrekt behandelt werden. Quellenhinweise im Export erhalten.
+- Nordpfeil oben rechts, passend zu tatsächlicher Nordrichtung bei Rotation; im gespeicherten Lageplan und JPG-Export rendern. Nicht georeferenziert: Nordrichtung nicht ableitbar, keinen irreführenden Pfeil zeichnen. Lageplanpunktkoordinaten müssen auch nach Rotation geografisch konsistent bleiben. v33 ergänzt diese Dreh-/Nordpfeil-Funktion.
+- Gewünschte Genauigkeit höchstens 3 m, keine Garantie durch Standard-GPS oder Luftbild. Frontfoto aus 5–15 m Entfernung ungeeignet als exakter ZIM-Standort. Standort separat direkt am ZIM erfassen; Live-Genauigkeit anzeigen, Nutzer bestätigt, GPS-Warmup optional. Bei gültigen Lageplan-Koordinaten bevorzugt diese verwenden. Pflichtprüfung bei aktivierter GPS-Erfassung und fehlender Standortquelle. EXIF-Koordinaten des Fotos sind keine separate Positionsmessung.
+- Einstellungen derzeit: gps, mapCoordinates, gpsWarmup. Standortdaten und Quellen/Genauigkeit transparent behandeln.
+
+## Export
+- ZIP mit Excel-Equipmentliste und Lageplan-JPG (mit farbigen Markern, Legende, Nordpfeil bei Georeferenzierung), Originalfotos und bearbeiteten JPGs in Ordnern nach vollständigem Planungsbereich (z. B. Bahnsteig 1); übliche Fotobenennung erhalten, Nummern auf Export nach Umsortierung/Löschung aktualisieren.
+- Word: unveränderte zwei Vorlagenseiten, bearbeitete Fotos ab Seite 3, ein Foto pro Seite, über dem Foto Bahnsteig/Planungsbereich, Gleis, Positionsnummer im Lageplan, ZIM-Variante. Originalfoto plus separate verschiebbare grafische Layer. Vorlagengestaltung inkl. Schrift/Symbole/Größen nicht verändern. Nicht behaupten, dass alle Layer native editierbare Word-Vektoren sind; aktuelle Word-Implementierung verwendet separate Bildobjekte.
+- KMZ mit erfassten ZIM-Standorten und zugehörigen bearbeiteten Bildern/Metadaten; offline erzeugbar bei lokal vorhandenen Daten. Separater Projektbackup/Restore.
+- Ausgefülltes betriebsspezifisches Erfassungsblatt, DXF und PDF-Lageplan: Ideen, nicht als bereits umgesetzt annehmen.
+
+## Architektur und Orientierung im Code
+- Statische Single-Page PWA: index.html (HTML, CSS, JS), manifest.json, Icons, sw.js (Cache-Version und App-Shell). Host GitHub Pages im main-Branch, root. Keine Backend-Pflicht.
+- IndexedDB mit Projekten und Assets; Originale und Vorschauen getrennt; Annotationen als Objekte. Einstellungen lokal. PDF-Rendering über mitgelieferte pdf.min.mjs/pdf.worker.min.mjs. stations.json und Lizenzdateien, Word-Vorlage lokal.
+- Relevante Funktionen: newProject/newPosition, normalizePositionNumbers/initializeMapNumbers, missing/stepStates, createSurface/editorTools/drawSymbol/drawObject, fitGeoref/geoToWgs/airGeo/airEnvelope/geoNorthAngle, setupAirPlanner, renderSketch/drawNorthArrow, renderPhoto, makeWorkbook/makeWordDocument/wordPhotoLayers/makeKmz/makeDropboxZip/makeBackup/restoreBackup.
+- Tests und genaue Browserunterstützung am aktuellen Repo prüfen; die früheren lokalen Testartefakte sind nicht automatisch im GitHub-Repo enthalten. Kein bestehender Gerätestest wird durch diese Dokumentation garantiert.
+
+## Zusammenarbeit
+Der Nutzer bespricht Ideen und UI/Arbeitsablauf zunächst mit ChatGPT, anschließend können klar abgegrenzte Entwicklungsaufträge an Codex übergeben werden. GitHub ist gemeinsame Quelle für Code und dokumentierte Entscheidungen; Änderungen nach Freigabe dort zusammenführen. Keine Veröffentlichung ungefragter Ideen.
