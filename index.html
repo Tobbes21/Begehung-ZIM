@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f2f4f8">
 <title>ZIM Begehung</title>
 <link rel="manifest" href="./manifest.json">
@@ -284,7 +284,7 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
   max-height:calc(100dvh - 22px);background:var(--white);overscroll-behavior:contain
 }
 /* Allow native scrolling without browser pinch zoom. Canvas gestures stay local. */
-html,.dialog{touch-action:pan-x pan-y}
+html,body,.dialog,.dialog-content,.project-form{touch-action:pan-x pan-y}
 .dialog::backdrop{background:#18233793}
 .dialog.wide,.dialog:has(#air-panel:not([hidden])){width:min(calc(100vw - 16px),1080px)}
 .dialog.sheet{margin:auto auto 0;border-radius:24px 24px 0 0;width:min(100%,620px)}
@@ -302,6 +302,10 @@ html,.dialog{touch-action:pan-x pan-y}
 #air-remove{min-height:48px;width:100%}
 #air-remove[hidden]{display:none}
 .air-panel{display:grid;gap:10px}
+.project-form.air-mode > :not(#air-planner),.project-form.air-mode #air-planner > :not(#air-panel){display:none!important}
+.project-form.air-mode #air-planner{border:0;padding:0;background:transparent}
+.dialog:has(.project-form.air-mode) .dialog-head [data-act="close-dialog"]{display:none!important}
+#air-back{min-height:50px;width:100%}
 .air-panel[hidden],.air-selected[hidden],#air-image[hidden],#air-viewport[hidden]{display:none}
 .air-search,.air-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 .air-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -309,6 +313,7 @@ html,.dialog{touch-action:pan-x pan-y}
 .air-result{text-align:left;justify-content:flex-start;white-space:normal;min-height:44px}
 .air-coords summary{padding:10px 0;cursor:pointer}
 #air-viewport{min-width:0;margin-inline:-12px;position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--stage)}
+.project-form.air-mode #air-viewport{margin-inline:0}
 .air-compass{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0005;color:#14263d;display:grid;place-items:center;pointer-events:none;z-index:2}
 .air-compass b{position:absolute;top:2px;font-size:10px;line-height:1}
 .air-compass i{display:block;width:14px;height:26px;margin-top:3px;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);background:#193864;transform-origin:center}
@@ -3688,6 +3693,8 @@ function setupAirPlanner(form,existingProject){
   const root=form.querySelector('#air-planner'),panel=root.querySelector('#air-panel');
   const get=id=>root.querySelector('#air-'+id);
   let generation=0,controller=null,preview=null,objectUrl=null,chosen=null,closed=false,searchGeneration=0;
+  const heading=dialog.querySelector('#dialog-title'),projectTitle=heading.textContent;
+  let originalScroll=0,searchedStation=null;
   const status=message=>{get('message').textContent=message;};
   const existingAir=Boolean(existingProject?.plan?.airSource || existingProject?.plan?.geo?.source==='wms');
   const removal=()=>form.elements.removePlan;
@@ -3715,7 +3722,17 @@ function setupAirPlanner(form,existingProject){
     preview=null;gesture=null;get('use').disabled=true;
     if(!keepImage)hidePreview();
   };
-  const clean=()=>{closed=true;searchGeneration++;discardPreview();};
+  const returnToProject=()=>{
+    if(panel.hidden)return;
+    searchGeneration++;discardPreview();get('results').replaceChildren();consumeTouch=false;
+    panel.hidden=true;form.classList.remove('air-mode');
+    get('toggle').setAttribute('aria-expanded','false');heading.textContent=projectTitle;
+    form.querySelector('button[type=submit]').disabled=false;
+    get('toggle').focus({preventScroll:true});dialog.scrollTop=originalScroll;
+  };
+  const cancelAir=event=>{if(!panel.hidden){event.preventDefault();returnToProject();}};
+  dialog.addEventListener('cancel',cancelAir);
+  const clean=()=>{closed=true;searchGeneration++;discardPreview();dialog.removeEventListener('cancel',cancelAir);};
   airDraftCleanup=clean;
   const setCenter=(lat,lon)=>{get('lat').value=lat.toFixed(7);get('lon').value=lon.toFixed(7);};
   const setProvider=key=>{get('source').value=Object.hasOwn(AIR_SOURCES,key)?key:'';};
@@ -3733,8 +3750,7 @@ function setupAirPlanner(form,existingProject){
         b.onclick=()=>{
           angle=0;discardPreview();setCenter(row[2],row[3]);setProvider(row[4]);
           get('query').value=row[1];get('results').replaceChildren();
-          if(!existingProject||!form.elements.stationNo.value)form.elements.stationNo.value=String(row[0]).padStart(4,'0');
-          if(!existingProject||!form.elements.station.value)form.elements.station.value=row[1];
+          searchedStation=row;
           status(Object.hasOwn(AIR_SOURCES,row[4])?'Bahnhof ausgewählt. Luftbild laden, dann Ausschnitt prüfen.':'Für '+row[4]+' ist noch kein Luftbilddienst verfügbar. Du kannst einen eigenen Lageplan importieren.');
           if(Object.hasOwn(AIR_SOURCES,row[4]))loadPreview();
         };
@@ -3779,6 +3795,10 @@ function setupAirPlanner(form,existingProject){
     try{
       const blob=await downloadAirFrame(selected.source,selected.bounds,width,height,selected.angle,abort.signal);
       if(closed||seq!==generation)return;
+      if(searchedStation){
+        if(!existingProject||!form.elements.stationNo.value)form.elements.stationNo.value=String(searchedStation[0]).padStart(4,'0');
+        if(!existingProject||!form.elements.station.value)form.elements.station.value=searchedStation[1];
+      }
       const ext=blob.type==='image/png'?'png':'jpg';
       const file=new File([blob],'Luftbild_'+cleanName(form.elements.station.value||'Bahnhof')+'.'+ext,{type:blob.type});
       const id=uid();
@@ -3786,15 +3806,27 @@ function setupAirPlanner(form,existingProject){
       form.elements.planFile.value='';
       if(form.elements.removePlan)form.elements.removePlan.checked=false;
       refreshSelected();
-      status('Ausschnitt übernommen. Speichere das Projekt.');panel.hidden=true;get('toggle').setAttribute('aria-expanded','false');
+      status('Ausschnitt übernommen. Speichere das Projekt.');returnToProject();
     }catch(error){if(!closed&&seq===generation){status(error.name==='AbortError'?'Zeitüberschreitung. Bitte erneut versuchen.':error.message);get('use').disabled=false;}}
-    finally{clearTimeout(timeout);if(controller===abort)controller=null;if(!closed&&!formBusy)form.querySelector('button[type=submit]').disabled=false;}
+    finally{clearTimeout(timeout);if(controller===abort)controller=null;if(!closed&&!formBusy&&panel.hidden)form.querySelector('button[type=submit]').disabled=false;}
   }
   get('toggle').onclick=()=>{
-    panel.hidden=!panel.hidden;get('toggle').setAttribute('aria-expanded',String(!panel.hidden));
-    if(!panel.hidden&&!get('query').value){get('query').value=form.elements.stationNo.value||form.elements.station.value;if(get('query').value)search();}
-    if(panel.hidden)discardPreview();
+    if(!panel.hidden||formBusy)return;
+    originalScroll=dialog.scrollTop;
+    discardPreview();
+    panel.hidden=false;form.classList.add('air-mode');heading.textContent='Luftbild automatisch erstellen';
+    get('toggle').setAttribute('aria-expanded','true');
+    form.querySelector('button[type=submit]').disabled=true;
+    heading.tabIndex=-1;heading.focus({preventScroll:true});dialog.scrollTop=0;
+    if(!get('query').value){
+      get('query').value=form.elements.stationNo.value||form.elements.station.value;
+      if(get('query').value)search();
+      else status('Bitte einen Bahnhof suchen oder Koordinaten und Bundesland eingeben.');
+    }else if(get('lat').value&&get('lon').value&&get('source').value){
+      status('Vorschau laden, um den Ausschnitt erneut zu prüfen.');
+    }
   };
+  get('back').onclick=()=>returnToProject();
   get('search').onclick=search;
   get('query').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();search();}};
   get('preview').onclick=loadPreview;
@@ -3890,6 +3922,7 @@ function airPlannerHtml(){
       <p class="muted" id="air-message" role="status">Für das Herunterladen wird Internet benötigt. Das gespeicherte Luftbild funktioniert offline.</p>
       <button id="air-use" type="button" class="primary strong" disabled>${icon('check')} Ausschnitt übernehmen</button>
       <small>Die tatsächliche Lagegenauigkeit muss bei Bedarf an einem bekannten Kontrollpunkt geprüft werden (Ziel: höchstens 3 m). Unterführungen sind im Luftbild nicht sichtbar.</small>
+      <button id="air-back" type="button" class="strong">${icon('back')} Zurück zu den Bahnhofsdaten</button>
     </div>
   </section>`;
 }
@@ -3912,8 +3945,8 @@ function projectDialog(project) {
   const getAirPlan=setupAirPlanner($('#project-form'),project);
   $('#project-form').addEventListener('submit',async event => {
     event.preventDefault();
-    if (formBusy) return;
     const form=event.currentTarget;
+    if (formBusy || form.classList.contains('air-mode')) return;
     const data=new FormData(form);
     const target=project || newProject();
     const values=Object.fromEntries(['stationNo','station','visit','author'].map(key => [key,data.get(key).trim()]));
@@ -4486,6 +4519,20 @@ app.addEventListener('keydown',event=>{
   [order[index],order[next]]=[order[next],order[index]];
   void savePositionOrder(order,no);
 });
+// Browser-level pinch is not an app zoom. Only a pair starting on the same
+// dedicated image surface may be processed by that surface's own gesture code.
+// A capturing, non-passive fallback is needed for Android scroll containers
+// where touch-action on an ancestor alone does not reliably suppress pinch.
+function blockPagePinch(event) {
+  if (!event.cancelable || event.touches.length<2) return;
+  const surfaces=Array.from(event.touches,touch=>touch.target?.closest?.('#air-viewport:not([hidden]),canvas.surface'));
+  if (!surfaces[0] || !surfaces.every(surface=>surface===surfaces[0])) event.preventDefault();
+}
+for (const type of ['touchstart','touchmove']) document.addEventListener(type,blockPagePinch,{capture:true,passive:false});
+// Some engines emit separate native gesture events instead of touch pinch.
+for (const type of ['gesturestart','gesturechange']) document.addEventListener(type,event=>{
+  if(event.cancelable)event.preventDefault();
+},{capture:true,passive:false});
 document.addEventListener('click',event => {
   const control=event.target.closest('[data-act]');
   if (!control || control.disabled || positionDrag || navigationBusy && state.editPositions) return;

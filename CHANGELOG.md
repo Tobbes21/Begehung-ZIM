@@ -1,6 +1,13 @@
 # Änderungshistorie
 
-## 22.12.2026 – v34 (Arbeitskopie, unveröffentlicht)
+## 22.12.2026 – v35 (veröffentlicht)
+- Globale Seitenzoom-Sperre verstärkt (Viewport und Multi-Touch-Guard); nur lokale Foto-/Lageplan-/Luftbildgesten bleiben möglich. Browser-Test bestätigt gesperrte Zwei-Finger-Gesten in Projektmaske und Luftbildmenü, gemischte Berührungen, Einfinger-Scrollen und bestehende Bildgesten. Echter Tablet-Test noch offen.
+- Luftbildauswahl als getrennte Ansicht bei neuem und bestehendem Projekt; Bahnhofsdaten und Speicheraktionen ausgeblendet.
+- Zurück-Button unten; Übernahme kehrt ebenfalls zurück. Unbestätigte Luftbildauswahl verändert keine Bahnhofsfelder, bestehende Planentwürfe bleiben erhalten.
+- Cache v35; keine Datenmigration.
+- JavaScript-Syntax und simulierter Tablet-Browserregressionstest (720 × 1152) inkl. Luftbildgesten, Projektanlage/-bearbeitung, Export und Offline-Neustart bestanden. Kein physischer Gerätetest.
+
+## 22.12.2026 – v34 (veröffentlicht, Commit 9f04630)
 - Browser-Pinch in der App und in Dialogen unterbunden, Luftbildvorschau im Projektformular vergrößert.
 - Word-Export filtert dokumentinternen Bearbeitungs- und Schreibschutz einschließlich Empfehlung. Vorlage unverändert.
 - JPG-Export zeichnet gleich große Positionskreise mit einheitlicher Schrift und Randstärke ohne Abstandsprüfung oder Verschieben.

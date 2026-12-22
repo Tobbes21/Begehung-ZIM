@@ -2,8 +2,15 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
-## Arbeitsstand v34
-Basis ist main 206665b. Die Veröffentlichung steht aus.
+## Aktueller Stand v35
+Basis: veröffentlichter main-Commit v34 9f04630095406e6bffb3d1383bb549f599b78bd6.
+- Browser-Seitenzoom zusätzlich über feste Viewport-Skalierung und nicht-passiven Multi-Touch-Guard unterbunden. Nur zwei Berührungen innerhalb derselben expliziten Bild-/Kartensurface werden der lokalen Gestenlogik überlassen; gemischte Gesten werden blockiert. Einfinger-Scrollen bleibt erhalten. Simulierte Tests bestanden, Geräte-/Browser-Zoom-Override kann nur am echten Tablet geprüft werden.
+- Die automatische Luftbildauswahl ist innerhalb des Projektdialogs eine eigene Ansicht; normale Bahnhofsfelder und Projektaktionen sind ausgeblendet. „Zurück zu den Bahnhofsdaten“ unten und Dialog-Abbruch führen zur Projektmaske zurück, ohne Eingaben oder das bisher gewählte/gespeicherte Luftbild zu verwerfen.
+- Suchergebnisse werden erst bei Übernahme eines Luftbildes in Bahnhofsdaten übernommen; während der Auswahl erfolgen keine Projekt-Speicherungen. Luftbildübernahme kehrt ebenfalls zur Projektmaske zurück.
+- Simulierter Tablet-Browsertest (720 × 1152, lokales WMS-Testbild) bestanden: Neu-/Bearbeitungsdialog, Zurück, Luftbildgesten, Georeferenzierung, Offline-Neustart. Physischer Tablet-Test offen.
+
+## Veröffentlichter Stand v34
+Commit 9f04630095406e6bffb3d1383bb549f599b78bd6.
 - Die Seite und Dialoge erlauben natives Scrollen per Finger und unterbinden den Browser-Pinch über CSS. Die internen Gesten bleiben aktiv. Bei geöffnetem Luftbildbereich wird der Projektdialog breiter. Die Vorschau wächst proportional und bleibt im scrollbaren Formular.
 - Der JPG-Lageplan verwendet für alle Positionskreise denselben Radius und Rand. Die längste Nummer bestimmt die gemeinsame Schriftgröße. Sehr nahe Kreise können sich überdecken, da ihre Koordinaten erhalten bleiben.
 - Einzel- und Sammel-Word-Export entfernen in der Kopie von word/settings.xml gegebenenfalls documentProtection und writeProtection einschließlich Schreibschutzempfehlung. Die gelieferte Vorlage enthält beide Elemente derzeit nicht. Die geschützte Ansicht von Office bleibt unabhängig davon möglich.
