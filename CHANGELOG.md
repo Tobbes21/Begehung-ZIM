@@ -1,5 +1,10 @@
 # Änderungshistorie
 
+## 22.12.2026 – v41 (veröffentlicht)
+- Frontfoto & Maße: Einfinger-Wischen auf freier Bildfläche scrollt die Seite im Auswahlmodus ohne aktive Markierung. Bei angewählter Markierung, anderen Werkzeugen und Symbol-Drag-and-Drop bleibt Scrollen über dem Foto gesperrt. S-Pen, Antippen zur Abwahl und Zweifingerzoom/-pan unverändert.
+- Vertikale Scrollschwelle 8 CSS-Pixel; Scrollen folgt der Fingerbewegung ohne zusätzlichen Nachlauf. Bei Wechsel zum Zweifingerzoom werden Berührungspunkte auf die nun sichtbare Canvasposition umgerechnet.
+- Cache v41. Keine Datenmigration. Syntax und simulierte Pointer-/Canvas-Tests für Scrollen, Auswahl, Zeichnen, Symbol-Drag/Drop, Stift und Pinch-Wechsel bestanden; FIA-/DSA-, Excel-, Backup- und Cache-Regressionen bestanden (simuliert). Echter Browser und physisches Tablet nicht geprüft, da Chromium-Binärdatei fehlt.
+
 ## 22.12.2026 – v40 (veröffentlicht, einschließlich v38/v39)
 - DSA mit bereitgestelltem Foto als zusätzliche, eigene Bestands-Bildkarte in der Kategorie Dynamische Schriftanzeiger. Gespeicherter Typ „DSA“; Synchronisierung und Exporte über bestehende Bestandszuordnung.
 - Cache v40 mit elf Bild-Assets. Öffentliche Verwendung der gelieferten Referenzbilder vom Nutzer bestätigt. Keine Migration.

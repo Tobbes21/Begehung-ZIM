@@ -2,6 +2,11 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
+## Veröffentlichter Stand v41
+- Frontfoto & Maße (Neuer und Bestands-ZIM): Mit einem Finger über freie Bildfläche scrollen, wenn „Auswahl“ aktiv und keine Markierung angewählt ist. Bei Symbolkontakt/aktiver Markierung oder anderen Werkzeugen kein Scrollen über dem Foto. Ein Symbol aus der Symbolleiste hineinziehen bleibt ein eigener Vorgang ohne Seitenscrollen. S-Pen-Bedienung sowie Bildzoom/-verschiebung mit zwei Fingern bleiben unverändert.
+- Einfinger-Scrollen ab 8 CSS-Pixel vertikaler Bewegung, ohne zusätzlichen Nachlauf. Berührungspunkte werden beim Übergang zum Zweifingergestus aus Bildschirmkoordinaten neu berechnet. Andere Fotoansichten und Lagepläne unverändert.
+- Cache v41, keine Datenmigration. JavaScript-Syntax und simulierte Gesten-/Canvas- und v40-Regressionsprüfungen (FIA/DSA, Excel, Sicherung, Cache) bestanden. Browser-/Samsung-/S-Pen-Praxistest offen.
+
 ## Veröffentlichter Stand v40
 - DSA (Dynamischer Schriftanzeiger) als eigener Bestands-Anzeigertyp mit dem bereitgestellten Referenzfoto, separater Bildgruppe und Wert „DSA“. Zuordnung zum neuen ZIM, Equipmentliste und Sicherung nutzen dieselbe vorhandene Feldlogik. Neuer-ZIM-Eingabe unverändert.
 - Cache v40, elf lokale Referenzbilder insgesamt; öffentliche Verwendung der gelieferten Referenzbilder vom Nutzer bestätigt. Keine zusätzliche Datenmigration.

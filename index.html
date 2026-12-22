@@ -3182,7 +3182,13 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     draft=null;
     temporaryPin=null;
   }
-  function touchPoints() {return [...pointers.values()].filter(point => point.type==='touch');}
+  function touchPoints() {
+    // Reproject from viewport coordinates because a one-finger scroll can
+    // move the canvas before a second finger begins a photo gesture.
+    const area=canvas.getBoundingClientRect();
+    return [...pointers.values()].filter(point=>point.type==='touch')
+      .map(point=>({...point,x:point.clientX-area.left,y:point.clientY-area.top}));
+  }
   function startPinch() {
     const [a,b] = touchPoints();
     if (!b) return;
@@ -3262,7 +3268,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     event.preventDefault();
     try {canvas.setPointerCapture(event.pointerId);} catch {} // document-level fallback below
     const point = screen(event);
-    pointers.set(event.pointerId,{...point,type:event.pointerType});
+    pointers.set(event.pointerId,{...point,type:event.pointerType,clientX:event.clientX,clientY:event.clientY});
     if (touchPoints().length>=2) {
       if (!pinch) startPinch();
       redraw();
@@ -3371,6 +3377,14 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
         } else {
           const index=topAnnotationIndex(objects,object=>hitObject(object,start,12/scale));
           startObjectMove(motion,index);
+          // Only a gesture starting on empty space with no active selection
+          // may scroll the combined front-photo form. Keep touch-action:none
+          // so the browser cannot interrupt object drags or two-finger zoom.
+          if (index<0 && !selected && event.pointerType==='touch' && isCombinedEditor(editor)) {
+            motion.mode='page-scroll';
+            motion.scrollStartY=motion.scrollY=event.clientY;
+            motion.scrolling=false;
+          }
         }
       } else if (inside(start)) {
         motion.mode=editor.tool;
@@ -3390,7 +3404,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
   function move(event) {
     if (!pointers.has(event.pointerId)) return;
     const point=screen(event);
-    pointers.set(event.pointerId,{...point,type:event.pointerType});
+    pointers.set(event.pointerId,{...point,type:event.pointerType,clientX:event.clientX,clientY:event.clientY});
     if (pinch) {
       movePinch();
       redraw();
@@ -3398,6 +3412,15 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     }
     const motion=manipulation;
     if (motion?.id!==event.pointerId) return;
+    if (motion.mode==='page-scroll') {
+      if (!motion.scrolling && Math.abs(event.clientY-motion.scrollStartY)<8) return;
+      motion.scrolling=true;
+      motion.moved=true;
+      // Viewport deltas, not canvas deltas: the canvas itself scrolls away.
+      window.scrollBy(0,motion.scrollY-event.clientY);
+      motion.scrollY=event.clientY;
+      return;
+    }
     const dx=point.x-motion.point.x,dy=point.y-motion.point.y;
     if (Math.hypot(dx,dy)>(event.pointerType==='touch'?3:2)) motion.moved=true;
     const current=toImage(point);
@@ -3445,7 +3468,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
   function end(event,cancelled=false) {
     if (!pointers.has(event.pointerId)) return;
     // Fast S-Pen drags can deliver their final position only on pointerup.
-    if (!cancelled && !pinch && manipulation?.id===event.pointerId && ['object','resize','mast-resize','endpoint','pin','deselect','map-edit-pin'].includes(manipulation.mode)) move(event);
+    if (!cancelled && !pinch && manipulation?.id===event.pointerId && ['object','resize','mast-resize','endpoint','pin','deselect','map-edit-pin','page-scroll'].includes(manipulation.mode)) move(event);
     pointers.delete(event.pointerId);
     if (pinch) {
       if (touchPoints().length>=2) startPinch();
