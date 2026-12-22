@@ -1,5 +1,10 @@
 # Änderungshistorie
 
+## 22.12.2026 – v36 (veröffentlicht)
+- Lageplan: eigener Positionsbearbeitungsmodus mit Auswahl, Verschieben, Abwahl, explizitem Speichern und Abbrechen, auch in Großansicht.
+- Entwürfe bleiben im RAM; erst erfolgreiche Projektspeicherung übernimmt Pins. Georeferenzierte Koordinaten und Exporte folgen, originale GPS-/EXIF-Daten und Positionsnummern bleiben erhalten.
+- Cache v36; keine Datenmigration. Simulierte Tablet-Regression (720 × 1152) für mehrere Pins, Touch/Stift, Großansicht, Abbrechen, IndexedDB, JPG/KMZ und Offline-Neustart bestanden. Physischer Tablet-/S-Pen-Test offen.
+
 ## 22.12.2026 – v35 (veröffentlicht)
 - Globale Seitenzoom-Sperre verstärkt (Viewport und Multi-Touch-Guard); nur lokale Foto-/Lageplan-/Luftbildgesten bleiben möglich. Browser-Test bestätigt gesperrte Zwei-Finger-Gesten in Projektmaske und Luftbildmenü, gemischte Berührungen, Einfinger-Scrollen und bestehende Bildgesten. Echter Tablet-Test noch offen.
 - Luftbildauswahl als getrennte Ansicht bei neuem und bestehendem Projekt; Bahnhofsdaten und Speicheraktionen ausgeblendet.

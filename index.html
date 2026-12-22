@@ -240,6 +240,9 @@ summary{font-weight:680;cursor:pointer;padding:12px 0;min-height:44px}
 .surface{display:block;width:100%;height:clamp(280px,57vh,640px);touch-action:none;cursor:crosshair;background:var(--stage)}
 .surface.read-only{cursor:grab}
 .project-map .stage-title{justify-content:flex-end}
+.map-edit-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stage-title .map-edit-controls button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.map-edit-hint{padding:7px 10px;color:var(--ink);background:var(--blue-soft);font-size:.87rem;font-weight:600}
 .project-map .surface{height:clamp(240px,calc(100dvh - 340px),690px)}
 .map-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:9px 11px;background:var(--white);color:var(--ink);font-size:.84rem}
 .map-legend:empty{display:none}
@@ -1940,6 +1943,61 @@ let projects = [];
 let cameraTarget = null;
 let formBusy = false;
 let gestureSurface = null;
+// Draft positions live exclusively in memory until the explicit save succeeds.
+let mapEditSession=null;
+const mapEditFor=project=>project&&mapEditSession?.project===project&&mapEditSession.planId===project.plan?.id?mapEditSession:null;
+function mapEditControls(project) {
+  const draft=mapEditFor(project),hasPins=project.positions.some(pos=>pos.pin);
+  return `<div class="map-edit-controls">${button(draft?'Positionen speichern':'Positionen anpassen','map-edit',{icon:draft?'check':'pencil',className:'strong'+(draft?' primary':''),attributes:`aria-pressed="${Boolean(draft)}"${!hasPins||draft?.saving?' disabled':''}`})}
+    ${button('Abbrechen','map-edit-cancel',{attributes:draft?'':'hidden'})}</div>`;
+}
+const mapEditHint=project=>`<p class="map-edit-hint" ${mapEditFor(project)?'':'hidden'}>Nummer antippen, ziehen und zum Abwählen daneben tippen. Änderungen erst mit „Positionen speichern“ übernehmen.</p>`;
+function syncMapEditControls(project) {
+  const draft=mapEditFor(project);
+  for(const control of document.querySelectorAll('[data-act="map-edit"]')){
+    control.innerHTML=icon(draft?'check':'pencil')+' '+(draft?'Positionen speichern':'Positionen anpassen');
+    control.classList.toggle('primary',Boolean(draft));
+    control.setAttribute('aria-pressed',String(Boolean(draft)));
+    control.disabled=Boolean(draft?.saving)||!project.positions.some(pos=>pos.pin);
+  }
+  for(const control of document.querySelectorAll('[data-act="map-edit-cancel"]')){
+    control.hidden=!draft;control.disabled=Boolean(draft?.saving);
+  }
+  for(const hint of document.querySelectorAll('.map-edit-hint'))hint.hidden=!draft;
+  gestureSurface?.redraw();modalSurface?.redraw();
+}
+async function toggleMapEdit(project) {
+  const current=mapEditFor(project);
+  if(!current){
+    if(!project?.plan||!project.positions.some(pos=>pos.pin))return;
+    mapEditSession={project,planId:project.plan.id,pins:new Map(),selected:null,saving:false};
+    syncMapEditControls(project);return;
+  }
+  if(current.saving||formBusy)return;
+  if(!current.pins.size){mapEditSession=null;syncMapEditControls(project);return;}
+  if([...current.pins.keys()].some(pos=>!project.positions.includes(pos)))throw new Error('Die Positionsliste wurde geändert. Bitte die Anpassung abbrechen.');
+  current.saving=true;formBusy=true;syncMapEditControls(project);
+  // Save a separate snapshot so a failed write cannot leak new coordinates
+  // into the visible project, exports or future automatic saves.
+  try{
+    const snapshot=structuredClone(project);
+    for(const [pos,pin] of current.pins){
+      const target=snapshot.positions[project.positions.indexOf(pos)];
+      target.pin={...pin};delete target.pinNeedsReview;
+    }
+    initializeMapNumbers(snapshot);
+    await saveProject(snapshot);
+    for(const [pos,pin] of current.pins){pos.pin={...pin};delete pos.pinNeedsReview;}
+    initializeMapNumbers(project);
+    mapEditSession=null;
+    notify('Positionen gespeichert');
+  }catch(error){report(error);notify('Speichern fehlgeschlagen – Entwurf bleibt erhalten.');}
+  finally{current.saving=false;formBusy=false;syncMapEditControls(project);}
+}
+function cancelMapEdit(project){
+  if(mapEditFor(project)?.saving)return;
+  mapEditSession=null;syncMapEditControls(project);
+}
 const toolsList = [['select','Auswahl','select'],['free','Freihand','pencil'],['erase','Radierer','eraser'],
   ['arrow','Pfeil','arrow'],['distance','Abstand','distance'],['text','Text','text']];
 const SYMBOL_GROUPS = {zim:{label:'ZIM',icon:'monitor'},mast:{label:'Mast',icon:'mast'},other:{label:'Sonstiges',icon:'grid'}};
@@ -2084,8 +2142,8 @@ function projectMapHtml(project) {
     <h2>Kein Lageplan hinterlegt</h2>${button('Lageplan hinzufügen','edit-project',{icon:'upload'})}
   </section>`;
   return `<section class="stage-card project-map"><div class="stage-title">
-    ${button('Skizze speichern','save-sketch',{icon:'download'})}${button('Groß anzeigen','show-plan',{icon:'fit'})}
-    </div><canvas class="surface read-only" id="stage" tabindex="0" aria-label="Lageplan des Bahnhofs"></canvas>
+    ${mapEditControls(project)}${button('Skizze speichern','save-sketch',{icon:'download'})}${button('Groß anzeigen','show-plan',{icon:'fit'})}
+    </div>${mapEditHint(project)}<canvas class="surface" id="stage" tabindex="0" aria-label="Lageplan des Bahnhofs"></canvas>
     ${mapLegend(project)}${geoControls(project)}</section>`;
 }
 function positionSummaryHtml(project,position) {
@@ -2413,7 +2471,7 @@ function render({preserve = false} = {}) {
   } else if (stage) {
     const photo = state.position && currentStagePhoto(state.position);
     gestureSurface = createSurface(stage,photo ? {photo} : {project:state.project,
-      position:state.position,editable:state.step===1 && Boolean(state.position)});
+      position:state.position,editable:state.step===1 && Boolean(state.position),mapEditor:!state.position&&state.projectTab==='map'});
   }
   syncGpsTracker();
 }
@@ -2668,13 +2726,23 @@ function symbolDeletePoint(outline,grips,width,height) {
   return candidates.find(p=>separation(p)>=44 && outside(p)>=22)
     || candidates.reduce((best,p)=>Math.min(separation(p),100)+Math.min(outside(p),25)>Math.min(separation(best),100)+Math.min(outside(best),25)?p:best);
 }
-function createSurface(canvas,{project,position,editable,photo,editor,calibration,onCalibrationPin}) {
+function createSurface(canvas,{project,position,editable,photo,editor,calibration,onCalibrationPin,mapEditor=false}) {
   const ctx = canvas.getContext('2d');
   const ref = photo || project?.plan;
   if (!ref) return null;
   let alive = true, image, width=0, height=0, pixelRatio=1, cellWidth=1000, cellHeight=1000;
   let zoom=1, tx=0, ty=0, scale=1, manipulation=null, draft=null, temporaryPin=null, pinch=null;
   const pointers = new Map();
+  const mapDraft=()=>mapEditor?mapEditFor(project):null;
+  const displayedPin=pos=>mapDraft()?.pins.get(pos)||pos.pin;
+  function hitMapPosition(point,precise){
+    const hits=project.positions.filter(pos=>displayedPin(pos)).map(pos=>{
+      const pin=displayedPin(pos),center=toScreen({x:pin.x*cellWidth,y:pin.y*cellHeight});
+      return {pos,distance:Math.hypot(center.x-point.x,center.y-point.y)};
+    }).sort((a,b)=>a.distance-b.distance);
+    const nearest=hits[0];
+    return nearest&&nearest.distance<=(precise||mapDraft()?.selected?radius(nearest.pos===mapDraft()?.selected)+3:pinHitRadius())?nearest.pos:null;
+  }
   function screen(event) {
     const area = canvas.getBoundingClientRect();
     return {x:event.clientX-area.left,y:event.clientY-area.top};
@@ -2782,10 +2850,12 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     }
     ctx.restore();
     if (project) {
-      const positions = posSorted(project).sort((a,b) => Number(a===position)-Number(b===position));
+      const map=mapDraft(),active=map?map.selected:position;
+      const positions = posSorted(project).sort((a,b) => Number(a===active)-Number(b===active));
       for (const pos of positions) {
-        const pin = pos===position ? temporaryPin || pos.pin : pos.pin;
-        if (pin) drawPin(ctx,tx+pin.x*cellWidth*scale,ty+pin.y*cellHeight*scale,pos,radius(pos===position),pos===position);
+        const moving=map?manipulation?.mode==='map-edit-pin'&&manipulation.position===pos:pos===position;
+        const pin = (moving&&temporaryPin)||displayedPin(pos);
+        if (pin) drawPin(ctx,tx+pin.x*cellWidth*scale,ty+pin.y*cellHeight*scale,pos,radius(pos===active),pos===active);
       }
     }
     if(calibration){
@@ -2889,6 +2959,9 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
         changed=true;
       }
       if (changed) syncEditor();
+    }
+    if(revert&&manipulation?.mapSession===mapDraft()&&manipulation?.mapSession){
+      manipulation.mapSession.selected=manipulation.previousMapSelection;
     }
     manipulation=null;
     draft=null;
@@ -3013,7 +3086,20 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
         if (directSymbol<0) directSymbol=topAnnotationIndex(objects,object=>symbolHit(object,14));
       }
     }
-    if (calibration && primary && inside(start)) motion.mode='calibration-tap';
+    const map=mapDraft();
+    if(map&&primary){
+      motion.mode='map-edit-idle';
+      if(!map.saving){
+        const hit=hitMapPosition(point,precise);
+        motion.mapSession=map;motion.previousMapSelection=map.selected;
+        map.selected=hit;
+        if(hit){
+          const pin=displayedPin(hit);
+          motion.mode='map-edit-pin';motion.position=hit;
+          motion.offset={x:start.x-pin.x*cellWidth,y:start.y-pin.y*cellHeight};
+        }
+      }
+    } else if (calibration && primary && inside(start)) motion.mode='calibration-tap';
     else if (project && editable && position && primary) {
       const active = position.pin && toScreen({x:position.pin.x*cellWidth,y:position.pin.y*cellHeight});
       if (active && Math.hypot(active.x-point.x,active.y-point.y)<pinHitRadius()) {
@@ -3103,7 +3189,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
       tx=motion.tx+dx;
       ty=motion.ty+dy;
       constrain();
-    } else if (motion.mode==='pin') {
+    } else if (motion.mode==='pin'||motion.mode==='map-edit-pin'&&motion.mapSession===mapDraft()&&!motion.mapSession.saving) {
       temporaryPin=normalized({x:current.x-motion.offset.x,y:current.y-motion.offset.y});
     } else if (motion.mode==='object' && motion.moved) {
       const object=editor.photo.objects[motion.index], original=motion.snapshot[motion.index];
@@ -3143,14 +3229,14 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
   function end(event,cancelled=false) {
     if (!pointers.has(event.pointerId)) return;
     // Fast S-Pen drags can deliver their final position only on pointerup.
-    if (!cancelled && !pinch && manipulation?.id===event.pointerId && ['object','resize','mast-resize','endpoint','pin','deselect'].includes(manipulation.mode)) move(event);
+    if (!cancelled && !pinch && manipulation?.id===event.pointerId && ['object','resize','mast-resize','endpoint','pin','deselect','map-edit-pin'].includes(manipulation.mode)) move(event);
     pointers.delete(event.pointerId);
     if (pinch) {
       if (touchPoints().length>=2) startPinch();
       else {
         pinch=null;
         // The editor stops moving the photo as soon as the second finger lifts.
-        if (!editor) {
+        if (!editor && !mapDraft()) {
           const remaining=[...pointers.entries()][0];
           if (remaining) manipulation={id:remaining[0],point:remaining[1],tx,ty,mode:'pan',moved:false};
         }
@@ -3173,6 +3259,12 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
         editor.tool='select';
         syncEditor();
       }
+      if(motion.mode==='map-edit-pin'&&motion.mapSession===mapDraft()&&!motion.mapSession.saving&&motion.moved&&temporaryPin){
+        const original=motion.position.pin;
+        if(original.x===temporaryPin.x&&original.y===temporaryPin.y)motion.mapSession.pins.delete(motion.position);
+        else motion.mapSession.pins.set(motion.position,{...temporaryPin});
+        // Only the draft changed; the underlying project and IndexedDB remain untouched.
+      }
       if (motion.mode==='pin' && motion.moved && temporaryPin) writePin(project,position,temporaryPin);
       else if(motion.mode==='pin' && position.pinNeedsReview && !motion.moved) writePin(project,position,position.pin);
       if (motion.mode==='map-tap' && !motion.moved) writePin(project,position,normalized(motion.start));
@@ -3194,6 +3286,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     }
     stopManipulation(cancelled);
     redraw();
+    if(mapDraft()){if(canvas.id==='modal-plan')gestureSurface?.redraw();else modalSurface?.redraw();}
   }
   canvas.addEventListener('pointerdown',down);
   canvas.addEventListener('pointermove',move);
@@ -3680,13 +3773,14 @@ function showPlan() {
       <div class="dialog-actions">${button('Lageplan hinzufügen','edit-project',{icon:'upload',className:'primary'})}</div>`);
     return;
   }
-  openDialog('Lageplan · '+project.station,`<div class="stage-card"><canvas id="modal-plan" class="surface" tabindex="0" aria-label="Lageplan mit Bereichsnummern"></canvas>
+  const editOverview=!active&&state.projectTab==='map';
+  openDialog('Lageplan · '+project.station,`${editOverview?mapEditControls(project)+mapEditHint(project):''}<div class="stage-card"><canvas id="modal-plan" class="surface" tabindex="0" aria-label="Lageplan mit Bereichsnummern"></canvas>
     ${mapLegend(project,active)}${airCredit(project.plan)?'<small class="muted">'+e(airCredit(project.plan))+'</small>':''}</div>
     <div class="dialog-tools">${button('Einpassen','modal-fit',{icon:'fit'})}
       ${button('Zoom +','modal-zoom',{value:1.35})}${button('Zoom −','modal-zoom',{value:.74})}
       ${button('Skizze speichern','save-sketch',{icon:'download'})}</div>
     ${active ? `<small class="map-current">${currentMapKey(project,active)}</small><small>Tippen setzt die Nummer. Ziehen verschiebt sie.</small>` : ''}`,{wide:true});
-  modalSurface=createSurface($('#modal-plan'),{project,position:active,editable:Boolean(active)});
+  modalSurface=createSurface($('#modal-plan'),{project,position:active,editable:Boolean(active),mapEditor:editOverview});
 }
 let airDraftCleanup=null;
 function setupAirPlanner(form,existingProject){
@@ -4154,7 +4248,12 @@ app.addEventListener('keydown',event => {
 });
 async function activate(action,value,node) {
   const {project,position,editor}=state;
+  if(mapEditFor(project)&&!['map-edit','map-edit-cancel','show-plan','close-dialog','modal-fit','modal-zoom'].includes(action)){
+    notify('Bitte zuerst Positionen speichern oder abbrechen.');return;
+  }
   switch (action) {
+    case 'map-edit': await toggleMapEdit(project);break;
+    case 'map-edit-cancel': cancelMapEdit(project);break;
     case 'home':
       if (!database || formBusy) return;
       await leavePosition();
@@ -4433,7 +4532,7 @@ async function activate(action,value,node) {
   }
 }
 const exclusiveActions=new Set(['home','open-project','new-position','open-position','area-photos','project-tab','position-back','finish','finish-anyway',
-  'confirm-delete-project','confirm-delete-position','confirm-delete-photo','edit-positions']);
+  'confirm-delete-project','confirm-delete-position','confirm-delete-photo','edit-positions','map-edit','map-edit-cancel']);
 let navigationBusy=false;
 let positionDrag=null;
 function dragRows(list) {return [...list.querySelectorAll('[data-position-no]')];}

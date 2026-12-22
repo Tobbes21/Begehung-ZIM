@@ -2,7 +2,13 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
-## Aktueller Stand v35
+## Aktueller Stand v36
+Basis: veröffentlichter main-Commit v35 38b16a2af627ad1767837d5eb7ef4449956362e2.
+- Lageplanübersicht und Großansicht bieten „Positionen anpassen“ bzw. „Positionen speichern“. Auswahl durch Antippen, Ziehen per Finger oder Stift, Abwahl auf freier Kartenfläche; Zwei-Finger-Zoom/Pan bleiben erhalten. Abbrechen verwirft den Entwurf; Wechsel/Export erfordert Speichern oder Abbrechen.
+- Entwurf nur im Arbeitsspeicher, keine Änderung am Projekt bis zum erfolgreichen transaktionalen Speichern. Danach verwenden Lageplan, Sicherung und neue Exporte die neuen Pins. Georeferenzierte Standortkoordinaten werden neu abgeleitet; ursprüngliche GPS-/EXIF-Messungen bleiben unverändert. Positionsnummern und Zuordnung bleiben erhalten.
+- Simulierter Tablet-Browsertest (720 × 1152) inkl. Touch-/Stiftauswahl, Verschieben mehrerer Pins, Abwahl, gespeicherter Datensatz vor/nach Speichern, Großansicht, Abbrechen, JPG/KMZ-Export und Offline-Neustart bestanden. Kein physischer Gerätetest.
+
+## Veröffentlichter Stand v35
 Basis: veröffentlichter main-Commit v34 9f04630095406e6bffb3d1383bb549f599b78bd6.
 - Browser-Seitenzoom zusätzlich über feste Viewport-Skalierung und nicht-passiven Multi-Touch-Guard unterbunden. Nur zwei Berührungen innerhalb derselben expliziten Bild-/Kartensurface werden der lokalen Gestenlogik überlassen; gemischte Gesten werden blockiert. Einfinger-Scrollen bleibt erhalten. Simulierte Tests bestanden, Geräte-/Browser-Zoom-Override kann nur am echten Tablet geprüft werden.
 - Die automatische Luftbildauswahl ist innerhalb des Projektdialogs eine eigene Ansicht; normale Bahnhofsfelder und Projektaktionen sind ausgeblendet. „Zurück zu den Bahnhofsdaten“ unten und Dialog-Abbruch führen zur Projektmaske zurück, ohne Eingaben oder das bisher gewählte/gespeicherte Luftbild zu verwerfen.

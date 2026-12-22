@@ -8,7 +8,7 @@ Stand 22.12.2026. Diese Liste enthält Diskussionsideen. Erst konkrete Freigabe 
 | 2 | Projektweite Vollständigkeitsprüfung | Alle offenen Angaben je Position anzeigen, direkt dorthin springen; einzelne Positionen werden bereits geprüft. |
 | 3 | Datensicherung und Wiederherstellung | Autosave/Backup bestehen teilweise; Papierkorb und Recover, Speicherwarnung, Export-Integrität prüfen. Kein Cloud-Zwang. |
 | 4 | Equipmentlisten-Import | Vorbereitung im Büro, Mapping/Validierung der Excel-Spalten, Dubletten verhindern; erst mit Beispiel-Datei und Freigabe. |
-| 5 | Interaktiver Lageplan | Pin-Detailvorschau, Filter, Entfernungsmessung, Nord-Reset, ggf. Wechsel Plan/Luftbild, GPS-Anzeige. Bestehende Funktionen nicht erneut bauen. |
+| 5 | Interaktiver Lageplan | Pin-Detailvorschau, Filter, Entfernungsmessung, Nord-Reset, ggf. Wechsel Plan/Luftbild, GPS-Anzeige. Verschieben vorhandener Pins mit expliziter Speicherung ist in v36 umgesetzt. Bestehende Funktionen nicht erneut bauen. |
 | 6 | Bildbearbeitung weiterentwickeln | Sperren, Ebenen-Sichtbarkeit, Ausrichtung, Winkel, Wiederholen, optionale zusätzliche Symbole, manuelles Unkenntlichmachen; Objektkopie existiert bereits. |
 | 7 | Export ergänzen | DXF getrennte CAD-Layer mit Koordinatensystem; druckfertiges PDF. Genaue Formate vorab abstimmen. |
 | 8 | Erfassungsblatt | Betriebliche Vorlage erhalten; nur abgestimmte Spalten, ggf. 0-IBN/Planer, Koordinaten nach Vorgabe. Nicht ohne Vorlagentest. |
