@@ -2,6 +2,11 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
+## Veröffentlichter Stand v45 – Designrunde
+- Basis: verifizierter main-Commit `523b145f9771b50f2e333eeffbedfec32d72f220` (v44). Veröffentlichung auf main vom Nutzer am 23.12.2026 freigegeben.
+- Zweite Designrunde nach DESIGN.md, mit Lucide-SVGs und verbesserten Kontrasten, Auswahlzuständen, Formularen und Navigation. Foto-Markierungen direkt löschbar, bestehende Undo-Logik bleibt erhalten. Keine Änderung an gespeicherten Daten, ZIM-Symbolen, Exportlogik oder Word-Vorlage. App-Shell/Cache v45, kein Migrationsbedarf.
+- Automatisierte Chromium- und axe-core-Tests im Tabletformat, weitere Prüfergebnisse siehe DESIGN.md. Physischer Samsung-/S-Pen-Test ausstehend.
+
 ## Veröffentlichter Stand v44
 - Bildbearbeitung startet grundsätzlich mit „Auswahl“ bei neuen und bestehenden ZIM. Gilt auch nach Fotoaufnahme/Dateiauswahl und beim Wiederöffnen. Freihand muss ausdrücklich aktiviert werden.
 - Cache v44 und HTML-Version v44. Keine Migration; WebKit-Tablet-Test der Fotoübernahme, Werkzeugwahl und Wiederöffnung beider Positionstypen sowie simulierte Gesten-/Cache-/Exportregressionen bestanden. Physischer Samsung-/S-Pen-Test offen.

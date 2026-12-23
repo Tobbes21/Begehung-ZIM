@@ -1,5 +1,10 @@
 # Änderungshistorie
 
+## 23.12.2026 – v45 (veröffentlicht auf main)
+- Zweite Designrunde für Tablet: klarere Projektnavigation, Karten und Status, Auswahlzustände, Formulare, Buttons, Foto-Werkzeugleiste, Exportdialog und Einstellungen. Lokale Lucide-Icons, zusätzliche Accessibility-Verbesserungen nach Vercel Web Interface Guidelines. Direkte Aktion zum Löschen ausgewählter Fotomarkierungen samt Rückgängig.
+- App-Shell, Manifest und Cache v45 abgestimmt; keine Datenmigration oder neue Laufzeitabhängigkeit. ZIM-Symbole, Fotogeometrie, fachliche Logik und Word-Vorlage unverändert.
+- Chromium/Playwright, axe-core und Lighthouse verfügbar; Teststand siehe DESIGN.md. Physischer Android-/S-Pen-Test, Word-Sichtprüfung und Lesbarkeit bei Sonnenlicht offen.
+
 ## 22.12.2026 – v44 (veröffentlicht auf main)
 - Bildbearbeitung startet bei allen Fotos (Neuer und Bestands-ZIM, Aufnahme/Dateiauswahl sowie Wiederöffnung) im Werkzeug „Auswahl“. Freihand nur durch ausdrückliche Auswahl des Werkzeugs.
 - Cache und sichtbare Version v44. Keine Migration. JavaScript-Syntax, WebKit-Tablet-Test der Fotoübernahme und Werkzeugwahl bei beiden Positionstypen, simulierte Gesten-/Cache- und Exportregressionen bestanden. Physischer Samsung-/S-Pen-Test offen.
