@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="only light">
 <title>ZIM Begehung</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <style>
 :root {
-  color-scheme:light;
+  color-scheme:only light;
   --paper:#f3f5f7;
   --white:#fff;
   --ink:#172331;
@@ -759,7 +760,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-vi
       <span class="brand-mark" id="brand-icon" aria-hidden="true"></span>
       <span class="brand-title">ZIM Begehung
         <!-- Keep the app shell version in sync with CACHE in sw.js. -->
-        <small class="app-version" id="app-version">v45</small>
+        <small class="app-version" id="app-version">v46</small>
         <span class="sr-only">Zur Projektübersicht</span>
       </span>
     </button>
@@ -1262,8 +1263,9 @@ async function makePlanAsset(file,maxPreview=1800) {
   const {canvas,geo,warning}=decoded,id=uid(),width=canvas.width,height=canvas.height;
   const scale=Math.min(1,5000/Math.max(width,height)),display=makeCanvas(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)));
   display.getContext('2d').drawImage(canvas,0,0,display.width,display.height);
-  const preview=await canvasBlob(display,'image/jpeg',.91);
-  canvas.width=1;canvas.height=1;
+  let preview;
+  try {preview=await canvasBlob(display,'image/jpeg',.91);}
+  finally {display.width=1;display.height=1;canvas.width=1;canvas.height=1;}
   return {asset:{id,original:file,preview},ref:{id,filename:file.name,width,height,ext:isTiff?'tif':'pdf',geo,geoWarning:warning}};
 }
 
@@ -1566,7 +1568,9 @@ async function makeAsset(file,id = uid(),maxPreview=1800) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(image,0,0,canvas.width,canvas.height);
-  const preview = await canvasBlob(canvas,'image/jpeg',.84);
+  let preview;
+  try {preview=await canvasBlob(canvas,'image/jpeg',.84);}
+  finally {canvas.width=1;canvas.height=1;}
   const imageRef = {id,filename:file.name || 'Bild',width,height,...metadata};
   return {asset:{id,original:file,preview}, ref:imageRef};
 }
@@ -1823,7 +1827,8 @@ async function renderPhoto(project,position,photo,asset,maxEdge=Infinity) {
   ctx.textBaseline = 'middle';
   const pad = Math.max(2,Math.round(canvas.width*.012));
   ctx.fillText(photoInfo(project,position,photo),pad,canvas.height-barHeight/2,Math.max(1,canvas.width-2*pad));
-  return canvasBlob(canvas);
+  try {return await canvasBlob(canvas);}
+  finally {canvas.width=1;canvas.height=1;}
 }
 // Small circles keep the original drawing visible. Closely spaced positions
 // shrink a little further without changing their actual plan coordinates.
@@ -1875,7 +1880,8 @@ async function renderSketch(project) {
     ctx.fillText(item.label,item.x+fontSize*1.25,center,item.maxWidth);
   }
   if(credit){ctx.fillStyle='#414752';ctx.font=font;ctx.fillText(credit,pad,creditY+lineHeight*.3,width-2*pad);}
-  return canvasBlob(canvas);
+  try {return await canvasBlob(canvas);}
+  finally {canvas.width=1;canvas.height=1;}
 }
 
 /* ZIP STORE and minimal Open XML. Blob parts keep ZIP assembly independent of
@@ -2093,8 +2099,9 @@ async function wordOverlay(canvas,object,index) {
   left=Math.max(0,left-1);top=Math.max(0,top-1);right=Math.min(width-1,right+1);bottom=Math.min(height-1,bottom+1);
   const w=right-left+1,h=bottom-top+1,crop=makeCanvas(w,h);
   crop.getContext('2d').drawImage(canvas,left,top,w,h,0,0,w,h);
-  const blob=await canvasBlob(crop,'image/png');
-  crop.width=1;crop.height=1;
+  let blob;
+  try {blob=await canvasBlob(crop,'image/png');}
+  finally {crop.width=1;crop.height=1;}
   return {x:left,y:top,width:w,height:h,blob,ext:'png',unlocked:isMastPart(object),name:wordObjectName(object,index)};
 }
 async function wordPhotoLayers(project,position,photo,asset) {
@@ -2947,19 +2954,82 @@ function refreshStatus() {
     }
   }
 }
-async function setThumbs(root) {
-  await Promise.all([...root.querySelectorAll('img[data-preview]')].map(async image => {
+// Small UI-only thumbnails. Full-size previews still feed the photo editor/map.
+const thumbnailCache=new Map(), thumbnailPending=new Map();
+const thumbnailObserved=new Set(), thumbnailAssigned=new WeakSet(), thumbnailQueue=[];
+let thumbnailCacheBytes=0,thumbnailWorkers=0,thumbnailObserver;
+function rememberThumbnail(id,blob){
+  thumbnailCache.set(id,blob);thumbnailCacheBytes+=blob.size;
+  while(thumbnailCache.size>48||thumbnailCacheBytes>8*1024*1024){
+    const first=thumbnailCache.keys().next().value;
+    thumbnailCacheBytes-=thumbnailCache.get(first).size;thumbnailCache.delete(first);
+  }
+  return blob;
+}
+async function smallThumbnail(id){
+  if(thumbnailCache.has(id)){
+    const blob=thumbnailCache.get(id);
+    thumbnailCache.delete(id);thumbnailCache.set(id,blob);return blob;
+  }
+  if(thumbnailPending.has(id))return thumbnailPending.get(id);
+  const task=(async()=>{
+    const {preview}=await getAsset(id);
+    const image=await loadImage(preview);
+    const scale=Math.min(1,600/Math.max(image.naturalWidth,image.naturalHeight));
+    if(scale===1)return rememberThumbnail(id,preview);
+    const canvas=makeCanvas(Math.max(1,Math.round(image.naturalWidth*scale)),Math.max(1,Math.round(image.naturalHeight*scale)));
     try {
-      const asset = await getAsset(image.dataset.preview);
-      if (!image.isConnected) return;
-      const url = URL.createObjectURL(asset.preview);
-      const release = () => URL.revokeObjectURL(url);
-      image.addEventListener('load',release,{once:true});
-      image.addEventListener('error',release,{once:true});
-      image.src = url;
-      setTimeout(release,30000);
-    } catch (error) {report(error);}
-  }));
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+      return rememberThumbnail(id,await canvasBlob(canvas,'image/jpeg',.88));
+    }finally{canvas.width=1;canvas.height=1;}
+  })();
+  thumbnailPending.set(id,task);
+  try{return await task;}finally{thumbnailPending.delete(id);}
+}
+async function paintThumbnail(image){
+  if(!image.isConnected)return;
+  try {
+    const blob=await smallThumbnail(image.dataset.preview);
+    if(!image.isConnected)return;
+    const url=URL.createObjectURL(blob);
+    const release=()=>URL.revokeObjectURL(url);
+    image.addEventListener('load',release,{once:true});
+    image.addEventListener('error',release,{once:true});
+    image.src=url;
+    setTimeout(release,30000);
+  }catch(error){if(image.isConnected)report(error);}
+}
+function drainThumbnailQueue(){
+  while(thumbnailWorkers<2&&thumbnailQueue.length){
+    const image=thumbnailQueue.shift();
+    if(!image.isConnected)continue;
+    thumbnailWorkers++;
+    paintThumbnail(image).finally(()=>{thumbnailWorkers--;drainThumbnailQueue();});
+  }
+}
+function setThumbs(root){
+  if(!thumbnailObserver&&typeof IntersectionObserver==='function'){
+    thumbnailObserver=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue;
+        thumbnailObserver.unobserve(entry.target);thumbnailObserved.delete(entry.target);
+        thumbnailQueue.push(entry.target);
+      }
+      drainThumbnailQueue();
+    },{rootMargin:'320px'});
+  }
+  // Old views may be replaced before their images ever become visible.
+  for(const image of thumbnailObserved)if(!image.isConnected){
+    thumbnailObserver.unobserve(image);thumbnailObserved.delete(image);
+  }
+  for(const image of root.querySelectorAll('img[data-preview]')){
+    if(thumbnailAssigned.has(image))continue;
+    thumbnailAssigned.add(image);
+    if(thumbnailObserver){
+      thumbnailObserved.add(image);thumbnailObserver.observe(image);
+    }else thumbnailQueue.push(image);
+  }
+  drainThumbnailQueue();
 }
 function render({preserve = false} = {}) {
   if (positionDrag) finishPositionDrag(false,false);
@@ -3925,7 +3995,7 @@ function createSurface(canvas,{project,position,editable,photo,editor,calibratio
     dropSymbol(event.dataTransfer.getData('text/plain'),event);
   });
   return {fit,zoomBy,redraw,dropSymbol,destroy(){
-    alive=false;resize.disconnect();pointers.clear();
+    alive=false;resize.disconnect();pointers.clear();image=null;canvas.width=1;canvas.height=1;
     window.removeEventListener?.('pointermove',outsideMove);
     window.removeEventListener?.('pointerup',outsideUp);
     window.removeEventListener?.('pointercancel',outsideCancel);

@@ -1,5 +1,9 @@
 # Änderungshistorie
 
+## 23.12.2026 – v46 (veröffentlicht auf main)
+- Helles Design auch bei automatischer Browser-Abdunklung, sparsame UI-Fotovorschaubilder mit Sichtnähe, begrenzter Parallelität und Sitzungscache, explizite Canvas-Freigabe nach Bildkodierung und beim Ansichtswechsel.
+- Cache und HTML v46, keine Datenmigration; Originale, Editor-/Kartenauflösung, fachliche Funktionen, Exporte und Word-Vorlage unverändert. Belastungs-/Regressionsprüfungen siehe PERFORMANCE.md.
+
 ## 23.12.2026 – v45 (veröffentlicht auf main)
 - Zweite Designrunde für Tablet: klarere Projektnavigation, Karten und Status, Auswahlzustände, Formulare, Buttons, Foto-Werkzeugleiste, Exportdialog und Einstellungen. Lokale Lucide-Icons, zusätzliche Accessibility-Verbesserungen nach Vercel Web Interface Guidelines. Direkte Aktion zum Löschen ausgewählter Fotomarkierungen samt Rückgängig.
 - App-Shell, Manifest und Cache v45 abgestimmt; keine Datenmigration oder neue Laufzeitabhängigkeit. ZIM-Symbole, Fotogeometrie, fachliche Logik und Word-Vorlage unverändert.

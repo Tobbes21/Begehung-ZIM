@@ -2,6 +2,12 @@
 
 Stand der Übergabe: 22.12.2026. Zuletzt verifizierter App-Stand beim Anlegen dieser Dokumentation: Cache v33, App-Commit ebfb19631d28255729bbc701bc55dc47ba1a2f6e. Live: https://tobbes21.github.io/Begehung-ZIM/
 
+## Veröffentlichter Stand v46 – Stabilität und Performance
+- Basis: main-Commit `940985b548fa73a0da35b403a3c7701209786386` (v45). Veröffentlichung auf main vom Nutzer am 23.12.2026 freigegeben.
+- Arbeitsablauf: Vor der Begehung sind meist kaum Auftragsinformationen vorhanden; die Equipmentliste entsteht erst aus der Begehung. Ziel ist eine einmalige Erfassung und die anschließende Weiterverarbeitung in Word, Equipmentliste und später CAD. Kein Equipmentlisten-Import zur Vorbereitung geplant.
+- Helles Design ausdrücklich gegen automatischen Browser-Dunkelmodus abgesichert. Kleine UI-Vorschaubilder erst bei Sichtnähe laden, maximal 600 px Kantenlänge, höchstens zwei gleichzeitige Ladeaufgaben und begrenzter Sitzungscache. Originale, große Editor-/Lageplanvorschauen und Exportauflösung unverändert. Zeichenflächen nach Bildkodierung bzw. Schließen der Ansicht freigeben.
+- Unverändertes IndexedDB-Schema, keine Datenmigration. Cache-/App-Shell v46. Prüfergebnisse siehe PERFORMANCE.md; echte Samsung-Hardwareprüfung noch ausstehend.
+
 ## Veröffentlichter Stand v45 – Designrunde
 - Basis: verifizierter main-Commit `523b145f9771b50f2e333eeffbedfec32d72f220` (v44). Veröffentlichung auf main vom Nutzer am 23.12.2026 freigegeben.
 - Zweite Designrunde nach DESIGN.md, mit Lucide-SVGs und verbesserten Kontrasten, Auswahlzuständen, Formularen und Navigation. Foto-Markierungen direkt löschbar, bestehende Undo-Logik bleibt erhalten. Keine Änderung an gespeicherten Daten, ZIM-Symbolen, Exportlogik oder Word-Vorlage. App-Shell/Cache v45, kein Migrationsbedarf.
